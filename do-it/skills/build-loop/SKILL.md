@@ -1,0 +1,233 @@
+---
+name: build-loop
+description: >
+  Execute one task from the Do-it project. Reads .do-it/specs/ (current truth)
+  and .do-it/changes/ (proposals), picks the next open change's next unchecked
+  task, builds it under TDD discipline (software) or acceptance-driven (generic),
+  respects the UI-first layer gate, ingests the result into docs/. Triggered by
+  /doit:build, or by the autonomous Ralph loop on each iteration.
+version: 0.3.0
+---
+
+# Build Loop — one task per call
+
+The core of Do-it. One invocation = one task. Whether called interactively (`/doit:build`) or autonomously (`doit.sh`), the contract is identical — discipline survives mode switches.
+
+This skill is the **layer-aware OpenSpec executor**. Features in the PRD become change folders. Each change folder has a `tasks.md` with layer-tagged tasks. The loop walks them in order, enforcing the UI-first gate per feature, then archives the change and merges its delta into `.do-it/specs/`.
+
+## Iron Law (software projects)
+
+```
+NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+```
+
+If you write code before the test, **delete it**. Don't keep it as "reference". Don't "adapt" it. Don't comment it out. Delete it, write the test, then write the code again.
+
+Thinking "skip TDD just this once"? **Stop. That's rationalization.**
+
+## Generic projects
+
+```
+NO ARTIFACT SECTION WITHOUT EXPLICIT ACCEPTANCE CRITERIA FIRST
+```
+
+Restate the task's acceptance criteria at the top of your work. Build the section. Verify each criterion is met before checking the task.
+
+## Process
+
+### Step 1: Read the world
+
+In order, before doing anything else:
+
+1. **`docs/index.md`** — LLM Wiki entry point.
+2. **`.do-it/specs/_meta.json`** — project metadata. **Read every field.** Defines the tooling commands (`typecheck_cmd`, `lint_cmd`, `test_cmd`), the gate strictness, the worktree mode, the commit convention, and the adapter-pattern paths. Full schema reference at `${CLAUDE_PLUGIN_ROOT}/references/meta-schema.md`. Do NOT re-infer values that are already declared here.
+3. **`.do-it/specs/`** — every spec file. Current truth.
+4. **`.do-it/changes/`** — open change folders (exclude `archive/`).
+5. **`.do-it/codebase/`** if exists — brownfield map.
+6. **`.do-it/design/`** if exists — tokens + components + **`data/contracts.ts`** (the typed interface shared by fixtures + api + UI).
+7. **`.do-it/progress.md`** — last few entries.
+8. **`AGENTS.md`** at project root if present.
+
+### Step 2: Bootstrap (first call after grill)
+
+If `.do-it/changes/` is empty AND no archive exists: this is the first build call. Bootstrap from PRD §7.
+
+For each Must Have and Should Have feature, create:
+
+```
+.do-it/changes/<YYYY-MM-DD>-<F-id>-<slug>/
+├── proposal.md
+└── tasks.md      (layer-tagged, with the UI-first gate inserted)
+```
+
+Use the PRD's `Layers:` hint if present. Default for software UI features:
+
+```
+ui-types → ui-fixtures → ui-component(s) → ui-wire
+─── UI-first review gate ───
+data-schema → wire-api → wire-swap
+```
+
+After bootstrapping, report and exit. Next `/doit:build` executes tasks.
+
+### Step 3: Pick the next task
+
+If `change-id/task-id` was passed as an argument, use it (subject to the gate rule).
+
+Otherwise:
+
+1. Find the earliest open change folder.
+2. Read its `tasks.md`. Find the first unchecked task.
+3. Apply the gate rule (Step 4).
+
+If no qualifying task in the earliest open change, move to the next. If nothing qualifies, check completion (→ stop token) or report blockers.
+
+### Step 4: The UI-first gate
+
+If `_meta.json.frontend_first` is `true`:
+
+```
+A data-*, wire-*, or logic task in change X may NOT be started while
+any ui-* task in change X is unchecked AND tasks.md for change X does
+not contain the comment <!-- gate-passed: YYYY-MM-DD -->.
+```
+
+Decision table:
+
+| Candidate task layer | Gate state                               | Action                                                                  |
+| -------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `ui-*`               | (any)                                    | Build it.                                                               |
+| backend layer        | Gate NOT passed, `ui-*` unchecked        | Skip — build the next `ui-*` instead.                                   |
+| backend layer        | All `ui-*` checked, gate comment missing | **Exit non-stop**: "UI-first gate reached on {change-id}; run /doit:review". |
+| backend layer        | Gate comment present                     | Build it.                                                               |
+
+If exiting at the gate, report clearly:
+
+```
+Reached UI-first gate on {change-id}.
+  All ui-* tasks complete: T1, T2, T3, T4, T5
+  Backend tasks blocked: T6 (data-schema), T7 (wire-api), T8 (wire-swap)
+
+Next: /doit:review {change-id}
+```
+
+### Step 5: Execute the task — per layer
+
+#### `ui-types`
+
+Extend `.do-it/design/data/contracts.ts` for this feature's entity. Project-local `src/data/types.ts` re-exports. The contract must include the entity type, the hook result type, and the hook signature type. See `${CLAUDE_PLUGIN_ROOT}/references/adapter-pattern.md`.
+
+#### `ui-fixtures`
+
+`src/data/fixtures.ts` with hardcoded realistic data (10-20 items). Export a hook conforming to the contract:
+
+```typescript
+export const useBoardGames: UseBoardGames = () => ({
+  games: SAMPLE_GAMES,
+  isLoading: false,
+  error: null,
+});
+```
+
+#### `ui-component`
+
+Iron Law: failing test that the component renders fixture data → build component using the hook from `src/hooks/` → watch pass.
+
+**Components import from `hooks/`, never `data/`.** That's the swap point.
+
+#### `ui-wire`
+
+Wire into routing/navigation. Iron Law on the route.
+
+#### `data-schema`
+
+Iron Law. Migration + failing schema-shape test.
+
+#### `wire-api`
+
+Iron Law. Endpoint + failing test on response shape.
+
+#### `wire-swap`
+
+The mechanical swap. Change `hooks/useX.ts` factory to point at `data/api.ts`. **Move `fixtures.ts` to `src/test/fixtures/` — don't delete.** Iron Law: failing E2E that the screen hits the real endpoint.
+
+#### `logic`
+
+Iron Law. Failing test → minimal code → pass.
+
+#### Generic project (any layer)
+
+Restate criteria. Build artifact. Walk through criteria explicitly. If a criterion can't be satisfied, stop and ask.
+
+### Step 6: After each task — bookkeeping
+
+1. Check the task's box in `tasks.md` with outcome details.
+2. Append to `.do-it/progress.md` (one block per task).
+3. Update `AGENTS.md` only if a generally reusable discovery.
+4. Run docs/ Ingest (LLM Wiki skill).
+
+### Step 7: After each completed change — archive
+
+If this task was the **last unchecked** AND the gate-passed comment is present (or the change has no UI tasks):
+
+1. Write the delta `specs/<domain>/spec.md` (ADDED/MODIFIED/REMOVED).
+2. Move `.do-it/changes/<id>/` → `.do-it/changes/archive/<YYYY-MM-DD>-<id>/`.
+3. Merge the delta into `.do-it/specs/<domain>/spec.md`.
+4. Append `progress.md`: "Archived {change-id}."
+
+### Step 8: Subagent dispatch (when appropriate)
+
+For tasks with significant surface, dispatch a fresh subagent via `Task` with: the proposal + design + this task + relevant spec excerpts + contracts.ts + acceptance criteria + Iron Law rules. Subagent reports back; main agent verifies, ticks box, ingests docs.
+
+**Do not pause between tasks within a change.** Stop only at gates, archive boundaries, completion, or hard blocks.
+
+## Stop token
+
+If every requirement in `.do-it/specs/` is implemented AND no open changes remain:
+
+```
+<promise>COMPLETE</promise>
+```
+
+Grep-checked by the loop runner. The only "done" signal. Emit falsely and the safety property breaks.
+
+## Anti-patterns
+
+- ❌ Writing code before the failing test (software).
+- ❌ Writing the `<!-- gate-passed -->` comment yourself. Only `/doit:review` does that.
+- ❌ Folding `ui-types` and `ui-component` into one task. Granularity is the contract.
+- ❌ Bundling two tasks into one commit.
+- ❌ Editing `specs/` directly.
+- ❌ Skipping the docs ingest.
+- ❌ Mocking the database in the wire-api test.
+- ❌ Hardcoding data in a component. Always go through `hooks/`.
+- ❌ Deleting `fixtures.ts` on wire-swap. Move to `src/test/fixtures/`.
+
+## Reporting
+
+After completing one task:
+
+```
+Built {change-id}/{task-id}: {Title} ({layer-tag})
+- {N} acceptance criteria satisfied
+- {M} files changed, commit {hash if software}
+- docs/ ingest: {pages updated}
+- Remaining tasks in this change: {count}  ({ui_remaining} ui, {backend_remaining} backend, gate {state})
+- Remaining open changes: {count}
+
+Next: /doit:build (or /doit:review if gate reached, or /doit:status for the dashboard).
+```
+
+If archived:
+
+```
+Archived {change-id}: {Title}
+- All {N} tasks complete; delta merged into specs/{domain}/spec.md.
+- Remaining open changes: {count}. /doit:build continues with {next change}.
+```
+
+If `<promise>COMPLETE</promise>` emitted:
+
+```
+All specs satisfied. No open changes. Project complete.
+```

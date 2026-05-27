@@ -1,0 +1,66 @@
+---
+description: Do-it entry point. Routes to the right next step based on current project state.
+argument-hint: [optional-action: prd|map|build|review|...]
+allowed-tools: Read, Bash, Glob, AskUserQuestion, TodoWrite
+---
+
+# /doit:do — the smart router
+
+You don't need to remember the workflow. Run this first; it figures out where you are and tells you exactly what to do next.
+
+## Process
+
+### Step 1: Detect project state
+
+Check, in order:
+
+1. Is there a `.do-it/` directory? → existing Do-it project.
+2. Is there a `.planning/codebase/` (GSD) or `docs/superpowers/` (Superpowers) directory? → brownfield with prior state.
+3. Is there code in the repo (any `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, etc.) but no Do-it? → brownfield without prior state.
+4. Empty or near-empty repo? → greenfield.
+
+### Step 2: Route to the right command
+
+| State | Recommendation |
+|---|---|
+| Greenfield | Run `/doit:prd` first. If user provided an argument, pass it through. |
+| Brownfield without prior state | Run `/doit:map` first, then `/doit:prd` against the map. |
+| Brownfield with GSD/Superpowers state | Run `/doit:map --migrate` to convert prior state, then `/doit:prd`. |
+| Do-it project, no design yet, project_type=software with UI | Run `/doit:design`. |
+| Do-it project, has design, no in-flight change | Run `/doit:build` to start the next change. |
+| Do-it project, in-flight change, not built yet | Run `/doit:build` to advance the current change. |
+| Do-it project, change built but not reviewed | Run `/doit:review`. |
+| Do-it project, review REVISE verdict | Run `/doit:iterate`. |
+| Do-it project, every spec satisfied | Tell the user "All shipped — run `/doit:prd` to add new scope." |
+
+### Step 3: Argument override
+
+If `$1` is one of `prd | map | grill | design | build | review | iterate | ralph`, **respect the user's choice** instead of routing. They know what they want. Just confirm the prerequisites are met, then run that command.
+
+### Step 4: Present the routing
+
+Use `AskUserQuestion` to confirm before running:
+
+> Project state: {state}.
+> Recommended next: `/doit:{command}`.
+> Run it now, or pick a different one?
+
+Options: the recommendation (default) + 2-3 alternatives that make sense for the state. Don't list all 9 commands.
+
+### Step 5: Execute
+
+Once confirmed, invoke the chosen command. (In Claude Code, this means reading and following the target command's instructions, since slash commands are markdown not shell.)
+
+## When NOT to use this
+
+If the user already knows what they want and typed `/doit:build` directly, they don't need the router. This command is for the moments when:
+
+- They're starting fresh and don't know which command to run first.
+- They've stepped away for a week and forgot where they were.
+- They've inherited a project mid-flight.
+
+## Anti-patterns
+
+- ❌ Running `/doit:do` if `/doit:build` was already explicitly requested. Just do what was asked.
+- ❌ Bypassing the routing decision because "I think I know best". Use the state detection.
+- ❌ Trying to run multiple commands at once. Pick one. Iteration is the whole point.

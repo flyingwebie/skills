@@ -7,6 +7,7 @@ Claude Code plugins and agent skills for product, development, and agency workfl
 | Name                                              | Type   | Description                                                                                         |
 | ------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
 | [`prd-builder`](./prd-builder/)                   | Plugin | Generate full PRDs by analyzing existing products and recommending a modern tech stack               |
+| [`do-it`](./do-it/)                               | Plugin | Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate. Designer-led UI-first via the adapter pattern, autonomous Ralph loop, brownfield mapping, psychology-driven UX, LLM Wiki docs, and a `/doit:status` dashboard |
 | [`fws-client-discovery`](./fws-client-discovery/) | Plugin | Complete client discovery — sitemap, competitors, personas, keywords, copy, and 90-day content plan  |
 | [`git-master`](./git-master/)                     | Plugin | Best-practice git workflow with Gitmoji + Conventional Commits, PR creation, and release management  |
 | [`magic-ui-ux`](./magic-ui-ux/)                   | Plugin | Psychology-driven UI/UX design — combines cognitive psychology skills with Google Stitch MCP         |
@@ -188,6 +189,7 @@ skill-name/
 ├── .claude-plugin/
 │   └── marketplace.json     # Declares all plugins — enables `claude plugin marketplace add`
 ├── prd-builder/             # Plugin
+├── do-it/                   # Plugin
 ├── fws-client-discovery/    # Plugin
 ├── git-master/              # Plugin
 ├── magic-ui-ux/             # Plugin
