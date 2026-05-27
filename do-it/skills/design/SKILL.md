@@ -5,7 +5,7 @@ description: >
   references on behavioral personas, visual hierarchy, color systems,
   typography, spacing, accessibility, and decision-load psychology
   (Hicks's & Fitts's laws). Outputs .do-it/design/ artifacts that the
-  build loop consumes. Triggered by /doit:design.
+  build loop consumes. Triggered by /do-it:design.
 version: 0.2.0
 ---
 
@@ -17,9 +17,9 @@ The output is a small, deliberate set of artifacts that the rest of Do-it consum
 
 ## When to run
 
-Run this once per project, after `/doit:prd` and (if brownfield) `/doit:map`, before the first `/doit:build` that touches UI.
+Run this once per project, after `/do-it:prd` and (if brownfield) `/do-it:map`, before the first `/do-it:build` that touches UI.
 
-**Skip if:** the project is a pure backend/API/library/CLI with no user interface. Tell the user "No UI in scope per the PRD — skipping `/doit:design`. Go straight to `/doit:build`."
+**Skip if:** the project is a pure backend/API/library/CLI with no user interface. Tell the user "No UI in scope per the PRD — skipping `/do-it:design`. Go straight to `/do-it:build`."
 
 **Re-run on `--refresh`** when the PRD changes substantially. Preserve manual edits where possible (diff approach, surface conflicts to the user).
 

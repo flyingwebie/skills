@@ -4,13 +4,13 @@ argument-hint: [--quick] [--refresh]
 allowed-tools: Read, Write, WebFetch, WebSearch, AskUserQuestion, TodoWrite, Bash
 ---
 
-# /doit:design — psychology-driven UX/UI
+# /do-it:design — psychology-driven UX/UI
 
-Generate a design system grounded in **user psychology**, not Tailwind defaults. Produces a curated set of artifacts at `.do-it/design/` that `/doit:build` consumes when implementing UI.
+Generate a design system grounded in **user psychology**, not Tailwind defaults. Produces a curated set of artifacts at `.do-it/design/` that `/do-it:build` consumes when implementing UI.
 
 Distilled from [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills): behavioral personas (Cooper), visual hierarchy laws (Hicks's, Fitts's, von Restorff, common region), color systems with accessibility built in, typography scales, spacing systems.
 
-This command runs **once per project**, between PRD and the first Build. It's not a per-iteration step. `/doit:build` reads the artifacts on every iteration but doesn't regenerate them.
+This command runs **once per project**, between PRD and the first Build. It's not a per-iteration step. `/do-it:build` reads the artifacts on every iteration but doesn't regenerate them.
 
 ## Flags
 
@@ -22,10 +22,10 @@ This command runs **once per project**, between PRD and the first Build. It's no
 
 ## Prerequisites
 
-- `.do-it/specs/prd.md` exists (run `/doit:prd` first).
+- `.do-it/specs/prd.md` exists (run `/do-it:prd` first).
 - The PRD declares `project_type: software` AND has at least one UI-touching feature, OR `project_type: generic` with a visual deliverable.
 
-For pure backend/API projects, you don't need `/doit:design`. Skip it and go straight to `/doit:build`.
+For pure backend/API projects, you don't need `/do-it:design`. Skip it and go straight to `/do-it:build`.
 
 ## Process
 
@@ -77,6 +77,6 @@ And the accessibility baseline:
 
 ## Next step
 
-After `/doit:design`:
+After `/do-it:design`:
 
-> Design system saved to `.do-it/design/`. Mirrored to `docs/design-system/`. Next: `/doit:build` to ship the first change.
+> Design system saved to `.do-it/design/`. Mirrored to `docs/design-system/`. Next: `/do-it:build` to ship the first change.

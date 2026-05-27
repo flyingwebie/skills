@@ -8,11 +8,17 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.3.1**                                                                                   |
+| version     | **0.3.2**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 52                                                                                          |
 | total lines | ~5,650                                                                                       |
+
+## What's new in v0.3.2 — Flat command namespace
+
+- **Commands moved from `commands/doit/` up to `commands/`.** Claude Code already prefixes commands with the plugin name (`do-it`), so the extra `doit/` subdirectory was producing `/do-it:doit:prd` instead of `/do-it:prd`. Now commands invoke as expected.
+- **All docs updated.** 182 `/doit:` references rewritten to `/do-it:` across 32 files (commands, skills, references, README, VERSIONS).
+- **No behavior change.** Same commands, same skills, same loop discipline — just the right slash-command path.
 
 ## What's new in v0.3.1 — Worktrees + expanded `_meta.json`
 
@@ -26,12 +32,12 @@
 
 - **Adapter-pattern UI-first workflow.** Real UI from day one. Hooks route to a swappable data source (fixtures → api). Zero throwaway code.
 - **Layer-aware build-loop.** Tasks tagged `ui-types | ui-fixtures | ui-component | ui-wire | data-schema | wire-api | wire-swap | logic`. Build-loop and Ralph loop walk them in order.
-- **Per-feature UI-first review gate.** Backend layers blocked until `/doit:review` returns PASS on the change's UI tasks. Gate marker `<!-- gate-passed -->` written only by `/doit:review`.
-- **`/doit:status` command.** Read-only project dashboard. Sub-views: full / next / changes / specs / gates.
+- **Per-feature UI-first review gate.** Backend layers blocked until `/do-it:review` returns PASS on the change's UI tasks. Gate marker `<!-- gate-passed -->` written only by `/do-it:review`.
+- **`/do-it:status` command.** Read-only project dashboard. Sub-views: full / next / changes / specs / gates.
 - **`frontend_first: true`** + **`platforms: [...]`** in `_meta.json` schema.
-- **`data/contracts.ts`** emitted by `/doit:design` — the typed contract shared by fixtures + api + UI.
+- **`data/contracts.ts`** emitted by `/do-it:design` — the typed contract shared by fixtures + api + UI.
 - **PRD §7 features get a `Layers:` hint column.**
-- **Bootstrap step in `/doit:build`** — creates one change folder per Must Have / Should Have feature.
+- **Bootstrap step in `/do-it:build`** — creates one change folder per Must Have / Should Have feature.
 
 ## Status line
 
@@ -42,20 +48,20 @@
 
 ## Commands (under `commands/doit/`)
 
-Each invokable as `/doit:<name>`.
+Each invokable as `/do-it:<name>`.
 
 | Command         | Description                                                                              |
 | --------------- | ---------------------------------------------------------------------------------------- |
-| `/doit:do`      | Entry point. Detects project state and routes.                                            |
-| `/doit:prd`     | Generate a PRD (interactive).                                                             |
-| `/doit:map`     | Brownfield codebase mapper. Migrates GSD/Superpowers/Ralph v0.1 state.                    |
-| `/doit:grill`   | Adversarially challenge a PRD, change proposal, or design.                                |
-| `/doit:design`  | Persona-driven design system + `data/contracts.ts`.                                       |
-| `/doit:build`   | Build one task from the next open change. Respects the UI-first gate.                     |
-| `/doit:review`  | Three-stage review. Writes `<!-- gate-passed -->` on PASS.                                |
-| `/doit:iterate` | Apply review fixes under root-cause discipline.                                           |
-| `/doit:ralph`   | Autonomous Ralph loop. Stops at gates and at completion.                                  |
-| `/doit:status`  | Read-only dashboard. Sub-views: `next`, `changes`, `specs`, `gates`.                      |
+| `/do-it:do`      | Entry point. Detects project state and routes.                                            |
+| `/do-it:prd`     | Generate a PRD (interactive).                                                             |
+| `/do-it:map`     | Brownfield codebase mapper. Migrates GSD/Superpowers/Ralph v0.1 state.                    |
+| `/do-it:grill`   | Adversarially challenge a PRD, change proposal, or design.                                |
+| `/do-it:design`  | Persona-driven design system + `data/contracts.ts`.                                       |
+| `/do-it:build`   | Build one task from the next open change. Respects the UI-first gate.                     |
+| `/do-it:review`  | Three-stage review. Writes `<!-- gate-passed -->` on PASS.                                |
+| `/do-it:iterate` | Apply review fixes under root-cause discipline.                                           |
+| `/do-it:ralph`   | Autonomous Ralph loop. Stops at gates and at completion.                                  |
+| `/do-it:status`  | Read-only dashboard. Sub-views: `next`, `changes`, `specs`, `gates`.                      |
 
 ## Skills (under `skills/`)
 
@@ -113,7 +119,7 @@ Each invokable as `/doit:<name>`.
 | [mattpocock/skills](https://github.com/mattpocock/skills)                                       | Adversarial grilling, vertical-slice decomposition                                                         |
 | [snarktank/ralph](https://github.com/snarktank/ralph)                                           | Ralph loop mechanic (`claude --print` + stop token)                                                        |
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)                                   | `specs/` + `changes/` model, RFC 2119 keywords, GIVEN/WHEN/THEN scenarios                                  |
-| [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done)                           | `/doit:map` 4-parallel-subagent codebase mapper                                                            |
+| [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done)                           | `/do-it:map` 4-parallel-subagent codebase mapper                                                            |
 | [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills)                 | Behavioral personas (Cooper), visual hierarchy, accessibility audit, Hicks's & Fitts's laws                |
 | [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)        | `docs/` is LLM-owned                                                                                       |
 
@@ -121,7 +127,7 @@ Each invokable as `/doit:<name>`.
 
 ```
 <promise>COMPLETE</promise>          Emitted when every spec is satisfied + no open changes.
-<!-- gate-passed: YYYY-MM-DD -->     Written only by /doit:review on PASS of a UI-first gate.
+<!-- gate-passed: YYYY-MM-DD -->     Written only by /do-it:review on PASS of a UI-first gate.
 ```
 
 ## Verification command

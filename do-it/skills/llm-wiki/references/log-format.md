@@ -14,8 +14,8 @@ grep "^## \[.*\] lint" docs/log.md          # all lint passes
 - `ingest` — after a successful build
 - `lint` — wiki linter run (usually during review)
 - `query` — a query that resulted in a wiki update or synthesis page
-- `design` — `/doit:design` updated design system pages
-- `map` — `/doit:map` updated brownfield pages
+- `design` — `/do-it:design` updated design system pages
+- `map` — `/do-it:map` updated brownfield pages
 - `migration` — converted from another tool's layout
 
 ## Entry templates
@@ -53,7 +53,7 @@ PRD-derived overview: {one-line summary}.
 ### lint
 
 ```markdown
-## [2026-05-26] lint | Stage 3 of /doit:review
+## [2026-05-26] lint | Stage 3 of /do-it:review
 
 **Issues found**: 2
 - STALE: entities/auth-service.md mentions removed function `validateLegacyToken` — fix on next ingest

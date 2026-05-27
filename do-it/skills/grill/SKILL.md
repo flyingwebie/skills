@@ -3,7 +3,7 @@ name: grill
 description: >
   Adversarially challenge a spec-layer artifact — PRD, change proposal, or
   design system — before any code is written. Hunts gaps, contradictions,
-  ambiguity, and scope creep. Triggered by /doit:grill, or natural-language
+  ambiguity, and scope creep. Triggered by /do-it:grill, or natural-language
   requests like "challenge the PRD", "poke holes", "is this ready".
 version: 0.2.0
 ---
@@ -133,7 +133,7 @@ Good tasks:
 
 #### Attack 6 — Acceptance criteria sharpness
 
-Each acceptance criterion becomes `/doit:review`'s checklist literally. Bad criteria:
+Each acceptance criterion becomes `/do-it:review`'s checklist literally. Bad criteria:
 - "Works correctly" → meaningless
 - "Has tests" → which? what coverage?
 - "Looks good" → whose standard?
@@ -191,7 +191,7 @@ Open Questions remaining: {Q} (each blocks specific work, not project-wide)
 Updated:
 - {file paths}
 
-Next: {/doit:design | /doit:build | /doit:ralph}.
+Next: {/do-it:design | /do-it:build | /do-it:ralph}.
 ```
 
 ## Tone
@@ -204,7 +204,7 @@ Not:
 
 > "I have a small clarification question if that's okay…"
 
-The user invoked `/doit:grill` precisely because they want pushback.
+The user invoked `/do-it:grill` precisely because they want pushback.
 
 ## Anti-patterns
 

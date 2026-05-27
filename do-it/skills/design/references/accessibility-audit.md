@@ -1,6 +1,6 @@
 # Accessibility Audit (WCAG AA baseline)
 
-Run this checklist against `.do-it/design/` before exiting `/doit:design`. Produce `.do-it/design/audit.md` with a row per item: PASS / FAIL / N/A with one-line evidence.
+Run this checklist against `.do-it/design/` before exiting `/do-it:design`. Produce `.do-it/design/audit.md` with a row per item: PASS / FAIL / N/A with one-line evidence.
 
 ## Contrast
 
@@ -100,7 +100,7 @@ Run this checklist against `.do-it/design/` before exiting `/doit:design`. Produ
 
 ## When you can't verify yet
 
-If an item depends on actual code (e.g., "Tab order correct"), mark it as **TO-VERIFY** with a note for `/doit:build` and `/doit:review` to check during implementation. Don't claim PASS without verification.
+If an item depends on actual code (e.g., "Tab order correct"), mark it as **TO-VERIFY** with a note for `/do-it:build` and `/do-it:review` to check during implementation. Don't claim PASS without verification.
 
 ## Anti-patterns
 

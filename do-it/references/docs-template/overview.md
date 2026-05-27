@@ -2,7 +2,7 @@
 
 > One paragraph: what this project does, who it's for, what's interesting about it.
 
-_(This page is auto-generated from the PRD's section 1 on the first build. Update it via `/doit:prd` and re-ingest, don't edit by hand — the wiki is LLM-owned.)_
+_(This page is auto-generated from the PRD's section 1 on the first build. Update it via `/do-it:prd` and re-ingest, don't edit by hand — the wiki is LLM-owned.)_
 
 ## What this project does
 
@@ -18,6 +18,6 @@ _(This page is auto-generated from the PRD's section 1 on the first build. Updat
 
 ## Where to start reading
 
-- [Architecture](concepts/architecture.md) — the high-level shape (populated after first `/doit:build` or `/doit:map`)
+- [Architecture](concepts/architecture.md) — the high-level shape (populated after first `/do-it:build` or `/do-it:map`)
 - [Data model](concepts/data-model.md) — the entities and their relationships
-- [Design system](design-system/overview.md) — colors, type, components (after `/doit:design`)
+- [Design system](design-system/overview.md) — colors, type, components (after `/do-it:design`)

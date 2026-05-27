@@ -27,7 +27,7 @@ The catalog of every page in the wiki. Read first, before drilling into any page
 - {alphabetical, one line each}
 
 ## Design system
-> Populated by /doit:design.
+> Populated by /do-it:design.
 - [Overview](design-system/overview.md)
 - [Personas](design-system/personas.md)
 - [Colors](design-system/colors.md)

@@ -4,7 +4,7 @@ argument-hint: [change-id/task-id-optional]
 allowed-tools: Read, Bash, Grep, Glob, Task, AskUserQuestion, TodoWrite, Edit, Write
 ---
 
-# /doit:review — Review the latest work
+# /do-it:review — Review the latest work
 
 Three passes, in order:
 
@@ -25,8 +25,8 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/review-work/SKILL.md` and f
 Combined verdict from Stages 1 + 2 (Stage 3 is informational):
 
 - **PASS** — work stays accepted; continue to the next task or archive the change.
-- **REVISE** — work has fixable issues; run `/doit:iterate` to apply them.
-- **REJECT** — task is reopened (unchecked) in `tasks.md`; next `/doit:build` will redo it with the reject reason in context.
+- **REVISE** — work has fixable issues; run `/do-it:iterate` to apply them.
+- **REJECT** — task is reopened (unchecked) in `tasks.md`; next `/do-it:build` will redo it with the reject reason in context.
 
 Stage 3 wiki-lint issues are recorded to `.do-it/changes/<change-id>/review.md` and addressed by the next build's Ingest step. They never block.
 

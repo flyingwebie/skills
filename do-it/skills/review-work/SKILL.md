@@ -3,7 +3,7 @@ name: review-work
 description: >
   Three-stage review of the latest task built by Do-it — spec compliance,
   then quality, then wiki lint. All stages run as fresh subagents with no
-  memory of how the work got built. Triggered by /doit:review.
+  memory of how the work got built. Triggered by /do-it:review.
 version: 0.3.0
 ---
 
@@ -154,17 +154,17 @@ Append to `.do-it/progress.md`:
 
 **Action**
 - PASS  → continue building this change, or archive if last task
-- REVISE → run /doit:iterate
-- REJECT → task uncheck'd; next /doit:build will redo it with reject reason in context
+- REVISE → run /do-it:iterate
+- REJECT → task uncheck'd; next /do-it:build will redo it with reject reason in context
 ```
 
 Also write the wiki-lint findings (if any) to `.do-it/changes/<change-id>/review.md` so the next Ingest can address them.
 
 For **REJECT**: re-open the task in `tasks.md` (uncheck the box, add `<!-- last_reject_reason: top 3 issues -->`).
 
-For **REVISE**: leave task checked, but the `/doit:iterate` step will read this review's notes.
+For **REVISE**: leave task checked, but the `/do-it:iterate` step will read this review's notes.
 
-For **PASS**: no task state change. The next `/doit:build` will continue the change.
+For **PASS**: no task state change. The next `/do-it:build` will continue the change.
 
 ### Step 4b: UI-first gate — write the gate-passed marker (NEW in v0.3)
 

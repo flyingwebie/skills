@@ -4,7 +4,7 @@ argument-hint: [target: prd|change-id|design] [focus-area-optional]
 allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, AskUserQuestion, TodoWrite
 ---
 
-# /doit:grill — Challenge it before you build it
+# /do-it:grill — Challenge it before you build it
 
 The grill step exists because **specs always look fine until someone tries to build from them**. Cheap to fix at the spec layer, expensive after code is written.
 
@@ -37,8 +37,8 @@ This step does NOT write code. It only updates spec-layer artifacts.
 
 After grilling:
 
-- PRD → run `/doit:design` (if UI) or `/doit:build` (no UI).
-- Change → run `/doit:build` on the change.
-- Design → run `/doit:build` to apply the design system.
+- PRD → run `/do-it:design` (if UI) or `/do-it:build` (no UI).
+- Change → run `/do-it:build` on the change.
+- Design → run `/do-it:build` to apply the design system.
 
-Or run `/doit:ralph` to hand off to the autonomous loop.
+Or run `/do-it:ralph` to hand off to the autonomous loop.

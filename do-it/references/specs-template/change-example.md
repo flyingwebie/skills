@@ -1,6 +1,6 @@
 # Change Folder Template
 
-This is the canonical structure for `.do-it/changes/<YYYY-MM-DD-change-id>/`. `/doit:build` creates this on the first iteration of a new change and updates it each iteration.
+This is the canonical structure for `.do-it/changes/<YYYY-MM-DD-change-id>/`. `/do-it:build` creates this on the first iteration of a new change and updates it each iteration.
 
 ```
 .do-it/changes/2026-05-26-add-oauth/
@@ -81,7 +81,7 @@ Each task is a vertical slice. Each maps to one failing test (software) or one a
 {Anything the next iteration needs to know — discovered constraints, decisions, gotchas.}
 ```
 
-As each task completes, `/doit:build` checks its box and appends a brief outcome.
+As each task completes, `/do-it:build` checks its box and appends a brief outcome.
 
 ## specs/<domain>/spec.md — required on archive
 
@@ -102,7 +102,7 @@ The delta. See `openspec-model.md` for the three section semantics (ADDED / MODI
 (usually empty)
 ```
 
-When `/doit:review` returns PASS and `/doit:build` (or the loop) archives the change, this delta is applied to `.do-it/specs/<domain>/spec.md` and the change folder is moved to `.do-it/changes/archive/`.
+When `/do-it:review` returns PASS and `/do-it:build` (or the loop) archives the change, this delta is applied to `.do-it/specs/<domain>/spec.md` and the change folder is moved to `.do-it/changes/archive/`.
 
 ## What does NOT go in a change folder
 

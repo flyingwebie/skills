@@ -5,4 +5,4 @@
 
 ## [INITIALIZED] bootstrap | docs/ created
 
-The wiki is empty. The first `/doit:build` will populate it.
+The wiki is empty. The first `/do-it:build` will populate it.

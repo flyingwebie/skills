@@ -40,7 +40,7 @@ All specs satisfied. No open changes. Project complete.
 
 ### 2. Bootstrap (only on first ever build)
 
-If zero changes exist AND `archive/` is empty: this is the first run after `/doit:grill`. Bootstrap from PRD §7 — create one change folder per Must Have / Should Have feature, with a layer-tagged `tasks.md` and a UI-first review gate inserted between the last `ui-*` task and the first backend task. Report and exit (no task built this iteration).
+If zero changes exist AND `archive/` is empty: this is the first run after `/do-it:grill`. Bootstrap from PRD §7 — create one change folder per Must Have / Should Have feature, with a layer-tagged `tasks.md` and a UI-first review gate inserted between the last `ui-*` task and the first backend task. Report and exit (no task built this iteration).
 
 ### 3. Pick the next task
 
@@ -52,7 +52,7 @@ Earliest open change → read `tasks.md` → first unchecked task.
 | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `ui-*`                          | (any)                                     | Build it.                                                                             |
 | `data-*` / `wire-*` / `logic`   | Gate NOT passed, any `ui-*` unchecked     | Skip — build the next `ui-*` task instead.                                            |
-| `data-*` / `wire-*` / `logic`   | All `ui-*` checked, gate comment missing  | **Exit non-stop**: "UI-first gate reached on {change-id}; run /doit:review".          |
+| `data-*` / `wire-*` / `logic`   | All `ui-*` checked, gate comment missing  | **Exit non-stop**: "UI-first gate reached on {change-id}; run /do-it:review".          |
 | `data-*` / `wire-*` / `logic`   | Gate-passed comment present                | Build it.                                                                             |
 
 ### 4. Build the task
@@ -90,7 +90,7 @@ Combine per the `review-work` skill's table.
 
 Re-evaluate completion. If satisfied, emit `<promise>COMPLETE</promise>`.
 
-If a UI-first gate was hit, exit with the gate-reached message (no stop token — the loop should exit so a human can run `/doit:review`).
+If a UI-first gate was hit, exit with the gate-reached message (no stop token — the loop should exit so a human can run `/do-it:review`).
 
 Otherwise end normally.
 
@@ -104,7 +104,7 @@ Otherwise end normally.
 - **One task per commit. One commit per task.**
 - **Specs are merged, never edited.** `.do-it/specs/` is a consequence of archived change deltas.
 - **No "should I continue?" within a task.** Push through. Stop at task boundaries, gates, or completion.
-- **UI-first gate is sacred.** Do NOT write the `<!-- gate-passed -->` comment yourself. Only `/doit:review` writes it on PASS.
+- **UI-first gate is sacred.** Do NOT write the `<!-- gate-passed -->` comment yourself. Only `/do-it:review` writes it on PASS.
 - **Components import from `hooks/`, not `data/`.** Adapter pattern.
 - **`fixtures.ts` is moved on `wire-swap`, not deleted.** Token-economic.
 - **Never emit `<promise>COMPLETE</promise>` unless the project is actually done.** False positives break the safety property.

@@ -25,17 +25,17 @@ That's it. Everything else in this plugin is a tool to live by those four lines.
 
 The workflow looks linear (PRD → Grill → Design → Build → Review → Iterate) but it's not. You can:
 
-- Skip `/doit:design` for projects with no UI.
-- Skip `/doit:grill` if you're confident in the PRD (you'll pay for it later, but you can).
-- Run `/doit:map` mid-project to refresh the codebase map.
-- Run `/doit:prd` again to update specs as understanding deepens.
-- Hop between interactive (`/doit:build`) and autonomous (`/doit:ralph`) modes at any time.
+- Skip `/do-it:design` for projects with no UI.
+- Skip `/do-it:grill` if you're confident in the PRD (you'll pay for it later, but you can).
+- Run `/do-it:map` mid-project to refresh the codebase map.
+- Run `/do-it:prd` again to update specs as understanding deepens.
+- Hop between interactive (`/do-it:build`) and autonomous (`/do-it:ralph`) modes at any time.
 
 **Gates are within iterations (TDD, review verdicts), not between them.**
 
 ## What "iterative not waterfall" means
 
-Each `/doit:build` produces **one change**. A change is a folder under `.do-it/changes/<YYYY-MM-DD-id>/` containing proposal, design notes, tasks, and a delta spec. When the change passes review, it's archived and its delta merges into `.do-it/specs/`.
+Each `/do-it:build` produces **one change**. A change is a folder under `.do-it/changes/<YYYY-MM-DD-id>/` containing proposal, design notes, tasks, and a delta spec. When the change passes review, it's archived and its delta merges into `.do-it/specs/`.
 
 You never edit specs directly. You propose a change, review it, archive it. The spec is always a consequence of past changes.
 
@@ -52,7 +52,7 @@ Defaults are aggressive:
 
 ## What "brownfield-first" means
 
-`/doit:map` is a first-class command, not a bolted-on import script. It:
+`/do-it:map` is a first-class command, not a bolted-on import script. It:
 
 - Detects existing GSD/Superpowers/Ralph state and migrates it.
 - Walks the codebase with 4 parallel subagents.

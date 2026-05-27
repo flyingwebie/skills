@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "fws-skills",
-  "version": "2.3.1",
-  "description": "Claude Code plugins and agent skills for product, development, and agency workflows — by Flying Web Solutions",
+  "version": "2.3.2",
+  "description": "Claude Code plugins and agent skills for product, development, and agency workflows \u2014 by Flying Web Solutions",
   "owner": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -17,14 +17,14 @@
     },
     {
       "name": "do-it",
-      "description": "Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). Autonomous Ralph loop, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /doit:status read-only dashboard. Distilled from obra/superpowers, mattpocock/skills, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
-      "version": "0.3.1",
+      "description": "Spec-driven MVP builder \u2014 PRD \u2192 Grill \u2192 Design \u2192 Build \u2192 Review \u2192 Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). Autonomous Ralph loop, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /doit:status read-only dashboard. Distilled from obra/superpowers, mattpocock/skills, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
+      "version": "0.3.2",
       "source": "./do-it",
       "category": "productivity"
     },
     {
       "name": "fws-client-discovery",
-      "description": "Complete client discovery workflow — sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
+      "description": "Complete client discovery workflow \u2014 sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
       "version": "1.2.0",
       "source": "./fws-client-discovery",
       "category": "productivity"
@@ -38,7 +38,7 @@
     },
     {
       "name": "magic-ui-ux",
-      "description": "Psychology-driven UI/UX design plugin — combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
+      "description": "Psychology-driven UI/UX design plugin \u2014 combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
       "version": "1.2.0",
       "source": "./magic-ui-ux",
       "category": "design"
@@ -52,7 +52,7 @@
     },
     {
       "name": "stack-agents",
-      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Expo, Convex, Supabase, and Clerk — with Context7 docs, Tailwind v4, shadcn/ui, NativeWind v5, and psychology-driven UX",
+      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Expo, Convex, Supabase, and Clerk \u2014 with Context7 docs, Tailwind v4, shadcn/ui, NativeWind v5, and psychology-driven UX",
       "version": "1.0.0",
       "source": "./stack-agents",
       "category": "developer-tools"

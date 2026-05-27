@@ -21,7 +21,7 @@ _(Pages will appear here as concepts emerge. See `concepts/`.)_
 
 ## Design system
 
-_(Populated by `/doit:design`. See `design-system/`.)_
+_(Populated by `/do-it:design`. See `design-system/`.)_
 
 ## Synthesis
 

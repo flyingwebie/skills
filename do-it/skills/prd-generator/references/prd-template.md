@@ -194,16 +194,16 @@ What must be true to call the MVP complete? These become the loop's `<promise>CO
 
 ## 7. Development Roadmap
 
-### 7.1 Features *(this section is what `/doit:build` decomposes into change folders)*
+### 7.1 Features *(this section is what `/do-it:build` decomposes into change folders)*
 
 List each feature as a vertical slice — one piece of user value. Each feature becomes one `.do-it/changes/<YYYY-MM-DD>-<F-id>-<slug>/` folder on first build.
 
 | Feature ID | Title | Priority | Layers hint | Dependencies |
 | ---------- | ----- | -------- | ----------- | ------------ |
 | F1         | ...   | Must     | ui-types, ui-fixtures, ui-component, ui-wire, data-schema, wire-api, wire-swap | — |
-| F2         | ...   | Must     | (default — leave blank to let /doit:build infer) | F1 |
+| F2         | ...   | Must     | (default — leave blank to let /do-it:build infer) | F1 |
 
-**Layer tags** (used by `/doit:build` to order tasks and place the UI-first gate):
+**Layer tags** (used by `/do-it:build` to order tasks and place the UI-first gate):
 
 - `ui-types` — TypeScript types + hook signatures
 - `ui-fixtures` — hardcoded sample data conforming to the types
@@ -220,7 +220,7 @@ For each feature, expand:
 
 #### F1: {Title}
 - **What** — one-sentence outcome
-- **Acceptance** — bullet list of conditions (testable, become `/doit:review`'s checklist)
+- **Acceptance** — bullet list of conditions (testable, become `/do-it:review`'s checklist)
 - **Out of scope** — explicit non-goals for this feature
 - **Notes** — anything the builder needs to know
 - **Layers** — (optional override of the hint in the table above)

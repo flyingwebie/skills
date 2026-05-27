@@ -4,7 +4,7 @@ description: >
   Maintain the project's docs/ directory as an LLM Wiki — a persistent,
   compounding knowledge base owned by the LLM, read by the user. Three
   operations: Ingest (after build), Query (when asked), Lint (during review).
-  Triggered automatically by /doit:build and /doit:review.
+  Triggered automatically by /do-it:build and /do-it:review.
 version: 0.1.0
 ---
 
@@ -24,7 +24,7 @@ Borrowed from [Karpathy's LLM Wiki gist](https://gist.github.com/karpathy/442a6b
 
 ## The three operations
 
-### 1. Ingest — runs after every successful `/doit:build`
+### 1. Ingest — runs after every successful `/do-it:build`
 
 Read `references/index-format.md` and `references/log-format.md` and `references/page-types.md` before performing the operation.
 
@@ -56,7 +56,7 @@ Order of reads:
 
 Don't grep raw source when the wiki has the answer. The wiki exists so you don't.
 
-### 3. Lint — runs during every `/doit:review`
+### 3. Lint — runs during every `/do-it:review`
 
 Health-check the wiki:
 
@@ -110,7 +110,7 @@ The user should **never** be asked to write docs/. If they want to, they can —
 
 ## Bootstrap (first build of a project)
 
-When `/doit:build` runs for the first time and `docs/` doesn't exist yet, the LLM Wiki skill bootstraps it:
+When `/do-it:build` runs for the first time and `docs/` doesn't exist yet, the LLM Wiki skill bootstraps it:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/references/docs-template/index.md` to `docs/index.md`.
 2. Copy `references/docs-template/log.md` to `docs/log.md`.

@@ -14,7 +14,7 @@ When `_meta.json.use_worktrees` is `true`, every open change lives in its own gi
 
 This skill is **opt-in** — most projects don't need it. Enable when:
 
-- You want to run `/doit:ralph` overnight without your main working tree being touched.
+- You want to run `/do-it:ralph` overnight without your main working tree being touched.
 - You want to review an in-flight change at HEAD without checking out its branch.
 - You're developing multiple features in parallel and want to avoid file contention.
 
@@ -26,7 +26,7 @@ This skill is **opt-in** — most projects don't need it. Enable when:
 2. **Operate**: build-loop `cd`s in. All tests/commits happen inside.
 3. **Sync**: `_meta.json` always lives in `.do-it/specs/` of the **main** worktree (the source of truth). Each worktree's `.do-it/changes/<change-id>/` is shared because `.do-it/` is at the repo root and shared across worktrees.
 4. **Archive** (on PASS + all tasks done): rebase the worktree branch onto `production_branch`, merge or fast-forward into main, remove the worktree (`git worktree remove .worktrees/<change-id>`), move the change folder to `.do-it/changes/archive/`.
-5. **Cleanup** (orphan detection): `git worktree prune` is run by `/doit:status gates` to catch stale worktrees.
+5. **Cleanup** (orphan detection): `git worktree prune` is run by `/do-it:status gates` to catch stale worktrees.
 
 ### Layout
 
@@ -69,9 +69,9 @@ When `use_worktrees: false`:
 
 If you set `use_worktrees: true` and decide it's overkill:
 
-1. Run `/doit:status gates` — confirm no worktrees are mid-task.
+1. Run `/do-it:status gates` — confirm no worktrees are mid-task.
 2. Set `use_worktrees: false` in `_meta.json`.
 3. `git worktree list` to see existing worktrees; `git worktree remove` each.
-4. Next `/doit:build` resumes in the main checkout on `branch_name`.
+4. Next `/do-it:build` resumes in the main checkout on `branch_name`.
 
 No state loss — `.do-it/` is shared regardless.

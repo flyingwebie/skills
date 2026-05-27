@@ -5,7 +5,7 @@ description: >
   .do-it/codebase/ — 7 markdown files covering stack, integrations,
   architecture, structure, conventions, testing, and concerns. Auto-detects
   and migrates state from GSD (.planning/), Superpowers (docs/superpowers/),
-  or Ralph Loop v0.1 (.do-it/plan.json). Triggered by /doit:map.
+  or Ralph Loop v0.1 (.do-it/plan.json). Triggered by /do-it:map.
 version: 0.1.0
 ---
 
@@ -53,7 +53,7 @@ Scan for:
 - `.do-it/plan.json` (no `.do-it/specs/` or `.do-it/changes/`) → Ralph Loop v0.1 project.
 - `.do-it/specs/` or `.do-it/changes/` already → Current Do-it project (just refreshing the map).
 
-If prior state is found AND user passed `--migrate` (or this is the user's first `/doit:map` run on a project with prior state):
+If prior state is found AND user passed `--migrate` (or this is the user's first `/do-it:map` run on a project with prior state):
 
 1. List what was found:
    ```
@@ -73,7 +73,7 @@ If prior state is found AND user passed `--migrate` (or this is the user's first
 
 If prior state found AND user did NOT pass `--migrate`: warn and stop.
 
-> Prior planning state detected at {paths}. Run `/doit:map --migrate` to convert, or move/delete that directory first. Refusing to overwrite.
+> Prior planning state detected at {paths}. Run `/do-it:map --migrate` to convert, or move/delete that directory first. Refusing to overwrite.
 
 ### Step 2: Existing-map handling
 
@@ -158,7 +158,7 @@ Scope:       {full | paths:... | refresh from {commit}}
 Migrated:    {none | GSD | Superpowers | Ralph v0.1}
 Backup:      {path | n/a}
 
-Next: /doit:prd to write the PRD against this map, or /doit:do to route.
+Next: /do-it:prd to write the PRD against this map, or /do-it:do to route.
 ```
 
 ## Per-focus output templates

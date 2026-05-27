@@ -4,7 +4,7 @@ argument-hint: [--fast [--focus tech|arch|quality|concerns]] [--migrate] [--path
 allowed-tools: Read, Bash, Glob, Grep, Write, Task, AskUserQuestion, TodoWrite
 ---
 
-# /doit:map — brownfield codebase mapper
+# /do-it:map — brownfield codebase mapper
 
 Walk an existing codebase and produce a structured map at `.do-it/codebase/`. Optionally migrate prior planning state (GSD, Superpowers, Ralph Loop v0.1) into Do-it's layout.
 
@@ -68,14 +68,14 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/map-codebase/SKILL.md` and 
    Migrated from: {GSD | Superpowers | Ralph v0.1 | none}
    Backup at:     {path | n/a}
 
-   Next: /doit:prd (PRD against the existing system), or /doit:do for routing.
+   Next: /do-it:prd (PRD against the existing system), or /do-it:do for routing.
    ```
 
 ## What this command does NOT do
 
 - ❌ Write code or modify source files. Read-only on the codebase.
-- ❌ Run tests. (`/doit:build` will run tests when it's time.)
-- ❌ Generate a PRD. That's `/doit:prd`'s job — but it'll consume the map you just produced.
+- ❌ Run tests. (`/do-it:build` will run tests when it's time.)
+- ❌ Generate a PRD. That's `/do-it:prd`'s job — but it'll consume the map you just produced.
 - ❌ Decide what to build. Mapping is intel; deciding is human.
 
 ## Anti-patterns

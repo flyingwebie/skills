@@ -180,7 +180,7 @@ After merge, the change folder moves to `.do-it/changes/archive/<YYYY-MM-DD-chan
 
 **Full spec** (for cross-team, API/contract, migrations, security): add design.md. Use when the implementation approach itself is a decision that needs review.
 
-The change folder doesn't need all four files. `/doit:build` figures out the right ones to create from the proposal.
+The change folder doesn't need all four files. `/do-it:build` figures out the right ones to create from the proposal.
 
 ## When you query Do-it about "what does this system do?"
 

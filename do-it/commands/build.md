@@ -4,11 +4,11 @@ argument-hint: [change-id/task-id-optional]
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, AskUserQuestion, TodoWrite
 ---
 
-# /doit:build — Build one task
+# /do-it:build — Build one task
 
 A single iteration of the loop. Reads `.do-it/specs/` (current truth) and `.do-it/changes/` (open proposals), picks the next unchecked task in the next open change, builds it under appropriate discipline, runs the docs/ Ingest, archives the change if all tasks are done.
 
-This command does **one task per invocation** by design. The same logic runs autonomously when `/doit:ralph` is active.
+This command does **one task per invocation** by design. The same logic runs autonomously when `/do-it:ralph` is active.
 
 ## Process
 
@@ -18,7 +18,7 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md` and fo
 
 ## Prerequisites
 
-- `.do-it/specs/` exists with at least `_meta.json` and `prd.md` (run `/doit:prd` first, or `/doit:map` for brownfield).
+- `.do-it/specs/` exists with at least `_meta.json` and `prd.md` (run `/do-it:prd` first, or `/do-it:map` for brownfield).
 - If no open change exists in `.do-it/changes/`, the skill will propose one from the PRD before building.
 
 ## Discipline
@@ -45,7 +45,7 @@ If the task was the **last unchecked task in its change**, the change is archive
 
 ## Next step
 
-Tell the user: "Built {change-id}/{task-id}. Run `/doit:review` to verify, or `/doit:build` again for the next task."
+Tell the user: "Built {change-id}/{task-id}. Run `/do-it:review` to verify, or `/do-it:build` again for the next task."
 
 If a change was archived, also say: "Archived {change-id}. {N} open changes remain."
 

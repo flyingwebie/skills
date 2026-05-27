@@ -5,13 +5,13 @@ description: >
   and .do-it/changes/ (proposals), picks the next open change's next unchecked
   task, builds it under TDD discipline (software) or acceptance-driven (generic),
   respects the UI-first layer gate, ingests the result into docs/. Triggered by
-  /doit:build, or by the autonomous Ralph loop on each iteration.
+  /do-it:build, or by the autonomous Ralph loop on each iteration.
 version: 0.3.0
 ---
 
 # Build Loop — one task per call
 
-The core of Do-it. One invocation = one task. Whether called interactively (`/doit:build`) or autonomously (`doit.sh`), the contract is identical — discipline survives mode switches.
+The core of Do-it. One invocation = one task. Whether called interactively (`/do-it:build`) or autonomously (`doit.sh`), the contract is identical — discipline survives mode switches.
 
 This skill is the **layer-aware OpenSpec executor**. Features in the PRD become change folders. Each change folder has a `tasks.md` with layer-tagged tasks. The loop walks them in order, enforcing the UI-first gate per feature, then archives the change and merges its delta into `.do-it/specs/`.
 
@@ -68,7 +68,7 @@ ui-types → ui-fixtures → ui-component(s) → ui-wire
 data-schema → wire-api → wire-swap
 ```
 
-After bootstrapping, report and exit. Next `/doit:build` executes tasks.
+After bootstrapping, report and exit. Next `/do-it:build` executes tasks.
 
 ### Step 3: Pick the next task
 
@@ -98,7 +98,7 @@ Decision table:
 | -------------------- | ---------------------------------------- | ----------------------------------------------------------------------- |
 | `ui-*`               | (any)                                    | Build it.                                                               |
 | backend layer        | Gate NOT passed, `ui-*` unchecked        | Skip — build the next `ui-*` instead.                                   |
-| backend layer        | All `ui-*` checked, gate comment missing | **Exit non-stop**: "UI-first gate reached on {change-id}; run /doit:review". |
+| backend layer        | All `ui-*` checked, gate comment missing | **Exit non-stop**: "UI-first gate reached on {change-id}; run /do-it:review". |
 | backend layer        | Gate comment present                     | Build it.                                                               |
 
 If exiting at the gate, report clearly:
@@ -108,7 +108,7 @@ Reached UI-first gate on {change-id}.
   All ui-* tasks complete: T1, T2, T3, T4, T5
   Backend tasks blocked: T6 (data-schema), T7 (wire-api), T8 (wire-swap)
 
-Next: /doit:review {change-id}
+Next: /do-it:review {change-id}
 ```
 
 ### Step 5: Execute the task — per layer
@@ -194,7 +194,7 @@ Grep-checked by the loop runner. The only "done" signal. Emit falsely and the sa
 ## Anti-patterns
 
 - ❌ Writing code before the failing test (software).
-- ❌ Writing the `<!-- gate-passed -->` comment yourself. Only `/doit:review` does that.
+- ❌ Writing the `<!-- gate-passed -->` comment yourself. Only `/do-it:review` does that.
 - ❌ Folding `ui-types` and `ui-component` into one task. Granularity is the contract.
 - ❌ Bundling two tasks into one commit.
 - ❌ Editing `specs/` directly.
@@ -215,7 +215,7 @@ Built {change-id}/{task-id}: {Title} ({layer-tag})
 - Remaining tasks in this change: {count}  ({ui_remaining} ui, {backend_remaining} backend, gate {state})
 - Remaining open changes: {count}
 
-Next: /doit:build (or /doit:review if gate reached, or /doit:status for the dashboard).
+Next: /do-it:build (or /do-it:review if gate reached, or /do-it:status for the dashboard).
 ```
 
 If archived:
@@ -223,7 +223,7 @@ If archived:
 ```
 Archived {change-id}: {Title}
 - All {N} tasks complete; delta merged into specs/{domain}/spec.md.
-- Remaining open changes: {count}. /doit:build continues with {next change}.
+- Remaining open changes: {count}. /do-it:build continues with {next change}.
 ```
 
 If `<promise>COMPLETE</promise>` emitted:

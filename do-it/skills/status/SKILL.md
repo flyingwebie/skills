@@ -3,7 +3,7 @@ name: status
 description: >
   Render a read-only briefing of the current Do-it project state — features,
   current change, gates, spec coverage, recent activity, suggested next move.
-  Triggered by /doit:status. Never writes anything.
+  Triggered by /do-it:status. Never writes anything.
 version: 0.1.0
 ---
 
@@ -24,7 +24,7 @@ The cheapest skill in the plugin. Walks the `.do-it/` artifacts and prints a bri
 7. `.do-it/progress.md` — last 5 entries (grep `^## \[` head -5 from the bottom).
 8. `.do-it/design/audit.md` if exists — design system status.
 
-**Never write anything during /doit:status.** This is a hard rule.
+**Never write anything during /do-it:status.** This is a hard rule.
 
 ### Step 2: Compute derived values
 
@@ -56,15 +56,15 @@ For suggested next command:
 
 | Condition | Suggested |
 |---|---|
-| No `.do-it/specs/prd.md` | `/doit:prd` |
-| PRD exists but §1.0 metadata missing | `/doit:grill` |
-| PRD ready, no `.do-it/design/` | `/doit:design` (if UI in scope) |
-| No change folders exist | `/doit:build` (will bootstrap from PRD §7) |
-| Open change with unchecked UI-first task | `/doit:build` |
-| Open change at UI-first gate, gate PENDING | `/doit:review` |
-| Open change past gate, more tasks left | `/doit:build` (or `/doit:ralph` for autopilot) |
-| REVISE verdict pending iteration | `/doit:iterate` |
-| Every change archived, every spec implemented | "Project complete. Run `/doit:prd` to add scope." |
+| No `.do-it/specs/prd.md` | `/do-it:prd` |
+| PRD exists but §1.0 metadata missing | `/do-it:grill` |
+| PRD ready, no `.do-it/design/` | `/do-it:design` (if UI in scope) |
+| No change folders exist | `/do-it:build` (will bootstrap from PRD §7) |
+| Open change with unchecked UI-first task | `/do-it:build` |
+| Open change at UI-first gate, gate PENDING | `/do-it:review` |
+| Open change past gate, more tasks left | `/do-it:build` (or `/do-it:ralph` for autopilot) |
+| REVISE verdict pending iteration | `/do-it:iterate` |
+| Every change archived, every spec implemented | "Project complete. Run `/do-it:prd` to add scope." |
 
 ### Step 3: Render the dashboard
 
@@ -113,13 +113,13 @@ Suggested next: {command}
 One-liner only:
 
 ```
-Next: /doit:build → builds {change-id}/{task-id}: {task title}
+Next: /do-it:build → builds {change-id}/{task-id}: {task title}
 ```
 
 Or if a gate blocks:
 
 ```
-Next: /doit:review → UI-first gate on {change-id} (after task {Tn})
+Next: /do-it:review → UI-first gate on {change-id} (after task {Tn})
 ```
 
 ## Sub-view: `changes`
@@ -158,7 +158,7 @@ Outstanding: {list of `### Requirement:` titles not yet archived}
 
 UI-first gate    {PASS|PENDING}
 {if PENDING:}    Unchecked UI tasks: {Tn}, {Tn}
-                 After completing, run /doit:review.
+                 After completing, run /do-it:review.
 
 Open questions (PRD §10)
 ─────────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ loop_mode:       interactive         # interactive | autonomous (informational o
 
 # ──────────── designer-led mode ─────────────
 frontend_first:  true                # true → UI-first review gate per feature
-platforms:                           # what /doit:build targets
+platforms:                           # what /do-it:build targets
   - web
   - rn-expo
 gate_strictness: per-feature         # strict | per-feature | soft
@@ -29,7 +29,7 @@ test_runner:     vitest              # vitest | jest | playwright | pytest | go-
 typecheck_cmd:   "pnpm typecheck"    # explicit shell command — saves the loop guesswork
 lint_cmd:        "pnpm lint"
 test_cmd:        "pnpm test --run"
-dev_cmd:         "pnpm dev"          # used by /doit:status to suggest how to view UI
+dev_cmd:         "pnpm dev"          # used by /do-it:status to suggest how to view UI
 build_cmd:       "pnpm build"        # production build verification at archive time
 
 # ───────────── git workflow ─────────────────
@@ -38,7 +38,7 @@ production_branch: main               # for PR/MR targets
 use_worktrees:     false              # true → each open change runs in .worktrees/<change-id>/
 
 # ─────────── loop behavior ──────────────────
-max_iterations_default:  20           # default for /doit:ralph if no arg
+max_iterations_default:  20           # default for /do-it:ralph if no arg
 subagent_concurrency:    4            # parallelism for map-codebase, multi-stage review
 
 # ─────────── adapter pattern paths ──────────
@@ -55,7 +55,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | Field           | Type     | Required | What reads it                                                                       |
 | --------------- | -------- | -------- | ----------------------------------------------------------------------------------- |
 | `project_type`  | enum     | yes      | Every skill — branches `software` (TDD) vs `generic` (acceptance-driven)             |
-| `project_name`  | string   | yes      | statusline, /doit:status, commit messages                                            |
+| `project_name`  | string   | yes      | statusline, /do-it:status, commit messages                                            |
 | `branch_name`   | string   | software | build-loop checks this out before any task; doit.sh archives per-branch              |
 | `loop_mode`     | enum     | no       | Informational; doesn't affect behavior                                               |
 
@@ -84,7 +84,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | `typecheck_cmd`  | string | inferred       | build-loop runs after every code change; failure blocks task         |
 | `lint_cmd`       | string | inferred       | build-loop runs after every code change; new warnings blocks task    |
 | `test_cmd`       | string | inferred       | build-loop runs after every code change; failures block task         |
-| `dev_cmd`        | string | inferred       | /doit:status suggests this to the designer for visual review         |
+| `dev_cmd`        | string | inferred       | /do-it:status suggests this to the designer for visual review         |
 | `build_cmd`      | string | inferred       | build-loop runs at change-archive time to verify production build    |
 
 **Why explicit > inferred:** inference re-reads `package.json`/`pyproject.toml` every iteration. Setting these saves tokens.
@@ -111,7 +111,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 
 | Field                    | Type   | Default | What reads it                                                       |
 | ------------------------ | ------ | ------- | ------------------------------------------------------------------- |
-| `max_iterations_default` | number | `20`    | /doit:ralph — when invoked without an explicit max                   |
+| `max_iterations_default` | number | `20`    | /do-it:ralph — when invoked without an explicit max                   |
 | `subagent_concurrency`   | number | `4`     | map-codebase parallel dispatch; review-work multi-stage              |
 
 ### Adapter pattern paths
@@ -139,11 +139,11 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 
 | Workflow                                              | Who writes the field                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------- |
-| Greenfield via `/doit:prd`                            | PRD generator asks the user; writes after grill                     |
-| Brownfield via `/doit:map`                            | map-codebase infers from `STACK.md` (package manager, test runner, etc.) and writes proposed values |
+| Greenfield via `/do-it:prd`                            | PRD generator asks the user; writes after grill                     |
+| Brownfield via `/do-it:map`                            | map-codebase infers from `STACK.md` (package manager, test runner, etc.) and writes proposed values |
 | Manual                                                | Edit `.do-it/specs/_meta.json` directly any time                    |
 
-After any edit to `_meta.json`, run `/doit:status` to verify nothing's broken — it'll surface missing required fields.
+After any edit to `_meta.json`, run `/do-it:status` to verify nothing's broken — it'll surface missing required fields.
 
 ## Validation rules
 
