@@ -10,6 +10,25 @@ You don't need to remember the workflow. Run this first; it figures out where yo
 
 ## Process
 
+### Step 0: Offer the live status line (first run only)
+
+Before routing, check whether the Do-it status line is already wired up:
+
+```bash
+inst=no
+for f in "$HOME/.claude/settings.json" ".claude/settings.json"; do
+  [ -f "$f" ] && grep -q 'statusline.sh' "$f" 2>/dev/null && inst=yes
+done
+echo "statusline_installed=$inst"
+```
+
+If `statusline_installed=no`, use `AskUserQuestion` to offer it (once — don't nag if they decline):
+
+> Want the live Do-it status line? It shows context %, time, cost, and — during a Ralph loop — a liveness dot so you can see whether the loop is actually running.
+> Options: **Install (recommended)** · Not now
+
+If they accept, run `/do-it:statusline` (user scope — the default, which is what actually works) by following `${CLAUDE_PLUGIN_ROOT}/commands/statusline.md`, then continue to Step 1. If `statusline_installed=yes` or they decline, skip straight to Step 1.
+
 ### Step 1: Detect project state
 
 Check, in order:

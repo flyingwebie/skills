@@ -107,7 +107,7 @@ The Stop hook matches the literal tag, removes the state file, and lets the sess
 
 ## Status line
 
-> **One-time setup required.** Claude Code does not let a plugin ship a top-level `statusLine` (only the `agent` and `subagentStatusLine` keys from a plugin's `settings.json` are honored). So the status line will **not** appear on its own — run **`/do-it:statusline`** once and it wires the script into your `.claude/settings.json` (add `--user` for all projects). It shows on your next message. `/do-it:statusline remove` undoes it.
+> **One-time setup required.** Claude Code does not let a plugin ship a top-level `statusLine` (only the `agent` and `subagentStatusLine` keys from a plugin's `settings.json` are honored), and it only runs a status-line command from **user** settings — a `statusLine` in a project's `.claude/settings.json` is ignored. So the status line will **not** appear on its own. Run **`/do-it:statusline`** once: it installs into `~/.claude/settings.json` (user scope, which is what works) and shows on your next message. `/do-it:do` also offers to set this up on first run. `/do-it:statusline remove` undoes it.
 
 The plugin ships the status-line script (`statusline.sh`); the command above registers it. It renders up to three lines:
 

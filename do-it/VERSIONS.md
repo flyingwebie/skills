@@ -8,11 +8,17 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.4.2**                                                                                   |
+| version     | **0.4.3**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.4.3 — status line defaults to user scope + offered by `/do-it:do`
+
+- **`/do-it:statusline` now installs to user scope (`~/.claude/settings.json`) by default.** Claude Code only runs a status-line command from user settings; a `statusLine` in a project's `.claude/settings.json` is ignored — so the old project-scope default never showed. `--project` remains as a (not-recommended) opt-in.
+- **`/do-it:do` offers to install the status line on first run.** It checks whether `statusline.sh` is already wired into your settings; if not, it asks once (decline = no nagging).
+- README status-line note corrected to state user scope is what works.
 
 ## What's new in v0.4.2 — `/do-it:statusline` installer
 

@@ -1,6 +1,6 @@
 {
   "name": "do-it",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Spec-driven MVP builder. PRD → Grill → Design → Build → Review → Iterate, with an in-session autonomous Ralph loop (Stop-hook driven — no external terminal), brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs. Designer-led UI-first workflow via the adapter pattern — real UI from day one, backend wired in behind it. /do-it:status read-only dashboard. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
   "author": {
     "name": "Flying Web Solutions",
