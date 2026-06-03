@@ -117,7 +117,51 @@ If `_meta.json` is missing a setting, `/do-it:ralph` asks you and saves your ans
 
 **Branching.** `/do-it:build` and `/do-it:ralph` work **one branch per change**: before a change's first task they create the branch off the current HEAD and commit all of that change's tasks there. Features **stack** (F1 branches off F0's branch). The branch is **left for you to merge or open a PR** — no auto-merge — unless you set `auto_merge: true` in `_meta.json`.
 
-The name comes from `branch_template` (default **date-free** `feat/{feature}-{slug}` → `feat/F3-asset-lifecycle`), resolved by `scripts/branch-name.sh`. Tags: `{feature}` `{num}` `{slug}` `{change_id}` `{date}` `{task}` `{tnum}`. E.g. set `"branch_template": "feat/{feature}-{task}-{slug}"` for `feat/F3-T8-asset-lifecycle`. Turn branching off with `branch_per_change: false`. (`branch_prefix` from ≤ 0.6.x still works as a fallback.)
+#### Personalizing the branch name
+
+Branch names are a **template** you control with `branch_template` in `.do-it/specs/_meta.json`. The default is **date-free**: `feat/{feature}-{slug}` → `feat/F3-asset-lifecycle`.
+
+**To change it**, edit `.do-it/specs/_meta.json` and set `branch_template` to any pattern built from these tags (resolved by `scripts/branch-name.sh` and sanitized to a legal git ref):
+
+| Tag | Renders to | From change-id `2026-05-29-F3-asset-lifecycle` |
+|---|---|---|
+| `{feature}` | feature tag | `F3` |
+| `{num}` | feature number only | `3` |
+| `{slug}` | kebab feature name | `asset-lifecycle` |
+| `{change_id}` | full change folder name | `2026-05-29-F3-asset-lifecycle` |
+| `{date}` | change date | `2026-05-29` |
+| `{task}` | task id (when applicable) | `T8` |
+| `{tnum}` | task number only | `8` |
+
+Anything outside `{...}` is literal — so `/`, `-`, `_`, words, etc. are kept as you write them.
+
+Recipes:
+
+| `branch_template` | Produces |
+|---|---|
+| `feat/{feature}-{slug}` *(default)* | `feat/F3-asset-lifecycle` |
+| `feat/{slug}` | `feat/asset-lifecycle` |
+| `feature/{num}-{slug}` | `feature/3-asset-lifecycle` |
+| `{feature}/{slug}` | `F3/asset-lifecycle` |
+| `feat/{feature}-{task}-{slug}` | `feat/F3-T8-asset-lifecycle` |
+| `feature/{change_id}` | `feature/2026-05-29-F3-asset-lifecycle` *(keeps the date)* |
+
+Example `_meta.json`:
+
+```json
+{
+  "project_name": "Fast Signature",
+  "branch_per_change": true,
+  "branch_template": "feat/{feature}-{slug}",
+  "auto_merge": false
+}
+```
+
+Notes:
+
+- The branch is **one per feature**, so all of F3's tasks (T1…T9) share it. A `{task}` tag freezes at whichever task created the branch — task-level detail already lives in the commit messages (`feat: [F3/T8] …`).
+- Turn branching off entirely with `"branch_per_change": false`.
+- `branch_prefix` from ≤ 0.6.x still works as a fallback when `branch_template` is unset (renders `<branch_prefix>{change_id}`).
 
 This is **enforced by a `PreToolUse` hook**, not just instructed: while a change is open, a feature `git commit` on the base branch is refused with a message telling you to create the branch first. Set `branch_per_change: false` to disable. (Note: this only applies from **v0.6.x** — older installed copies of `do-it` never branched, so update the plugin in projects where you don't see branches.)
 
