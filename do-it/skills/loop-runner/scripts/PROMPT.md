@@ -25,7 +25,11 @@ Read all before deciding.
 
 ---
 
-## Your task this iteration
+## Your task this turn — keep building until a stop condition
+
+**You are not limited to one task.** Build tasks back-to-back in this same turn: after each task is built, reviewed, and recorded, immediately pick the next one and keep going. Advancing between tasks is something **you** do — it is NOT done by ending the turn. The Stop hook is only a **backstop** that resumes the loop if the turn is ever cut off (context/length); never rely on it to move from one task to the next.
+
+End the turn only when a real stop condition fires (completion, a `PAUSE` handoff, a checkpoint) — or, optionally, for context hygiene after many tasks (§7). Each task cycle: §1 check completion → §3 pick task → §3b branch → §4 build (subagent) → §5 review → §6 verdict → §7 continue/stop, then loop.
 
 ### 1. Check completion
 
@@ -40,7 +44,7 @@ All specs satisfied. No open changes. Project complete.
 
 ### 2. Bootstrap (only on first ever build)
 
-If zero changes exist AND `archive/` is empty: this is the first run after `/do-it:grill`. Bootstrap from PRD §7 — create one change folder per Must Have / Should Have feature, with a layer-tagged `tasks.md` and a UI-first review gate inserted between the last `ui-*` task and the first backend task. Report and end the turn (no task built this iteration — the hook re-feeds and you start building next iteration).
+If zero changes exist AND `archive/` is empty: this is the first run after `/do-it:grill`. Bootstrap from PRD §7 — create one change folder per Must Have / Should Have feature, with a layer-tagged `tasks.md` and a UI-first review gate inserted between the last `ui-*` task and the first backend task. Then **continue in this same turn**: pick the first task (§3) and start building. Don't end the turn after bootstrapping.
 
 ### 3. Pick the next task
 
@@ -123,18 +127,24 @@ Combine per the `review-work` skill's table.
 
 **REVISE:** apply `iterate-fix` discipline (root cause → fix → verify). Commit fix. Append `### Iteration` to `progress.md`. Re-check the task's box.
 
-**REJECT:** leave the task unchecked. Append review verdict to `progress.md`. Add `<!-- last_reject_reason -->` near the task. End the turn normally (no retry this iteration).
+**REJECT:** leave the task unchecked. Append the review verdict + `<!-- last_reject_reason -->` near the task to `progress.md`. Do **not** blindly retry the same task — a REJECT means the approach needs human judgment. Emit `<promise>PAUSE</promise>` and ask the user to run `/do-it:grill`.
 
-### 7. End-of-iteration check
+### 7. Continue, or stop
 
-Re-evaluate completion. If satisfied, emit `<promise>COMPLETE</promise>`.
+Re-evaluate completion. If every requirement in `.do-it/specs/` is implemented and no open changes remain, emit `<promise>COMPLETE</promise>`.
 
-This loop is meant to run **unattended** — the deliberate human checkpoint is `/do-it:grill`. Emit `<promise>PAUSE</promise>` **only** for a genuine handoff:
+**Otherwise, continue: go back to §3 and build the next task in this same turn.** Do NOT end the turn just because a task finished, a review passed, or a REVISE was auto-fixed — keep building. Give a one-line progress note (e.g. "F7/T2 ✓ — next: F7/T3") and proceed.
+
+End the turn only when:
+
+- you emit `<promise>COMPLETE</promise>` (done) or `<promise>PAUSE</promise>` (a real handoff — below);
+- a checkpoint fires (`safety_stops` / grill), or the UI-first gate in `manual` `review_mode`;
+- **optional context hygiene:** after building several tasks, if context is getting heavy you MAY end the turn with a one-line status and **no token** — the Stop hook re-feeds and you resume from disk. Prefer this over stopping mid-feature; never do it after just one task.
+
+The loop runs **unattended** — the deliberate human checkpoint is `/do-it:grill`. Emit `<promise>PAUSE</promise>` only for a genuine handoff:
 
 - the UI-first gate in `manual` `review_mode`, or a gate **REJECT** in `auto` mode (→ `/do-it:grill`);
 - a checkpoint that `safety_stops` / `autonomy_level` say to stop for (see "Checkpoints" below).
-
-Do **not** pause merely because a task finished, a review passed, or a REVISE was auto-fixed — those continue the loop. Otherwise end your turn normally (no token); the Stop hook bumps the counter and re-feeds this contract.
 
 ---
 
@@ -175,7 +185,7 @@ Everything else runs without stopping. These rules **override** the "push throug
 - **One task per commit. One commit per task.**
 - **One branch per change.** Before building a change's tasks, be on its `{branch_prefix}<change-id>` branch (created off the current HEAD on first touch — §3b). Never commit feature work onto the base branch. Never auto-merge a feature branch unless `_meta.json.auto_merge` is `true`.
 - **Specs are merged, never edited.** `.do-it/specs/` is a consequence of archived change deltas.
-- **No "should I continue?" within a task.** Push through. Stop at task boundaries, completion, a `safety_stops` action, or a grill checkpoint — those always win.
+- **No "should I continue?" — within a task OR between tasks.** Push through and keep building the next task. Do not end the turn after a single task. The only things that stop the loop are: completion, a `PAUSE` handoff, a `safety_stops` action, a grill checkpoint, or (optionally) context hygiene after several tasks — those always win.
 - **The `<!-- gate-passed -->` comment is written only by a real `review-work` PASS** — either `/do-it:review`, or the loop itself when `review_mode: auto` runs that same discipline and it passes. Never hand-write it without an actual review pass.
 - **Components import from `hooks/`, not `data/`.** Adapter pattern.
 - **`fixtures.ts` is moved on `wire-swap`, not deleted.** Token-economic.
@@ -197,8 +207,8 @@ Everything else runs without stopping. These rules **override** the "push throug
 
 ## What success looks like
 
-Each iteration: exactly one task moved from unchecked to checked, one commit (software), one progress.md block, one docs/ ingest, and a clean end of turn.
+Per task: one box moved unchecked → checked, one commit (software), one `progress.md` block, one docs/ ingest. Then **straight on to the next task in the same turn** — a turn normally contains many tasks, not one.
 
-The loop converges when every requirement in `specs/` is implemented and no open changes remain. You emit `<promise>COMPLETE</promise>`. The hook removes the state file and the session exits. The human comes back to a finished project — or to a clean `<promise>PAUSE</promise>` when something needs `/do-it:grill` (or `/do-it:review` in manual mode).
+The loop converges when every requirement in `specs/` is implemented and no open changes remain. You emit `<promise>COMPLETE</promise>`. The hook removes the state file and the session exits. The human comes back to a finished project — or to a clean `<promise>PAUSE</promise>` when something needs `/do-it:grill` (or `/do-it:review` in manual mode). If a turn is ever cut short, the Stop hook re-feeds this contract and you pick up from disk — but that's a safety net, not how you advance between tasks.
 
 Begin.

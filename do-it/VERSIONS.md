@@ -8,11 +8,18 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.7.0**                                                                                   |
+| version     | **0.8.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.8.0 — the loop keeps building (no stop after one task)
+
+- **Root cause of "Ralph stops after iteration 1":** the contract told the model to build **one** task, end the turn, and rely on the Stop hook to re-feed — so every step depended on that hook firing, and when the hook deleted the state file on a transient error the loop silently died.
+- **Fix 1 — build continuously.** The contract now builds **task after task within the same turn** (each in a fresh subagent for lean context); advancing between tasks is the model's job, not the hook's. It ends a turn only for a real stop: completion, a `PAUSE` handoff, a checkpoint, a manual-mode gate, or optional context hygiene after several tasks. Bootstrap now continues into building instead of ending; a per-task REJECT routes to `/do-it:grill` instead of quietly ending.
+- **Fix 2 — the Stop hook fails safe.** On a transient transcript/parse hiccup it **keeps** the state file and pauses (resume with `/do-it:ralph`) instead of deleting it and killing the loop. It still deletes only on a genuine end (COMPLETE / PAUSE / max-iterations / unrecoverable corruption). The hook is now a backstop, not the engine.
+- Synced: contract (§ intro, §2, §6, §7, hard rules, success), stop-hook, loop-runner skill, README.
 
 ## What's new in v0.7.0 — configurable, date-free branch names
 

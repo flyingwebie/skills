@@ -65,23 +65,26 @@ fi
 # ---- read last assistant message from the transcript ----
 TRANSCRIPT_PATH=$(echo "$HOOK_INPUT" | jq -r '.transcript_path')
 
-if [[ ! -f "$TRANSCRIPT_PATH" ]]; then
-  echo "⚠️  Do-it loop: transcript not found ($TRANSCRIPT_PATH). Stopping loop." >&2
-  rm "$RALPH_STATE_FILE"
+# Fail-SAFE on transient transcript/parse problems: do NOT delete the state file.
+# Allow this stop, but keep the loop "armed" so the user can resume with
+# /do-it:ralph instead of the loop silently dying. (Deleting only happens on a
+# genuine end: COMPLETE / PAUSE / max-iterations / unrecoverable corruption.)
+PAUSE_KEEP() { # $1 = reason
+  echo "⏸  Do-it loop paused — $1 The state file is kept; resume with /do-it:ralph." >&2
   exit 0
+}
+
+if [[ ! -f "$TRANSCRIPT_PATH" ]]; then
+  PAUSE_KEEP "transcript not found ($TRANSCRIPT_PATH)."
 fi
 
 if ! grep -q '"role":"assistant"' "$TRANSCRIPT_PATH"; then
-  echo "⚠️  Do-it loop: no assistant messages in transcript. Stopping loop." >&2
-  rm "$RALPH_STATE_FILE"
-  exit 0
+  PAUSE_KEEP "no assistant messages in transcript yet."
 fi
 
 LAST_LINE=$(grep '"role":"assistant"' "$TRANSCRIPT_PATH" | tail -1)
 if [[ -z "$LAST_LINE" ]]; then
-  echo "⚠️  Do-it loop: failed to read last assistant message. Stopping loop." >&2
-  rm "$RALPH_STATE_FILE"
-  exit 0
+  PAUSE_KEEP "could not read the last assistant message."
 fi
 
 LAST_OUTPUT=$(echo "$LAST_LINE" | jq -r '
@@ -92,15 +95,11 @@ LAST_OUTPUT=$(echo "$LAST_LINE" | jq -r '
 ' 2>&1)
 
 if [[ $? -ne 0 ]]; then
-  echo "⚠️  Do-it loop: failed to parse assistant message JSON ($LAST_OUTPUT). Stopping loop." >&2
-  rm "$RALPH_STATE_FILE"
-  exit 0
+  PAUSE_KEEP "could not parse the assistant message JSON."
 fi
 
 if [[ -z "$LAST_OUTPUT" ]]; then
-  echo "⚠️  Do-it loop: assistant message had no text content. Stopping loop." >&2
-  rm "$RALPH_STATE_FILE"
-  exit 0
+  PAUSE_KEEP "the last assistant message had no text content."
 fi
 
 # ---- extract the FIRST <promise>…</promise> content, whitespace-normalized ----

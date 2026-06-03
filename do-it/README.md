@@ -107,7 +107,7 @@ The Stop hook matches the literal tag, removes the state file, and lets the sess
 
 ### How far it runs unattended
 
-The loop is built to run through build → review → iterate on its own. The deliberate human checkpoint is **`/do-it:grill`**. Three `_meta.json` settings — asked once at `/do-it:ralph` launch and saved — control when it stops:
+The loop builds **task after task in the same turn** — it does not stop after one task. (Advancing between tasks is something the model does directly; the Stop hook only re-feeds the contract as a *backstop* if a turn is cut short, and it fails safe — a transient hiccup pauses and keeps the state file rather than killing the loop.) It runs through build → review → iterate on its own; the deliberate human checkpoint is **`/do-it:grill`**. Three `_meta.json` settings — asked once at `/do-it:ralph` launch and saved — control when it stops:
 
 - **`review_mode`** (`auto` default / `manual`): in `auto`, the loop runs the `review-work` check itself at each UI-first gate (the same as `/do-it:review`), auto-`iterate`s on a REVISE verdict, writes the gate-passed marker on PASS, and keeps going — only a REJECT escalates to `/do-it:grill`. In `manual` it pauses at each gate for you to review.
 - **`safety_stops`** (`true` default / `false`): in `true`, it still pauses before destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects) even in `auto`. In `false`, it stops only for grill, completion, or max iterations.
