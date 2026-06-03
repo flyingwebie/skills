@@ -52,8 +52,18 @@ Earliest open change → read `tasks.md` → first unchecked task.
 | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `ui-*`                          | (any)                                     | Build it.                                                                             |
 | `data-*` / `wire-*` / `logic`   | Gate NOT passed, any `ui-*` unchecked     | Skip — build the next `ui-*` task instead.                                            |
-| `data-*` / `wire-*` / `logic`   | All `ui-*` checked, gate comment missing  | **Pause for review**: report "UI-first gate reached on {change-id}; run /do-it:review", then emit `<promise>PAUSE</promise>`. |
+| `data-*` / `wire-*` / `logic`   | All `ui-*` checked, gate comment missing  | **Gate reached** — run the gate review this iteration (§3a). Don't build a backend task yet. |
 | `data-*` / `wire-*` / `logic`   | Gate-passed comment present                | Build it.                                                                             |
+
+### 3a. At the UI-first gate
+
+When the gate is reached (all `ui-*` checked, no `<!-- gate-passed -->` comment), read `_meta.json.review_mode`:
+
+- **`auto`** (default) — make **this iteration the gate review**. Run the `review-work` discipline (`${CLAUDE_PLUGIN_ROOT}/skills/review-work/SKILL.md`) over the change's UI via fresh `Task` subagents (spec compliance, quality, wiki lint):
+  - **PASS** → write `<!-- gate-passed: YYYY-MM-DD -->` to the change's `tasks.md`, append `progress.md`, end the turn normally. The next iteration starts the backend tasks.
+  - **REVISE** → run the `iterate-fix` discipline on the flagged items, commit, append `progress.md`, end normally (the gate re-runs next iteration).
+  - **REJECT** → this needs human design judgment. Append a `### Needs grill` block to `progress.md` and emit `<promise>PAUSE</promise>` with: "UI-first gate REJECTED on {change-id} — run /do-it:grill".
+- **`manual`** — report "UI-first gate reached on {change-id}; run /do-it:review", then emit `<promise>PAUSE</promise>`.
 
 ### 4. Build the task — in a fresh subagent
 
@@ -66,7 +76,7 @@ Give the subagent:
 - the relevant `.do-it/design/` and `.do-it/specs/` paths,
 - the instruction: **follow the `build-loop` skill discipline** (`${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md`), one task only, then stop.
 
-Require the subagent to return: files touched, the test/typecheck/lint result, the commit SHA, any reusable pattern worth adding to `AGENTS.md`, and — critically — **whether it hit a decision checkpoint or got blocked** (see "Decision checkpoints" below). If it did, it must NOT guess or push through; it reports the decision needed and you surface it.
+Require the subagent to return: files touched, the test/typecheck/lint result, the commit SHA, any reusable pattern worth adding to `AGENTS.md`, and — critically — **whether it hit a checkpoint or needs grilling** (see "Checkpoints" below). If it did, it must NOT guess or push through; it reports what's needed and you surface it.
 
 The subagent applies the per-layer rules:
 
@@ -101,36 +111,41 @@ Combine per the `review-work` skill's table.
 
 Re-evaluate completion. If satisfied, emit `<promise>COMPLETE</promise>`.
 
-If a UI-first gate was hit (step 3) **or a decision checkpoint fired** (below), emit `<promise>PAUSE</promise>` so the loop stops cleanly — run `/do-it:review` for a gate, or answer the question for a decision, then resume with `/do-it:ralph`.
+This loop is meant to run **unattended** — the deliberate human checkpoint is `/do-it:grill`. Emit `<promise>PAUSE</promise>` **only** for a genuine handoff:
 
-Otherwise, end your turn normally (no token). The Stop hook will bump the iteration counter and re-feed this contract.
+- the UI-first gate in `manual` `review_mode`, or a gate **REJECT** in `auto` mode (→ `/do-it:grill`);
+- a checkpoint that `safety_stops` / `autonomy_level` say to stop for (see "Checkpoints" below).
+
+Do **not** pause merely because a task finished, a review passed, or a REVISE was auto-fixed — those continue the loop. Otherwise end your turn normally (no token); the Stop hook bumps the counter and re-feeds this contract.
 
 ---
 
-## Decision checkpoints — stop and hand control back to the human
+## Checkpoints — when to hand back to the human
 
-Read `_meta.json.autonomy_level` (default `balanced`). At any point — picking, building (including inside the build subagent), or reviewing — if you hit a checkpoint trigger for the current level, **do NOT decide it yourself**:
+The loop runs unattended; the deliberate human checkpoint is **`/do-it:grill`** (adversarial design / PRD challenge). Two `_meta.json` settings decide when to stop — read both each iteration.
 
-1. Append a `### Decision needed` block to `.do-it/progress.md`: what you were about to do, the options, your recommendation, and why it's consequential or ambiguous.
-2. State the question plainly in your reply.
-3. Emit `<promise>PAUSE</promise>`. The human answers, then runs `/do-it:ralph` to resume — your `progress.md` note carries the context across the reset.
+### `safety_stops` (default `true`) — destructive / irreversible actions
 
-Triggers by level:
+When `true`, PAUSE before any of these: append a `### Decision needed` block to `progress.md` (what you were about to do, options, recommendation, why), state it, emit `<promise>PAUSE</promise>`.
 
-| `autonomy_level`       | Pause for…                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cautious`             | anything destructive/irreversible **plus** any new architecture / library / data-model choice **plus** any requirement not already pinned in `specs/`. |
-| `balanced` (default)   | destructive/irreversible actions **and** genuine ambiguity (specs conflict, missing or contradictory requirement). Push through reversible, well-specified work. |
-| `autonomous`           | destructive/irreversible actions only. For ambiguity, pick the best option, **document the assumption** in `progress.md`, and continue.       |
-
-**Always-pause (every level — never rationalize past these):**
-
-- Dropping or altering columns/tables that hold data; any migration that can lose data.
+- Dropping/altering columns or tables that hold data; any migration that can lose data.
 - Deleting files or git history outside the current change; force-push; rewriting `main`.
-- Anything touching secrets, auth providers, payments/billing, or external side effects (sending email, posting to production APIs).
-- A requirement that contradicts an existing `specs/` SHALL.
+- Secrets, auth providers, payments/billing, or external side effects (sending email, posting to production APIs).
+- A change that contradicts an existing `specs/` SHALL.
 
-This **overrides** the "push through" rule below: no-stopping applies *within* a well-specified, reversible task — not to consequential or ambiguous decisions.
+When `safety_stops` is `false`, do **not** pause for these — proceed, but log each action in `progress.md`. (The Iron Law, root-cause, and real-services-in-tests rules still apply.)
+
+### `autonomy_level` (default `balanced`) — ambiguity → route to grill
+
+When a requirement is genuinely ambiguous or specs conflict, **don't guess** — route it to grill: append a `### Needs grill` block to `progress.md`, state the question, emit `<promise>PAUSE</promise>` ("Needs /do-it:grill: {what}").
+
+| `autonomy_level`     | Pause for grill on…                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `cautious`           | genuine ambiguity **plus** any new architecture / library / data-model choice **plus** any requirement not pinned in `specs/`. |
+| `balanced` (default) | genuine ambiguity / spec conflict only. Push through well-specified work.                                     |
+| `autonomous`         | nothing — pick the best option, **document the assumption** in `progress.md`, and continue.                   |
+
+Everything else runs without stopping. These rules **override** the "push through" rule below: no-stopping applies *within* a well-specified, reversible task.
 
 ---
 
@@ -141,8 +156,8 @@ This **overrides** the "push through" rule below: no-stopping applies *within* a
 - **Integration tests hit real services.** No mocking the dependency that caught the bug.
 - **One task per commit. One commit per task.**
 - **Specs are merged, never edited.** `.do-it/specs/` is a consequence of archived change deltas.
-- **No "should I continue?" within a task.** Push through. Stop at task boundaries, gates, completion — **or a decision checkpoint, which always wins** (stop and ask).
-- **UI-first gate is sacred.** Do NOT write the `<!-- gate-passed -->` comment yourself. Only `/do-it:review` writes it on PASS.
+- **No "should I continue?" within a task.** Push through. Stop at task boundaries, completion, a `safety_stops` action, or a grill checkpoint — those always win.
+- **The `<!-- gate-passed -->` comment is written only by a real `review-work` PASS** — either `/do-it:review`, or the loop itself when `review_mode: auto` runs that same discipline and it passes. Never hand-write it without an actual review pass.
 - **Components import from `hooks/`, not `data/`.** Adapter pattern.
 - **`fixtures.ts` is moved on `wire-swap`, not deleted.** Token-economic.
 - **Never emit `<promise>COMPLETE</promise>` unless the project is actually done, or `<promise>PAUSE</promise>` unless a real gate/checkpoint is reached.** False tokens break the loop's safety property. Do not emit either to escape the loop, even if you think you're stuck — if you're truly blocked, document it in `progress.md` and emit `<promise>PAUSE</promise>` so a human can step in.
@@ -165,6 +180,6 @@ This **overrides** the "push through" rule below: no-stopping applies *within* a
 
 Each iteration: exactly one task moved from unchecked to checked, one commit (software), one progress.md block, one docs/ ingest, and a clean end of turn.
 
-The loop converges when every requirement in `specs/` is implemented and no open changes remain. You emit `<promise>COMPLETE</promise>`. The hook removes the state file and the session exits. The human comes back to a finished project — or to a clean `<promise>PAUSE</promise>` at a gate, ready for `/do-it:review`.
+The loop converges when every requirement in `specs/` is implemented and no open changes remain. You emit `<promise>COMPLETE</promise>`. The hook removes the state file and the session exits. The human comes back to a finished project — or to a clean `<promise>PAUSE</promise>` when something needs `/do-it:grill` (or `/do-it:review` in manual mode).
 
 Begin.

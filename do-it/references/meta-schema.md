@@ -40,7 +40,9 @@ use_worktrees:     false              # true → each open change runs in .workt
 # ─────────── loop behavior ──────────────────
 max_iterations_default:  20           # default for /do-it:ralph if no arg
 subagent_concurrency:    4            # parallelism for map-codebase, multi-stage review
-autonomy_level:          balanced     # cautious | balanced | autonomous — when the loop pauses to ask you
+autonomy_level:          balanced     # cautious | balanced | autonomous — how the loop treats ambiguity
+review_mode:             auto         # auto | manual — at the UI-first gate, run /do-it:review itself, or pause for you
+safety_stops:            true         # true | false — pause before destructive/irreversible actions (data-loss, history rewrite, secrets/payments)
 
 # ─────────── adapter pattern paths ──────────
 data_source_env:    VITE_DATA_SOURCE  # name of the env var the hook reads
@@ -114,7 +116,9 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | ------------------------ | ------ | ------- | ------------------------------------------------------------------- |
 | `max_iterations_default` | number | `20`    | /do-it:ralph — when invoked without an explicit max                   |
 | `subagent_concurrency`   | number | `4`     | map-codebase parallel dispatch; review-work multi-stage              |
-| `autonomy_level`         | enum   | `balanced` | loop contract (PROMPT.md) — sets the decision-checkpoint threshold: `cautious` pauses on any new architecture/data-model choice or unpinned requirement; `balanced` pauses on destructive/irreversible actions and genuine ambiguity; `autonomous` pauses only on destructive/irreversible actions and documents assumptions otherwise. Destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects) always pause. |
+| `autonomy_level`         | enum   | `balanced` | loop contract (PROMPT.md) — how ambiguity is handled: `cautious` pauses for `/do-it:grill` on any new architecture/data-model choice or unpinned requirement; `balanced` pauses on genuine ambiguity (spec conflict, missing/contradictory requirement); `autonomous` documents the assumption and proceeds. Subject to `safety_stops` for destructive actions. |
+| `review_mode`            | enum   | `auto`  | loop contract — behavior at the UI-first review gate. `auto`: the loop runs the `review-work` discipline itself (the same as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the `<!-- gate-passed -->` marker on PASS, and continues without stopping; escalates to `/do-it:grill` (PAUSE) only on REJECT. `manual`: the loop PAUSEs at the gate so you run `/do-it:review` yourself. **Asked at `/do-it:ralph` launch and saved here if absent.** |
+| `safety_stops`           | bool   | `true`  | loop contract — when `true`, the loop PAUSEs before destructive/irreversible actions (data-loss migrations, git history rewrites, deletions outside the change, secrets/payments/external side effects, spec contradictions) even in `auto` review mode. When `false`, the loop stops only for `/do-it:grill`, completion, or `max_iterations`. **Asked at `/do-it:ralph` launch and saved here if absent.** |
 
 ### Adapter pattern paths
 

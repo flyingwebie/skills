@@ -101,9 +101,19 @@ Adapted from anthropics/claude-code's `ralph-wiggum` plugin. Everything stays in
 The loop has two grep-checkable, ungame-able exits (plus the `max_iterations` ceiling):
 
 - `<promise>COMPLETE</promise>` — every requirement in `.do-it/specs/` is implemented and no open changes remain.
-- `<promise>PAUSE</promise>` — a UI-first gate or checkpoint was reached; the loop stops cleanly so you can run `/do-it:review`, then `/do-it:ralph` to resume.
+- `<promise>PAUSE</promise>` — a human checkpoint was reached; the loop stops cleanly and you resume with `/do-it:ralph`.
 
 The Stop hook matches the literal tag, removes the state file, and lets the session exit. Cancel manually any time with `/do-it:cancel-ralph`.
+
+### How far it runs unattended
+
+The loop is built to run through build → review → iterate on its own. The deliberate human checkpoint is **`/do-it:grill`**. Three `_meta.json` settings — asked once at `/do-it:ralph` launch and saved — control when it stops:
+
+- **`review_mode`** (`auto` default / `manual`): in `auto`, the loop runs the `review-work` check itself at each UI-first gate (the same as `/do-it:review`), auto-`iterate`s on a REVISE verdict, writes the gate-passed marker on PASS, and keeps going — only a REJECT escalates to `/do-it:grill`. In `manual` it pauses at each gate for you to review.
+- **`safety_stops`** (`true` default / `false`): in `true`, it still pauses before destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects) even in `auto`. In `false`, it stops only for grill, completion, or max iterations.
+- **`autonomy_level`** (`cautious`/`balanced`/`autonomous`): how genuine ambiguity is handled — route to `/do-it:grill`, or (in `autonomous`) document an assumption and continue.
+
+If `_meta.json` is missing a setting, `/do-it:ralph` asks you and saves your answer, so it's a one-time choice per project.
 
 ## Status line
 

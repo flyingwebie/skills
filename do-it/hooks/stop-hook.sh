@@ -117,7 +117,7 @@ fi
 # ---- pause: a gate / checkpoint needs a human ----
 if [[ -n "$PROMISE_TEXT" ]] && [[ "$PAUSE_PROMISE" != "null" ]] && [[ -n "$PAUSE_PROMISE" ]] \
    && [[ "$PROMISE_TEXT" = "$PAUSE_PROMISE" ]]; then
-  echo "⏸  Do-it loop: <promise>$PAUSE_PROMISE</promise> — paused at a gate or decision checkpoint. See the last message and .do-it/progress.md (### Decision needed). Then: /do-it:review for a UI gate, or just answer the question; resume with /do-it:ralph."
+  echo "⏸  Do-it loop: <promise>$PAUSE_PROMISE</promise> — paused for a human checkpoint. See the last message and .do-it/progress.md (### Needs grill / ### Decision needed). Then: /do-it:grill (or /do-it:review in manual mode), or answer the question; resume with /do-it:ralph."
   rm "$RALPH_STATE_FILE"
   exit 0
 fi

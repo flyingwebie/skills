@@ -8,11 +8,19 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.4.3**                                                                                   |
+| version     | **0.5.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.5.0 — auto-review, grill-only stops, settings asked at launch
+
+- **Ralph reviews for you.** New `_meta.json.review_mode`. In `auto` (default), the loop runs the `review-work` discipline itself at each UI-first gate (the same internal spec/quality/wiki check as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the gate-passed marker on PASS, and continues — it only stops on a REJECT, escalating to `/do-it:grill`. `manual` keeps the old pause-for-you behavior. The gate-passed marker is still only written by a real `review-work` PASS.
+- **The human checkpoint is `/do-it:grill`.** Stops are reframed: the loop runs unattended through build → review → iterate and only hands back for grilling, completion, or `max_iterations`.
+- **`safety_stops` (default `true`).** Destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects, spec contradictions) still pause even in `auto`. Set `false` to stop only for grill/complete/max. `autonomy_level` now governs how *ambiguity* routes to grill.
+- **Settings asked once, saved to `_meta.json`.** `/do-it:ralph` resolves `review_mode` and `safety_stops` by reading `_meta.json`; if a value is absent it asks you (`AskUserQuestion`) and persists the choice, creating the file if needed. Never asked twice.
+- Docs synced: README, meta-schema, loop-runner, PROMPT contract, stop-hook pause message.
 
 ## What's new in v0.4.3 — status line defaults to user scope + offered by `/do-it:do`
 
