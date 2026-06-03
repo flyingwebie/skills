@@ -34,6 +34,7 @@ All commands are plugin-prefixed (`/do-it:*`) to avoid collisions.
 /do-it:ralph     Start the autonomous Ralph loop in this session. Stops at gates and at completion.
 /do-it:cancel-ralph  Cancel the active in-session loop.
 /do-it:status    Read-only project dashboard. Features, current change, gates, spec coverage, next step.
+/do-it:statusline  Install/remove the live status line into your settings (one-time).
 ```
 
 ## Architecture: artifacts on disk
@@ -106,7 +107,9 @@ The Stop hook matches the literal tag, removes the state file, and lets the sess
 
 ## Status line
 
-The plugin ships a status line that auto-installs. It renders up to three lines:
+> **One-time setup required.** Claude Code does not let a plugin ship a top-level `statusLine` (only the `agent` and `subagentStatusLine` keys from a plugin's `settings.json` are honored). So the status line will **not** appear on its own — run **`/do-it:statusline`** once and it wires the script into your `.claude/settings.json` (add `--user` for all projects). It shows on your next message. `/do-it:statusline remove` undoes it.
+
+The plugin ships the status-line script (`statusline.sh`); the command above registers it. It renders up to three lines:
 
 ```
 ◆ my-app ▸ 2026-05-26-add-auth ▸ 3/8   🌿 main ±4

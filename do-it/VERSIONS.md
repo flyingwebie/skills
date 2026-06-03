@@ -8,11 +8,17 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.4.1**                                                                                   |
+| version     | **0.4.2**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.4.2 — `/do-it:statusline` installer
+
+- **The status line is no longer claimed to auto-install — because it can't.** Claude Code only honors the `agent` and `subagentStatusLine` keys from a plugin's `settings.json`; a top-level `statusLine` shipped by a plugin is silently ignored (no error, no bar). v0.4.1 docs were wrong about this.
+- **New command `/do-it:statusline`** registers `statusline.sh` into your own settings: `install` (default, project `.claude/settings.json`), `--user` (`~/.claude/settings.json`), `remove`, and `status`. Idempotent `jq` merge that preserves all other keys. Writes the script's absolute installed path; re-run after a plugin update if the path changes.
+- README status-line section rewritten to state the one-time setup step.
 
 ## What's new in v0.4.1 — Live status line with Ralph-loop liveness
 
@@ -82,6 +88,7 @@ Each invokable as `/do-it:<name>`.
 | `/do-it:iterate` | Apply review fixes under root-cause discipline.                                           |
 | `/do-it:ralph`   | **v0.4.0** — start the in-session autonomous Ralph loop (Stop-hook driven). Stops at gates and at completion. |
 | `/do-it:cancel-ralph` | **NEW v0.4.0** — cancel the active in-session loop (removes the state file).                          |
+| `/do-it:statusline` | **NEW v0.4.2** — install/remove the live status line into your settings.json (plugins can't ship a top-level statusLine). |
 | `/do-it:status`  | Read-only dashboard. Sub-views: `next`, `changes`, `specs`, `gates`.                      |
 
 ## Skills (under `skills/`)
