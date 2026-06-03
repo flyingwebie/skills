@@ -58,7 +58,7 @@ The only memory carried across iterations is what's **on disk**: `.do-it/specs/`
 
 ## How far it runs on its own
 
-Each build task runs in a **fresh `Task` subagent** (keeps this thread's context lean). The loop is designed to run unattended through build → review → iterate, and the **human checkpoint is `/do-it:grill`** — that's the one place it hands back to you by design. Behaviour is set by three `_meta.json` keys (resolved at launch):
+Each build task runs in a **fresh `Task` subagent** (keeps this thread's context lean), and each change is built on **its own `feature/<change-id>` branch** (branched off the current HEAD before the change's first task; left for you to merge unless `auto_merge` is set). The loop is designed to run unattended through build → review → iterate, and the **human checkpoint is `/do-it:grill`** — that's the one place it hands back to you by design. Behaviour is set by three `_meta.json` keys (resolved at launch):
 
 - **`review_mode`** — `auto` (default): at the UI-first gate the loop runs the `review-work` discipline itself (same as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the gate-passed marker on PASS, and keeps going. It only stops the loop on a **REJECT** verdict, escalating to `/do-it:grill`. `manual`: it PAUSEs at each gate for you to run `/do-it:review`.
 - **`safety_stops`** — `true` (default): the loop still PAUSEs before destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects, spec contradictions) even in `auto` mode. `false`: it stops only for grill, completion, or max iterations.

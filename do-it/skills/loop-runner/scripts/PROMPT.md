@@ -65,6 +65,26 @@ When the gate is reached (all `ui-*` checked, no `<!-- gate-passed -->` comment)
   - **REJECT** → this needs human design judgment. Append a `### Needs grill` block to `progress.md` and emit `<promise>PAUSE</promise>` with: "UI-first gate REJECTED on {change-id} — run /do-it:grill".
 - **`manual`** — report "UI-first gate reached on {change-id}; run /do-it:review", then emit `<promise>PAUSE</promise>`.
 
+### 3b. Ensure the change's feature branch (software projects)
+
+Before building **any** task of a change, make sure you're on that change's own branch — never commit feature work onto the base branch. Branch name: `{branch_prefix}{change-id}` (default prefix `feature/`, e.g. `feature/2026-06-02-F5-job-tracking`), read `branch_prefix` from `_meta.json`. Skip entirely if `branch_per_change` is `false`, the project is `generic`, or it isn't a git repo.
+
+```bash
+BR="$(jq -r '.branch_prefix // "feature/"' .do-it/specs/_meta.json)<change-id>"
+if git show-ref --verify --quiet "refs/heads/$BR"; then
+  git checkout "$BR"                 # change already started — resume its branch
+else
+  git checkout -b "$BR"             # NEW change — branch off the CURRENT HEAD (features stack)
+fi
+```
+
+Key points:
+
+- **One branch per change**, created off the **current HEAD** the first time that change is touched — so starting F1 while on F0's branch stacks `feature/<F1>` on top of `feature/<F0>`.
+- The branch is created **once** (on the change's first task); every later task of the same change just checks it out (no-op if already there).
+- If `use_worktrees` is `true`, the change runs in `.worktrees/<change-id>/` on this same branch name — see the `worktrees` skill; don't also branch in the main tree.
+- Record the branch in the first `progress.md` entry for the change.
+
 ### 4. Build the task — in a fresh subagent
 
 **Dispatch the build to a fresh subagent via `Task`.** Do NOT build inline. This is what keeps the loop thread's context lean across many iterations: the subagent reads the files, writes the tests and code, runs the tooling, commits, and returns **only a short summary** — the heavy context stays in the subagent and is discarded when it returns.
@@ -101,7 +121,7 @@ Combine per the `review-work` skill's table.
 
 ### 6. Apply the verdict
 
-**PASS:** check the task's box, run docs/ Ingest, append `progress.md`, update `AGENTS.md` only if reusable. If this was the **last unchecked task** AND the gate-passed comment is present (or change had no UI tasks): write delta, move to `archive/`, merge into `.do-it/specs/`.
+**PASS:** check the task's box, run docs/ Ingest, append `progress.md`, update `AGENTS.md` only if reusable. If this was the **last unchecked task** AND the gate-passed comment is present (or change had no UI tasks): write delta, move to `archive/`, merge into `.do-it/specs/`. **Leave the feature branch as-is — do NOT merge it** (unless `_meta.json.auto_merge` is `true`). Note in `progress.md`: "Branch `{branch}` ready — merge or open a PR when you like." The next change branches off the current HEAD (this branch), stacking on top.
 
 **REVISE:** apply `iterate-fix` discipline (root cause → fix → verify). Commit fix. Append `### Iteration` to `progress.md`. Re-check the task's box.
 
@@ -155,6 +175,7 @@ Everything else runs without stopping. These rules **override** the "push throug
 - **No fixes without root cause.** Symptom fixes are failure.
 - **Integration tests hit real services.** No mocking the dependency that caught the bug.
 - **One task per commit. One commit per task.**
+- **One branch per change.** Before building a change's tasks, be on its `{branch_prefix}<change-id>` branch (created off the current HEAD on first touch — §3b). Never commit feature work onto the base branch. Never auto-merge a feature branch unless `_meta.json.auto_merge` is `true`.
 - **Specs are merged, never edited.** `.do-it/specs/` is a consequence of archived change deltas.
 - **No "should I continue?" within a task.** Push through. Stop at task boundaries, completion, a `safety_stops` action, or a grill checkpoint — those always win.
 - **The `<!-- gate-passed -->` comment is written only by a real `review-work` PASS** — either `/do-it:review`, or the loop itself when `review_mode: auto` runs that same discipline and it passes. Never hand-write it without an actual review pass.
@@ -169,7 +190,7 @@ Everything else runs without stopping. These rules **override** the "push throug
 ## Environment
 
 - Working directory: `{CWD}`
-- Git branch (software): `{BRANCH_NAME}` — check this out first. If `_meta.json.use_worktrees` is `true`, work inside `.worktrees/<change-id>/` instead (see `worktrees` skill).
+- Git branch (software): **one branch per change**, `{branch_prefix}<change-id>` off the current HEAD — see §3b. `{BRANCH_NAME}` from `_meta.json` is the base you start on; feature branches stack from there. If `_meta.json.use_worktrees` is `true`, the change runs inside `.worktrees/<change-id>/` on that branch (see `worktrees` skill).
 - Shell commands: derive from `_meta.json` (`typecheck_cmd`, `lint_cmd`, `test_cmd`, `build_cmd`). Do NOT re-infer per iteration.
 - Commit messages: follow `_meta.json.commit_convention` (default `conventional`).
 - You have your normal tools, file write, git, and shell access — this is the same session, not a sandboxed sub-process.

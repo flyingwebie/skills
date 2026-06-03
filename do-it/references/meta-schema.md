@@ -35,7 +35,10 @@ build_cmd:       "pnpm build"        # production build verification at archive 
 # ───────────── git workflow ─────────────────
 commit_convention: conventional       # conventional | gitmoji | freeform
 production_branch: main               # for PR/MR targets
-use_worktrees:     false              # true → each open change runs in .worktrees/<change-id>/
+branch_per_change: true               # true → one branch per change (Fx), created off current HEAD before its first task
+branch_prefix:     "feature/"         # branch name = <branch_prefix><change-id>, e.g. feature/2026-06-02-F5-job-tracking
+auto_merge:        false              # false → leave each feature branch for you to merge/PR; true → merge into base on archive
+use_worktrees:     false              # true → each open change runs in .worktrees/<change-id>/ on its feature branch
 
 # ─────────── loop behavior ──────────────────
 max_iterations_default:  20           # default for /do-it:ralph if no arg
@@ -59,7 +62,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | --------------- | -------- | -------- | ----------------------------------------------------------------------------------- |
 | `project_type`  | enum     | yes      | Every skill — branches `software` (TDD) vs `generic` (acceptance-driven)             |
 | `project_name`  | string   | yes      | statusline, /do-it:status, commit messages                                            |
-| `branch_name`   | string   | software | build-loop checks this out before any task; recorded in the loop state file          |
+| `branch_name`   | string   | software | the **base** branch the loop starts on. With `branch_per_change: true`, each change gets its own `feature/<change-id>` branched off the current HEAD; with it `false`, all work goes on `branch_name` directly. |
 | `loop_mode`     | enum     | no       | Informational; doesn't affect behavior                                               |
 
 ### Designer-led mode
@@ -98,7 +101,10 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | ------------------- | ------ | -------------- | ------------------------------------------------------------------- |
 | `commit_convention` | enum   | `conventional` | build-loop — commit message format                                   |
 | `production_branch` | string | `main`         | When PRs are opened, this is the target                              |
-| `use_worktrees`     | bool   | `false`        | build-loop — see worktrees skill                                     |
+| `branch_per_change` | bool   | `true`         | build-loop / loop contract — when `true`, before a change's first task the loop creates `<branch_prefix><change-id>` **off the current HEAD** and commits all that change's tasks on it. Features stack (F1 branches off F0). `false` keeps the old single-`branch_name` behavior. |
+| `branch_prefix`     | string | `feature/`     | build-loop — prefix for the per-change branch name (`<branch_prefix><change-id>`). |
+| `auto_merge`        | bool   | `false`        | build-loop — on change archive, `false` leaves the feature branch for you to merge/PR; `true` merges it into the base branch automatically. |
+| `use_worktrees`     | bool   | `false`        | build-loop — see worktrees skill; the worktree uses the same per-change branch name |
 
 **`commit_convention` → message format:**
 

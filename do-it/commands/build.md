@@ -25,7 +25,7 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md` and fo
 
 The skill enforces:
 
-- **Software projects** — Iron Law (failing test first, watch it fail, minimal implementation, watch it pass). Run typecheck/lint/tests. Commit per task.
+- **Software projects** — Iron Law (failing test first, watch it fail, minimal implementation, watch it pass). Run typecheck/lint/tests. Commit per task. **One branch per change**: before a change's first task, create `feature/<change-id>` off the current HEAD (`branch_per_change`, default on) and commit all its tasks there; the branch is left for you to merge unless `auto_merge` is set.
 - **Generic projects** — produce the artifact section by section, validate against the change's acceptance criteria.
 - **Both** — fresh subagent per task to keep context clean. No "should I continue?" pauses.
 

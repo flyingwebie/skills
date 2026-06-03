@@ -22,10 +22,10 @@ This skill is **opt-in** — most projects don't need it. Enable when:
 
 ### Lifecycle per change
 
-1. **Create** (on first build for a new change): `git worktree add .worktrees/<change-id> -b <branch_name>-<change-id>` (or check out the existing per-change branch).
+1. **Create** (on first build for a new change): `git worktree add .worktrees/<change-id> -b <branch_prefix><change-id>` — the **same per-change branch name** the non-worktree path uses (default `feature/<change-id>`), branched off the current HEAD (or check out the existing branch).
 2. **Operate**: build-loop `cd`s in. All tests/commits happen inside.
 3. **Sync**: `_meta.json` always lives in `.do-it/specs/` of the **main** worktree (the source of truth). Each worktree's `.do-it/changes/<change-id>/` is shared because `.do-it/` is at the repo root and shared across worktrees.
-4. **Archive** (on PASS + all tasks done): rebase the worktree branch onto `production_branch`, merge or fast-forward into main, remove the worktree (`git worktree remove .worktrees/<change-id>`), move the change folder to `.do-it/changes/archive/`.
+4. **Archive** (on PASS + all tasks done): remove the worktree (`git worktree remove .worktrees/<change-id>`) and move the change folder to `.do-it/changes/archive/`. **Leave the feature branch for the user** — only rebase/merge into `production_branch` when `_meta.json.auto_merge` is `true`.
 5. **Cleanup** (orphan detection): `git worktree prune` is run by `/do-it:status gates` to catch stale worktrees.
 
 ### Layout
@@ -52,7 +52,7 @@ When `use_worktrees: true`:
 - Before Step 5 (Execute the task), build-loop ensures `.worktrees/<current-change-id>/` exists. Creates it if missing.
 - All shell commands run with `cwd` set to the worktree.
 - Commits land on the per-change branch in the worktree.
-- After the change is archived, build-loop runs `git worktree remove` and merges the branch into `production_branch`.
+- After the change is archived, build-loop runs `git worktree remove` and **leaves the branch** for you (merges into `production_branch` only when `auto_merge: true`).
 
 When `use_worktrees: false`:
 

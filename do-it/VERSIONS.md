@@ -8,11 +8,19 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.5.0**                                                                                   |
+| version     | **0.6.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.6.0 — one branch per change
+
+- **`/do-it:build` and `/do-it:ralph` now create a branch per change.** Before a change's first task, the loop creates `feature/<change-id>` (configurable prefix) **off the current HEAD** and commits all of that change's tasks on it. Features **stack** — starting F1 branches off F0's branch. Resuming a change checks out its existing branch.
+- **Branches are left for you.** On archive the loop does **not** merge — it reports "Branch `feature/<id>` ready — merge or open a PR when you like." Set `auto_merge: true` to merge into the base on archive instead.
+- **New `_meta.json` fields:** `branch_per_change` (default `true`), `branch_prefix` (default `feature/`), `auto_merge` (default `false`). `branch_name` is now documented as the **base** the loop starts on.
+- **Worktrees aligned:** worktree mode uses the same `feature/<change-id>` branch name and also leaves the branch unless `auto_merge` is set (no more automatic merge into `production_branch`).
+- Synced across contract, build-loop, build/ralph commands, worktrees skill, meta-schema, README.
 
 ## What's new in v0.5.0 — auto-review, grill-only stops, settings asked at launch
 

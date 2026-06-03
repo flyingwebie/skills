@@ -84,6 +84,19 @@ Otherwise:
 
 If no qualifying task in the earliest open change, move to the next. If nothing qualifies, check completion (→ stop token) or report blockers.
 
+### Step 3.5: Ensure the change's feature branch (software projects)
+
+Once the task's change is known, make sure you're on that change's own branch **before** building — never commit feature work onto the base branch. Skip if `branch_per_change` is `false`, the project is `generic`, or it's not a git repo.
+
+```bash
+BR="$(jq -r '.branch_prefix // "feature/"' .do-it/specs/_meta.json)<change-id>"
+git show-ref --verify --quiet "refs/heads/$BR" && git checkout "$BR" || git checkout -b "$BR"
+```
+
+- **One branch per change**, created off the **current HEAD** the first time the change is touched (so features stack — `feature/<F1>` branches off `feature/<F0>`). Later tasks of the same change just check it out.
+- With `use_worktrees: true`, the change runs in `.worktrees/<change-id>/` on the same branch name (see the `worktrees` skill) — don't also branch the main tree.
+- On the change's first task, note the branch in `progress.md`.
+
 ### Step 4: The UI-first gate
 
 If `_meta.json.frontend_first` is `true`:
@@ -175,7 +188,7 @@ If this task was the **last unchecked** AND the gate-passed comment is present (
 1. Write the delta `specs/<domain>/spec.md` (ADDED/MODIFIED/REMOVED).
 2. Move `.do-it/changes/<id>/` → `.do-it/changes/archive/<YYYY-MM-DD>-<id>/`.
 3. Merge the delta into `.do-it/specs/<domain>/spec.md`.
-4. Append `progress.md`: "Archived {change-id}."
+4. **Leave the feature branch — do NOT merge it** (unless `_meta.json.auto_merge` is `true`). Append `progress.md`: "Archived {change-id}. Branch `{branch}` ready — merge or open a PR when you like." The next change branches off the current HEAD, stacking on top.
 
 ### Step 8: Subagent dispatch (when appropriate)
 
