@@ -82,6 +82,7 @@ Key points:
 
 - **One branch per change**, created off the **current HEAD** the first time that change is touched — so starting F1 while on F0's branch stacks `feature/<F1>` on top of `feature/<F0>`.
 - The branch is created **once** (on the change's first task); every later task of the same change just checks it out (no-op if already there).
+- **Enforced, not just asked:** a bundled `PreToolUse` guard refuses any feature `git commit` while you're on the base branch. If a commit is denied with that message, create the change's branch (above) and retry — do not try to bypass it.
 - If `use_worktrees` is `true`, the change runs in `.worktrees/<change-id>/` on this same branch name — see the `worktrees` skill; don't also branch in the main tree.
 - Record the branch in the first `progress.md` entry for the change.
 

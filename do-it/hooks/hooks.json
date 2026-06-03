@@ -1,5 +1,5 @@
 {
-  "description": "Do-it autonomous Ralph loop — in-session Stop hook. Active only while .claude/do-it-ralph.local.md exists (materialized by /do-it:ralph). Blocks session exit and re-feeds the iteration contract until <promise>COMPLETE</promise>, <promise>PAUSE</promise>, or max_iterations.",
+  "description": "Do-it hooks. Stop: the in-session Ralph loop (active only while .claude/do-it-ralph.local.md exists). PreToolUse(Bash): the branch guard — refuses a feature `git commit` on the base branch of a Do-it project so one-branch-per-change is enforced, not just suggested.",
   "hooks": {
     "Stop": [
       {
@@ -7,6 +7,17 @@
           {
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/stop-hook.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/pre-commit-branch-guard.sh"
           }
         ]
       }

@@ -8,11 +8,16 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.6.0**                                                                                   |
+| version     | **0.6.1**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.6.1 — branch guard (enforced, not just instructed)
+
+- **New `PreToolUse` hook `hooks/pre-commit-branch-guard.sh`.** Per-change branching in v0.6.0 was a prose instruction the model could skip. This guard makes it deterministic: while a Do-it project has an open change and `branch_per_change` isn't `false`, a feature `git commit` on the base branch is **denied** with a message telling the model to create `feature/<change-id>` first. Tightly scoped and fail-open: it allows non-commits, amends, commits already on a feature branch, the setup phase (no open change yet), non-git/non-Do-it dirs, and anything uncertain.
+- **Note on older projects:** per-change branching did not exist before v0.6.0, so projects running an older installed `do-it` never created branches — update the plugin to get this behavior.
 
 ## What's new in v0.6.0 — one branch per change
 

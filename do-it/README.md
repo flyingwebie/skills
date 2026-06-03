@@ -117,6 +117,8 @@ If `_meta.json` is missing a setting, `/do-it:ralph` asks you and saves your ans
 
 **Branching.** `/do-it:build` and `/do-it:ralph` work **one branch per change**: before a change's first task they create `feature/<change-id>` off the current HEAD and commit all of that change's tasks there. Features **stack** (F1 branches off F0's branch). The branch is **left for you to merge or open a PR** — no auto-merge — unless you set `auto_merge: true` in `_meta.json`. Configurable via `branch_per_change` (default `true`) and `branch_prefix` (default `feature/`).
 
+This is **enforced by a `PreToolUse` hook**, not just instructed: while a change is open, a feature `git commit` on the base branch is refused with a message telling you to create the branch first. Set `branch_per_change: false` to disable. (Note: this only applies from **v0.6.x** — older installed copies of `do-it` never branched, so update the plugin in projects where you don't see branches.)
+
 ## Status line
 
 > **One-time setup required.** Claude Code does not let a plugin ship a top-level `statusLine` (only the `agent` and `subagentStatusLine` keys from a plugin's `settings.json` are honored), and it only runs a status-line command from **user** settings — a `statusLine` in a project's `.claude/settings.json` is ignored. So the status line will **not** appear on its own. Run **`/do-it:statusline`** once: it installs into `~/.claude/settings.json` (user scope, which is what works) and shows on your next message. `/do-it:do` also offers to set this up on first run. `/do-it:statusline remove` undoes it.
