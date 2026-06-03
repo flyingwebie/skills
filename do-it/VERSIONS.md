@@ -8,11 +8,23 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.3.2**                                                                                   |
+| version     | **0.4.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
-| files       | 52                                                                                          |
-| total lines | ~5,650                                                                                       |
+| files       | 54                                                                                          |
+| total lines | ~5,700                                                                                       |
+
+## What's new in v0.4.0 — In-session Ralph loop (Stop-hook driven)
+
+- **The Ralph loop now runs entirely inside Claude Code.** The external runner (`skills/loop-runner/scripts/doit.sh` + `claude --print` in a bash `for`-loop) is **removed**. In its place, the plugin ships a **Stop hook** that intercepts the session's exit and re-feeds the iteration contract until completion. No second terminal, no `--dangerously-skip-permissions`, no separate process. Adapted from anthropics/claude-code's `ralph-wiggum` plugin over snarktank/ralph's prompt-as-program discipline.
+- **New: `hooks/hooks.json` + `hooks/stop-hook.sh`.** The hook activates only while `.claude/do-it-ralph.local.md` exists (materialized by `/do-it:ralph`). It parses the state file's frontmatter, enforces `max_iterations`, matches the stop tokens, and either blocks the stop (re-feeding the contract) or removes the state file and lets the session exit.
+- **Two clean exits instead of one.** `<promise>COMPLETE</promise>` (every spec satisfied) and the new `<promise>PAUSE</promise>` (a UI-first gate / checkpoint was reached). The old external loop could only stop on `COMPLETE` — it had no way to halt at a gate for human review. Now the loop pauses cleanly so you can run `/do-it:review`, then `/do-it:ralph` to resume.
+- **New command: `/do-it:cancel-ralph`.** Manual off-switch — removes the state file so the next stop exits normally.
+- **Subagent-per-task build.** In the loop, each build task is dispatched to a fresh `Task` subagent that does the work and returns a summary — the loop thread's context stays lean across many iterations (the in-session answer to "fresh context per task"). The hook cannot `/clear`, so this is how context growth is bounded.
+- **Decision checkpoints + `autonomy_level`.** The loop now pauses (`<promise>PAUSE</promise>`) and hands control back before consequential calls — destructive/irreversible actions always, ambiguity tuned by a new `_meta.json.autonomy_level` field (`cautious` / `balanced` (default) / `autonomous`). It writes a `### Decision needed` block to `progress.md`, asks, and resumes on `/do-it:ralph`.
+- **`/do-it:ralph` rewritten.** Preflights, substitutes the contract, writes `.claude/do-it-ralph.local.md`, then begins iteration 1 in-session. State file replaces `.do-it/PROMPT.md` + `.do-it/doit.sh`.
+- **`loop-runner` skill + `scripts/PROMPT.md` rewritten** for the in-session mechanism (the hook is the loop; disk is the source of truth across iterations; gate-exit emits `PAUSE`).
+- **Docs updated** across README, VERSIONS, `references/meta-schema.md`, and `skills/build-loop/SKILL.md`.
 
 ## What's new in v0.3.2 — Flat command namespace
 
@@ -60,7 +72,8 @@ Each invokable as `/do-it:<name>`.
 | `/do-it:build`   | Build one task from the next open change. Respects the UI-first gate.                     |
 | `/do-it:review`  | Three-stage review. Writes `<!-- gate-passed -->` on PASS.                                |
 | `/do-it:iterate` | Apply review fixes under root-cause discipline.                                           |
-| `/do-it:ralph`   | Autonomous Ralph loop. Stops at gates and at completion.                                  |
+| `/do-it:ralph`   | **v0.4.0** — start the in-session autonomous Ralph loop (Stop-hook driven). Stops at gates and at completion. |
+| `/do-it:cancel-ralph` | **NEW v0.4.0** — cancel the active in-session loop (removes the state file).                          |
 | `/do-it:status`  | Read-only dashboard. Sub-views: `next`, `changes`, `specs`, `gates`.                      |
 
 ## Skills (under `skills/`)
@@ -74,7 +87,7 @@ Each invokable as `/do-it:<name>`.
 | `build-loop`       | 0.3.0   | `skills/build-loop/SKILL.md`      | Layer-aware ordering + UI-first gate + bootstrap + reads full `_meta.json`.                |
 | `review-work`      | 0.3.0   | `skills/review-work/SKILL.md`     | Three-stage review + writes `<!-- gate-passed -->`.                                        |
 | `iterate-fix`      | 0.1.0   | `skills/iterate-fix/SKILL.md`     | Root-cause fix discipline.                                                                 |
-| `loop-runner`      | 0.1.0   | `skills/loop-runner/SKILL.md`     | Sets up `doit.sh` + `PROMPT.md`.                                                            |
+| `loop-runner`      | **0.2.0** | `skills/loop-runner/SKILL.md`   | **v0.4.0** — sets up the in-session Stop-hook loop: writes `.claude/do-it-ralph.local.md` from `scripts/PROMPT.md`. |
 | `llm-wiki`         | 0.1.0   | `skills/llm-wiki/SKILL.md`        | Maintains `docs/`. Three ops: Ingest / Query / Lint.                                       |
 | `status`           | 0.1.0   | `skills/status/SKILL.md`          | Read-only project dashboard.                                                               |
 | `worktrees`        | **0.1.0** | `skills/worktrees/SKILL.md`     | **NEW v0.3.1** — opt-in worktree isolation per change. Borrowed from obra/superpowers.    |
@@ -104,12 +117,13 @@ Each invokable as `/do-it:<name>`.
 | `references/docs-template/entities/README.md`         | Placeholder for entity pages.                                                          |
 | `references/docs-template/concepts/README.md`         | Placeholder for concept pages.                                                         |
 
-## Loop runner scripts
+## In-session loop (hook + contract)
 
-| File         | Purpose                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `doit.sh`    | The Ralph loop runner. Stops on `<promise>COMPLETE</promise>` or at MAX_ITERATIONS.                            |
-| `PROMPT.md`  | Iteration contract — reads `_meta.json` schema fully, layer-aware, gate-aware, worktree-aware.                  |
+| File                        | Purpose                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `hooks/hooks.json`          | **NEW v0.4.0** — registers the `Stop` hook.                                                                    |
+| `hooks/stop-hook.sh`        | **NEW v0.4.0** — the loop. Reads `.claude/do-it-ralph.local.md`; enforces `max_iterations`; matches `COMPLETE`/`PAUSE`; blocks the stop and re-feeds the contract otherwise. Adapted from ralph-wiggum. |
+| `skills/loop-runner/scripts/PROMPT.md` | Iteration contract — reads `_meta.json` schema fully, layer-aware, gate-aware, worktree-aware. Materialized into the state-file body. |
 
 ## Source distillations
 
@@ -117,17 +131,19 @@ Each invokable as `/do-it:<name>`.
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [obra/superpowers](https://github.com/obra/superpowers)                                         | TDD Iron Law, subagent-driven development, anti-rationalization, root-cause debugging, **worktree skill (v0.3.1)** |
 | [mattpocock/skills](https://github.com/mattpocock/skills)                                       | Adversarial grilling, vertical-slice decomposition                                                         |
-| [snarktank/ralph](https://github.com/snarktank/ralph)                                           | Ralph loop mechanic (`claude --print` + stop token)                                                        |
+| [anthropics/claude-code · ralph-wiggum](https://github.com/anthropics/claude-code/tree/main/plugins/ralph-wiggum) | **In-session** Ralph loop: Stop hook blocks exit and re-feeds the prompt (v0.4.0)                |
+| [snarktank/ralph](https://github.com/snarktank/ralph)                                           | Prompt-as-program discipline + `<promise>…</promise>` stop token                                           |
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)                                   | `specs/` + `changes/` model, RFC 2119 keywords, GIVEN/WHEN/THEN scenarios                                  |
 | [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done)                           | `/do-it:map` 4-parallel-subagent codebase mapper                                                            |
 | [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills)                 | Behavioral personas (Cooper), visual hierarchy, accessibility audit, Hicks's & Fitts's laws                |
 | [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)        | `docs/` is LLM-owned                                                                                       |
 
-## The two stop signals
+## Loop stop signals
 
 ```
-<promise>COMPLETE</promise>          Emitted when every spec is satisfied + no open changes.
-<!-- gate-passed: YYYY-MM-DD -->     Written only by /do-it:review on PASS of a UI-first gate.
+<promise>COMPLETE</promise>          Loop exit: every spec satisfied + no open changes.
+<promise>PAUSE</promise>             Loop exit: a UI-first gate/checkpoint reached — run /do-it:review, then resume.
+<!-- gate-passed: YYYY-MM-DD -->     Written only by /do-it:review on PASS of a UI-first gate (not a loop token).
 ```
 
 ## Verification command
@@ -136,8 +152,9 @@ Each invokable as `/do-it:<name>`.
 cd do-it/
 find . -type f \( -name '*.md' -o -name '*.json' -o -name '*.sh' \) | wc -l
 find . -type f \( -name '*.md' -o -name '*.json' -o -name '*.sh' \) -exec wc -l {} + | tail -1
-bash -n skills/loop-runner/scripts/doit.sh && echo "doit.sh syntax OK"
+bash -n hooks/stop-hook.sh && echo "stop-hook.sh syntax OK"
 bash -n statusline.sh && echo "statusline.sh syntax OK"
+python3 -c "import json; json.load(open('hooks/hooks.json'))" && echo "hooks.json valid"
 python3 -c "import json; json.load(open('.claude-plugin/plugin.json'))" && echo "plugin.json valid"
 python3 -c "import json; json.load(open('.claude-plugin/settings.json'))" && echo "settings.json valid"
 ```

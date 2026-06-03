@@ -1,7 +1,7 @@
 # Do-it
 
 > Spec-driven MVP builder for Claude Code.
-> **PRD → Grill → Design → Build → Review → Iterate**, with autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs.
+> **PRD → Grill → Design → Build → Review → Iterate**, with an in-session autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs.
 
 A productivity plugin that takes you from "I have an idea" to "I have a deployed MVP" without losing the plot in the middle. Distilled from seven reference systems and welded into one disciplined workflow.
 
@@ -11,7 +11,8 @@ A productivity plugin that takes you from "I have an idea" to "I have a deployed
 |---|---|
 | [obra/superpowers](https://github.com/obra/superpowers) | TDD Iron Law, subagent-driven development, anti-rationalization gates, root-cause debugging |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | Adversarial grilling, vertical-slice decomposition |
-| [snarktank/ralph](https://github.com/snarktank/ralph) | The Ralph loop mechanic (`claude --print` + `<promise>COMPLETE</promise>` stop token) |
+| [anthropics/claude-code · ralph-wiggum](https://github.com/anthropics/claude-code/tree/main/plugins/ralph-wiggum) | The **in-session** Ralph loop: a Stop hook that blocks session exit and re-feeds the prompt — no external terminal |
+| [snarktank/ralph](https://github.com/snarktank/ralph) | The prompt-as-program discipline and the `<promise>…</promise>` stop token |
 | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | Spec-driven change proposals: `specs/` (source of truth) + `changes/<id>/` (proposals) + archival on completion. RFC 2119 keywords, GIVEN/WHEN/THEN scenarios |
 | [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | The `/do-it:map` brownfield mapper — 4 parallel subagents → 7 codebase files |
 | [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills) | Psychology-driven UX/UI: behavioral personas (Cooper), visual hierarchy, accessibility audit, Hicks's/Fitts's laws |
@@ -30,7 +31,8 @@ All commands are plugin-prefixed (`/do-it:*`) to avoid collisions.
 /do-it:build     Build one task of the next open change. TDD; respects UI-first gate.
 /do-it:review    Three-stage review (spec / quality / wiki lint). Writes the gate-passed marker on PASS.
 /do-it:iterate   Apply review fixes under root-cause discipline.
-/do-it:ralph     Hand off to the autonomous Ralph loop. Stops at gates and at completion.
+/do-it:ralph     Start the autonomous Ralph loop in this session. Stops at gates and at completion.
+/do-it:cancel-ralph  Cancel the active in-session loop.
 /do-it:status    Read-only project dashboard. Features, current change, gates, spec coverage, next step.
 ```
 
@@ -61,8 +63,12 @@ Every Do-it project grows two top-level directories:
 │   ├── components.md                Component specs
 │   └── system.md                    Full design system overview
 ├── progress.md                      Append-only iteration log
-├── PROMPT.md                        Ralph loop iteration contract (materialized by /do-it:ralph)
-└── doit.sh                          Ralph loop runner
+└── (loop state lives outside .do-it/)
+
+.claude/
+└── do-it-ralph.local.md             In-session loop state (frontmatter + iteration contract).
+                                     Materialized by /do-it:ralph; read by the bundled Stop hook;
+                                     auto-removed on COMPLETE, PAUSE, or max iterations.
 
 docs/                                LLM WIKI — at project root, LLM-owned
 ├── index.md                         Catalog of every doc page (read first)
@@ -83,9 +89,20 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 
 If code is written before the test, **delete it**. Lifted verbatim from obra/superpowers because the discipline is what stops rationalization.
 
-## Stop token
+## The loop runs in-session (no external terminal)
 
-The Ralph loop terminates only when the model emits the literal string `<promise>COMPLETE</promise>`. Grep-checkable. Ungame-able. Lifted from snarktank/ralph.
+`/do-it:ralph` runs **inside your current Claude Code session**. There is no `bash doit.sh` and no `claude --print`. The plugin ships a **Stop hook** (`hooks/stop-hook.sh`) that activates while `.claude/do-it-ralph.local.md` exists: each time Claude tries to end its turn, the hook blocks the exit and feeds the **same iteration contract** back, so Claude works the project task-by-task until it stops on a token or hits the ceiling.
+
+Adapted from anthropics/claude-code's `ralph-wiggum` plugin. Everything stays in one session — your tools, permissions, and git context carry through.
+
+## Stop tokens
+
+The loop has two grep-checkable, ungame-able exits (plus the `max_iterations` ceiling):
+
+- `<promise>COMPLETE</promise>` — every requirement in `.do-it/specs/` is implemented and no open changes remain.
+- `<promise>PAUSE</promise>` — a UI-first gate or checkpoint was reached; the loop stops cleanly so you can run `/do-it:review`, then `/do-it:ralph` to resume.
+
+The Stop hook matches the literal tag, removes the state file, and lets the session exit. Cancel manually any time with `/do-it:cancel-ralph`.
 
 ## Status line
 
@@ -123,13 +140,16 @@ cd /path/to/existing/repo
 /do-it:build                              # ship the first change
 ```
 
-**Hand off to autonomous mode:**
+**Hand off to autonomous mode (in-session):**
 
 ```
-/do-it:ralph 20                           # materializes .do-it/doit.sh and .do-it/PROMPT.md
-bash .do-it/doit.sh                      # runs up to 20 iterations, exits on COMPLETE
-tail -f .do-it/progress.md               # watch progress in another terminal
+/do-it:ralph 20                           # writes .claude/do-it-ralph.local.md and starts iterating
+                                          # — the Stop hook re-feeds the contract until COMPLETE,
+                                          #   PAUSE (a gate), or 20 iterations. No second terminal.
+/do-it:cancel-ralph                       # stop the loop early
 ```
+
+Watch `.do-it/progress.md` for the append-only iteration log. Context accumulates across iterations; on very long runs, cancel, `/clear`, and re-run `/do-it:ralph` to reset.
 
 ## Designer-led workflow (UI-first, adapter pattern) — v0.3
 

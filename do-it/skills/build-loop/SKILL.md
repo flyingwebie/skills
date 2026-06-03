@@ -11,7 +11,9 @@ version: 0.3.0
 
 # Build Loop — one task per call
 
-The core of Do-it. One invocation = one task. Whether called interactively (`/do-it:build`) or autonomously (`doit.sh`), the contract is identical — discipline survives mode switches.
+The core of Do-it. One invocation = one task. Whether called interactively (`/do-it:build`) or autonomously (the in-session `/do-it:ralph` loop), the contract is identical — discipline survives mode switches. In the autonomous loop the build runs **inside a fresh `Task` subagent** (one task, then return a summary) so the loop thread's context stays lean across many iterations; the discipline below is exactly what that subagent follows.
+
+**Decision checkpoints.** If executing a task would require a destructive/irreversible action (data-loss migration, history rewrite, secrets/payments/external side effects) or hinges on an ambiguous/contradictory requirement, **stop — do not guess**. Record the decision needed in `.do-it/progress.md` and report it back; in the loop, the contract surfaces it via `<promise>PAUSE</promise>` per `_meta.json.autonomy_level`.
 
 This skill is the **layer-aware OpenSpec executor**. Features in the PRD become change folders. Each change folder has a `tasks.md` with layer-tagged tasks. The loop walks them in order, enforcing the UI-first gate per feature, then archives the change and merges its delta into `.do-it/specs/`.
 

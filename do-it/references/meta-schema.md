@@ -40,6 +40,7 @@ use_worktrees:     false              # true → each open change runs in .workt
 # ─────────── loop behavior ──────────────────
 max_iterations_default:  20           # default for /do-it:ralph if no arg
 subagent_concurrency:    4            # parallelism for map-codebase, multi-stage review
+autonomy_level:          balanced     # cautious | balanced | autonomous — when the loop pauses to ask you
 
 # ─────────── adapter pattern paths ──────────
 data_source_env:    VITE_DATA_SOURCE  # name of the env var the hook reads
@@ -56,7 +57,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | --------------- | -------- | -------- | ----------------------------------------------------------------------------------- |
 | `project_type`  | enum     | yes      | Every skill — branches `software` (TDD) vs `generic` (acceptance-driven)             |
 | `project_name`  | string   | yes      | statusline, /do-it:status, commit messages                                            |
-| `branch_name`   | string   | software | build-loop checks this out before any task; doit.sh archives per-branch              |
+| `branch_name`   | string   | software | build-loop checks this out before any task; recorded in the loop state file          |
 | `loop_mode`     | enum     | no       | Informational; doesn't affect behavior                                               |
 
 ### Designer-led mode
@@ -113,6 +114,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | ------------------------ | ------ | ------- | ------------------------------------------------------------------- |
 | `max_iterations_default` | number | `20`    | /do-it:ralph — when invoked without an explicit max                   |
 | `subagent_concurrency`   | number | `4`     | map-codebase parallel dispatch; review-work multi-stage              |
+| `autonomy_level`         | enum   | `balanced` | loop contract (PROMPT.md) — sets the decision-checkpoint threshold: `cautious` pauses on any new architecture/data-model choice or unpinned requirement; `balanced` pauses on destructive/irreversible actions and genuine ambiguity; `autonomous` pauses only on destructive/irreversible actions and documents assumptions otherwise. Destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects) always pause. |
 
 ### Adapter pattern paths
 
