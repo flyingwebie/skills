@@ -89,7 +89,7 @@ If no qualifying task in the earliest open change, move to the next. If nothing 
 Once the task's change is known, make sure you're on that change's own branch **before** building — never commit feature work onto the base branch. Skip if `branch_per_change` is `false`, the project is `generic`, or it's not a git repo.
 
 ```bash
-BR="$(jq -r '.branch_prefix // "feature/"' .do-it/specs/_meta.json)<change-id>"
+BR="$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"   # from _meta.json.branch_template
 git show-ref --verify --quiet "refs/heads/$BR" && git checkout "$BR" || git checkout -b "$BR"
 ```
 

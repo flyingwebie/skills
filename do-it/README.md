@@ -115,7 +115,9 @@ The loop is built to run through build → review → iterate on its own. The de
 
 If `_meta.json` is missing a setting, `/do-it:ralph` asks you and saves your answer, so it's a one-time choice per project.
 
-**Branching.** `/do-it:build` and `/do-it:ralph` work **one branch per change**: before a change's first task they create `feature/<change-id>` off the current HEAD and commit all of that change's tasks there. Features **stack** (F1 branches off F0's branch). The branch is **left for you to merge or open a PR** — no auto-merge — unless you set `auto_merge: true` in `_meta.json`. Configurable via `branch_per_change` (default `true`) and `branch_prefix` (default `feature/`).
+**Branching.** `/do-it:build` and `/do-it:ralph` work **one branch per change**: before a change's first task they create the branch off the current HEAD and commit all of that change's tasks there. Features **stack** (F1 branches off F0's branch). The branch is **left for you to merge or open a PR** — no auto-merge — unless you set `auto_merge: true` in `_meta.json`.
+
+The name comes from `branch_template` (default **date-free** `feat/{feature}-{slug}` → `feat/F3-asset-lifecycle`), resolved by `scripts/branch-name.sh`. Tags: `{feature}` `{num}` `{slug}` `{change_id}` `{date}` `{task}` `{tnum}`. E.g. set `"branch_template": "feat/{feature}-{task}-{slug}"` for `feat/F3-T8-asset-lifecycle`. Turn branching off with `branch_per_change: false`. (`branch_prefix` from ≤ 0.6.x still works as a fallback.)
 
 This is **enforced by a `PreToolUse` hook**, not just instructed: while a change is open, a feature `git commit` on the base branch is refused with a message telling you to create the branch first. Set `branch_per_change: false` to disable. (Note: this only applies from **v0.6.x** — older installed copies of `do-it` never branched, so update the plugin in projects where you don't see branches.)
 

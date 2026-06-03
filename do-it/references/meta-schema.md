@@ -36,7 +36,7 @@ build_cmd:       "pnpm build"        # production build verification at archive 
 commit_convention: conventional       # conventional | gitmoji | freeform
 production_branch: main               # for PR/MR targets
 branch_per_change: true               # true → one branch per change (Fx), created off current HEAD before its first task
-branch_prefix:     "feature/"         # branch name = <branch_prefix><change-id>, e.g. feature/2026-06-02-F5-job-tracking
+branch_template:   "feat/{feature}-{slug}"  # branch name pattern — tags: {feature} {num} {slug} {change_id} {date} {task} {tnum}. Date-free by default → feat/F3-asset-lifecycle
 auto_merge:        false              # false → leave each feature branch for you to merge/PR; true → merge into base on archive
 use_worktrees:     false              # true → each open change runs in .worktrees/<change-id>/ on its feature branch
 
@@ -101,8 +101,8 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | ------------------- | ------ | -------------- | ------------------------------------------------------------------- |
 | `commit_convention` | enum   | `conventional` | build-loop — commit message format                                   |
 | `production_branch` | string | `main`         | When PRs are opened, this is the target                              |
-| `branch_per_change` | bool   | `true`         | build-loop / loop contract — when `true`, before a change's first task the loop creates `<branch_prefix><change-id>` **off the current HEAD** and commits all that change's tasks on it. Features stack (F1 branches off F0). `false` keeps the old single-`branch_name` behavior. |
-| `branch_prefix`     | string | `feature/`     | build-loop — prefix for the per-change branch name (`<branch_prefix><change-id>`). |
+| `branch_per_change` | bool   | `true`         | build-loop / loop contract — when `true`, before a change's first task the loop creates the change's branch **off the current HEAD** and commits all that change's tasks on it. Features stack (F1 branches off F0). `false` keeps the old single-`branch_name` behavior. |
+| `branch_template`   | string | `feat/{feature}-{slug}` | build-loop / guard — branch name pattern, resolved by `scripts/branch-name.sh`. Tags: `{feature}` (F3), `{num}` (3), `{slug}` (asset-lifecycle), `{change_id}` (full dated folder), `{date}` (2026-05-29), `{task}` (T8), `{tnum}` (8). Default is **date-free**: `feat/{feature}-{slug}` → `feat/F3-asset-lifecycle`. Names are sanitized to a legal git ref. **Back-compat:** if `branch_template` is unset but `branch_prefix` is set (≤ 0.6.x), the name is `<branch_prefix><change_id>`. |
 | `auto_merge`        | bool   | `false`        | build-loop — on change archive, `false` leaves the feature branch for you to merge/PR; `true` merges it into the base branch automatically. |
 | `use_worktrees`     | bool   | `false`        | build-loop — see worktrees skill; the worktree uses the same per-change branch name |
 

@@ -67,15 +67,12 @@ When the gate is reached (all `ui-*` checked, no `<!-- gate-passed -->` comment)
 
 ### 3b. Ensure the change's feature branch (software projects)
 
-Before building **any** task of a change, make sure you're on that change's own branch — never commit feature work onto the base branch. Branch name: `{branch_prefix}{change-id}` (default prefix `feature/`, e.g. `feature/2026-06-02-F5-job-tracking`), read `branch_prefix` from `_meta.json`. Skip entirely if `branch_per_change` is `false`, the project is `generic`, or it isn't a git repo.
+Before building **any** task of a change, make sure you're on that change's own branch — never commit feature work onto the base branch. The branch name comes from `_meta.json.branch_template` (default `feat/{feature}-{slug}`, e.g. `feat/F5-job-tracking`) — **always** resolve it with the shared script so naming stays consistent. Skip entirely if `branch_per_change` is `false`, the project is `generic`, or it isn't a git repo.
 
 ```bash
-BR="$(jq -r '.branch_prefix // "feature/"' .do-it/specs/_meta.json)<change-id>"
-if git show-ref --verify --quiet "refs/heads/$BR"; then
-  git checkout "$BR"                 # change already started — resume its branch
-else
-  git checkout -b "$BR"             # NEW change — branch off the CURRENT HEAD (features stack)
-fi
+BR="$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"
+git show-ref --verify --quiet "refs/heads/$BR" && git checkout "$BR" \
+  || git checkout -b "$BR"          # NEW change → branch off the CURRENT HEAD (features stack)
 ```
 
 Key points:

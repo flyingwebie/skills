@@ -8,11 +8,18 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.6.1**                                                                                   |
+| version     | **0.7.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.7.0 — configurable, date-free branch names
+
+- **`branch_template` replaces `branch_prefix`.** Branch names are now a pattern with tags: `{feature}` (F3), `{num}` (3), `{slug}` (asset-lifecycle), `{change_id}`, `{date}`, `{task}` (T8), `{tnum}`. Default is **date-free**: `feat/{feature}-{slug}` → `feat/F3-asset-lifecycle` (was `feature/2026-05-29-F3-asset-lifecycle`).
+- **One shared resolver:** `scripts/branch-name.sh <change-id>` renders the template and sanitizes to a legal git ref. The contract, build-loop, and the PreToolUse guard all call it, so the name they create and the name the guard suggests can never drift.
+- **Back-compat:** projects that still have `branch_prefix` (≤ 0.6.x) keep working — the name falls back to `<branch_prefix><change_id>`.
+- Synced: contract §3b, build-loop Step 3.5, branch guard suggestion, meta-schema, README.
 
 ## What's new in v0.6.1 — branch guard (enforced, not just instructed)
 

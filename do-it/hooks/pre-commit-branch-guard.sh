@@ -63,7 +63,6 @@ CUR=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 # Base branches we refuse to commit feature work onto.
 PROD=$(jq -r '.production_branch // "main"' "$META" 2>/dev/null)
 BASE=$(jq -r '.branch_name // empty' "$META" 2>/dev/null)
-PREFIX=$(jq -r '.branch_prefix // "feature/"' "$META" 2>/dev/null)
 
 # If already on a non-base branch, allow.
 case "$CUR" in
@@ -71,12 +70,16 @@ case "$CUR" in
   *) ALLOW ;;                          # already on a feature/other branch → fine
 esac
 
-# Derive the next change-id to suggest (earliest open change folder).
+# Derive the next change-id (earliest open change folder) and its branch name
+# via the shared resolver, so the suggestion matches branch_template exactly.
 CHANGE_ID=$(find "$CHANGES" -mindepth 1 -maxdepth 1 -type d ! -name archive 2>/dev/null | sort | head -1 | xargs -n1 basename 2>/dev/null)
 [ -n "$CHANGE_ID" ] || CHANGE_ID="<change-id>"
+GUARD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BR=$(cd "$ROOT" && bash "$GUARD_DIR/../scripts/branch-name.sh" "$CHANGE_ID" 2>/dev/null)
+[ -n "$BR" ] || BR="feat/$CHANGE_ID"
 
 DENY "do-it: refusing to commit feature work on base branch '$CUR' (branch_per_change is on). Create this change's branch first, then retry the commit:
 
-    git checkout -b ${PREFIX}${CHANGE_ID}
+    git checkout -b ${BR}
 
 It branches off the current HEAD (features stack). To turn this guard off, set \"branch_per_change\": false in .do-it/specs/_meta.json."
