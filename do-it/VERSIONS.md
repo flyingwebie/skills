@@ -8,11 +8,19 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.4.0**                                                                                   |
+| version     | **0.4.1**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
 | files       | 54                                                                                          |
 | total lines | ~5,700                                                                                       |
+
+## What's new in v0.4.1 — Live status line with Ralph-loop liveness
+
+- **Status line rebuilt** (`statusline.sh`). Up to three lines: identity (project ▸ change ▸ done/total + git branch/dirty), vitals (model, colour-coded context bar, wall clock, session duration, cost, 5-hour rate-limit usage), and — while a loop is active — a dedicated **Ralph** line.
+- **Liveness signal.** The Ralph line's `●` dot is driven by the **transcript file's mtime**, not the state file's presence — so it actually reflects whether Claude is generating: green `active` (< 45s), yellow `quiet` (< 3m), red `idle — may be stopped` (≥ 3m). Directly answers "the loop says active, but is it really running?"
+- **`refreshInterval: 2`** added to `settings.json` so the dot keeps ageing during idle periods; a stalled loop turns red on its own.
+- Shows iteration `N/MAX` with a progress bar (or `∞` when unbounded), loop elapsed time, and the active `autonomy_level`.
+- Robust `stat` handling (GNU/BSD), non-whitespace cache delimiter (fixes empty-field collapse), and expensive git/change-count work cached 3s per session while clock and liveness stay live.
 
 ## What's new in v0.4.0 — In-session Ralph loop (Stop-hook driven)
 

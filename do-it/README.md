@@ -106,14 +106,24 @@ The Stop hook matches the literal tag, removes the state file, and lets the sess
 
 ## Status line
 
-The plugin ships a status line that auto-installs. While you work, your Claude Code status bar shows:
+The plugin ships a status line that auto-installs. It renders up to three lines:
 
 ```
-[Do-it] my-app ▸ 2026-05-26-add-auth ▸ 3/8 ▸ [Sonnet 4.6] 14%
-       └ project  └ active change       └ done/total
+◆ my-app ▸ 2026-05-26-add-auth ▸ 3/8   🌿 main ±4
+[Opus] ████░░░░░░ 42% · 🕐14:30 · ⏱1h30m · 💰$1.23 · 5h 63%
+🔄 RALPH ● iter 3/20 ▰▱▱▱▱▱▱▱ · active · ⏳7m · auto:balanced
+└ shown only while a Ralph loop is running
 ```
 
-When you're not in a Do-it project, it falls through to a minimal `[Model] {cwd} {ctx%}`.
+Line 1 is project / active change / done-total + git branch and dirty count. Line 2 is the model, a colour-coded context bar (green < 70%, yellow < 90%, red beyond), the wall clock, session duration, cost, and your 5-hour rate-limit usage. Outside a Do-it project, only lines 1–2 show, compactly.
+
+**The Ralph line answers "is it actually running?"** A state file on disk doesn't prove Claude is still working, so the `●` dot is driven by the **transcript's modification time**, which updates while Claude generates and freezes the instant it stops:
+
+- `● active` (green) — transcript touched < 45s ago: the loop is working right now.
+- `● quiet 2m` (yellow) — 45s–3m: between steps or on a long single task.
+- `● idle 6m — may be stopped` (red) — ≥ 3m: the loop has likely halted; check it.
+
+`refreshInterval: 2` in the plugin's `settings.json` re-runs the status script every couple of seconds, so the dot keeps ageing (green → red) even when the session is idle — a stalled loop becomes visible on its own. The line also shows the iteration count and a progress bar against `max_iterations`, loop elapsed time, and the active `autonomy_level`.
 
 ## Quick start
 

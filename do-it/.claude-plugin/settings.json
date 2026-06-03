@@ -2,6 +2,7 @@
   "statusLine": {
     "type": "command",
     "command": "${CLAUDE_PLUGIN_ROOT}/statusline.sh",
-    "padding": 1
+    "padding": 1,
+    "refreshInterval": 2
   }
 }
