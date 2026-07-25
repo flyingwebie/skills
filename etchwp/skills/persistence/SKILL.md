@@ -15,7 +15,7 @@ Manages the `.etch-components/` folder at the project root. All cross-session st
 ```
 .etch-components/
   registry.json              # Master catalog of all generated components and pages
-  config.json                # Project-level ACSS token overrides (optional, future use)
+  config.json                # Project config: ACSS mode (written by acss-detection) + optional token overrides
 ```
 
 **Location:** Project root — wherever the user runs Claude Code from. This is NOT the plugin directory. If the user runs Claude Code from `/Users/jane/projects/client-site/`, the persistence folder is at `/Users/jane/projects/client-site/.etch-components/`.
@@ -70,6 +70,23 @@ After any operation that modifies the registry:
 2. Validate the updated object against the schema at `@${CLAUDE_PLUGIN_ROOT}/skills/persistence/schemas/registry.json`
 3. Write the updated object back to `.etch-components/registry.json` with 2-space indentation
 
+## Config File (`config.json`)
+
+Project-level settings, merged (never clobbered) on write:
+
+```json
+{
+  "acss": {
+    "present": true,
+    "version": "4.x",
+    "detectedAt": "<ISO 8601>",
+    "method": "connector-skill | connector-vars | cdp | filesystem | user-confirmed"
+  }
+}
+```
+
+The `acss` block is owned by the `acss-detection` skill; generation skills read it to resolve the ACSS mode. Missing file or missing `acss` key means the mode is undetermined — run detection before generating.
+
 ## Register Component
 
 When a component has been successfully generated, add an entry to the `components` array:
@@ -103,6 +120,30 @@ When a component has been successfully generated, add an entry to the `component
 - `acssTokensUsed`: list of ACSS custom property names referenced in the generated CSS and HTML
 
 After adding the entry, follow the Write Registry procedure above.
+
+## Record Etch Push State
+
+When `/etch` (or `/library`'s push action) has pushed a component/section to a live builder tab, set the optional `etch` object on that component's registry entry:
+
+```json
+{
+  "etch": {
+    "pushedAt": "<ISO 8601>",
+    "siteUrl": "https://client-site.com",
+    "componentRef": "12",
+    "blockRefs": ["a1b2c3d", "e4f5a6b"],
+    "stylesheetId": null,
+    "verified": true
+  }
+}
+```
+
+- `componentRef`: Etch component id (string) when a component definition was created, else `null`
+- `blockRefs`: ids of top-level blocks created in the document
+- `stylesheetId`: id of any stylesheet created for residual CSS, else `null`
+- `verified`: `true` only after the CDP (or user-screenshot) verification loop passed
+
+Entries without `etch` are components that have never been pushed — the schema keeps the property optional, so registries created before v2.0.0 remain valid. Note: older installs may have an orphaned registry at `<plugin>/output/.etch-registry.json` (pre-2.0 `scripts/registry.js` location) — if the user asks about missing components, check there and offer to merge it into the project registry.
 
 ## Check Existing Component
 

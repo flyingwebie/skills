@@ -84,6 +84,40 @@
             "type": "string",
             "format": "date-time",
             "description": "ISO 8601 datetime when this component was generated"
+          },
+          "etch": {
+            "type": "object",
+            "description": "Live-push state written when the component is pushed to an Etch builder tab via the Etch Connector; absent for components never pushed",
+            "required": ["pushedAt", "siteUrl"],
+            "additionalProperties": false,
+            "properties": {
+              "pushedAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "ISO 8601 datetime of the last push"
+              },
+              "siteUrl": {
+                "type": "string",
+                "description": "Site the connected builder tab belongs to"
+              },
+              "componentRef": {
+                "type": ["string", "null"],
+                "description": "Etch component id when a component definition was created, else null"
+              },
+              "blockRefs": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Ids of top-level blocks created in the document"
+              },
+              "stylesheetId": {
+                "type": ["string", "null"],
+                "description": "Id of the stylesheet created for residual CSS, else null"
+              },
+              "verified": {
+                "type": "boolean",
+                "description": "True only after the post-push verification loop (CDP computed/shot or user screenshot) passed"
+              }
+            }
           }
         }
       }
