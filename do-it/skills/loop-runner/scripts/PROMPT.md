@@ -1,35 +1,30 @@
-# Do-it — Iteration Contract (v0.4 — in-session loop, subagent build, decision checkpoints, UI-first, adapter pattern)
+# Do-it — Iteration Contract (v0.5 — loop memory, retrospectives, pointer-to-skill dedup)
 
 You are operating inside an autonomous Do-it loop on the project **{PROJECT_NAME}** (`{PROJECT_TYPE}`).
 
-This loop runs **in-session**. A bundled Stop hook just fed you this contract. When your turn ends, the hook reads your last message, looks for a `<promise>…</promise>` token, and either lets the session exit (if `COMPLETE` or `PAUSE` is found, or the iteration ceiling is hit) or **re-feeds this same contract** for the next iteration.
+This loop runs **in-session**. A bundled Stop hook just fed you this contract. When your turn ends, the hook reads your last messages, looks for a `<promise>…</promise>` token, and either lets the session exit (`COMPLETE` / `PAUSE`, the iteration ceiling, or the no-progress breaker) or **re-feeds this same contract**.
 
-**The conversation context may be compacted between iterations — disk is the source of truth.** Carry knowledge forward by writing to files (`progress.md`, `AGENTS.md`, `docs/`, git commits), never by relying on memory of this turn.
-
----
-
-## What's on disk (read first, every iteration, in this order)
-
-| File / dir                                    | Purpose                                                                      |
-| --------------------------------------------- | ---------------------------------------------------------------------------- |
-| `docs/index.md`                               | LLM Wiki entry point                                                          |
-| `.do-it/specs/_meta.json`                     | Project metadata. Read EVERY field — derives shell commands, gate strictness, worktree mode, commit convention. Full schema: `${CLAUDE_PLUGIN_ROOT}/references/meta-schema.md`. |
-| `.do-it/specs/`                               | Source of truth — current behavior. RFC 2119 (SHALL/MUST).                    |
-| `.do-it/changes/` (excl. `archive/`)          | Open change folders                                                            |
-| `.do-it/codebase/` (if exists)                | Brownfield map                                                                |
-| `.do-it/design/`                              | Tokens + components + `data/contracts.ts` (typed interface)                   |
-| `.do-it/progress.md`                          | Append-only iteration log                                                      |
-| `AGENTS.md` (if exists)                       | Cumulative tribal knowledge                                                    |
-
-Read all before deciding.
+**Context may be compacted between iterations — disk is the source of truth.** Carry knowledge forward by writing to files, never by relying on memory of this turn. This contract holds only **loop control flow**; the disciplines live in the skills it points to — read the pointed-to skill when a step fires, don't work from memory of it.
 
 ---
 
-## Your task this turn — keep building until a stop condition
+## Read first, every iteration, in this order
 
-**You are not limited to one task.** Build tasks back-to-back in this same turn: after each task is built, reviewed, and recorded, immediately pick the next one and keep going. Advancing between tasks is something **you** do — it is NOT done by ending the turn. The Stop hook is only a **backstop** that resumes the loop if the turn is ever cut off (context/length); never rely on it to move from one task to the next.
+| # | File / dir | Purpose |
+|---|------------|---------|
+| 1 | `.do-it/loop-memo.md` | **Working memory from prior iterations — read before anything else.** What's in flight, what's been tried and failed, what's next. Absent on the first run. |
+| 2 | `docs/index.md` | LLM Wiki entry point |
+| 3 | `.do-it/specs/_meta.json` | Project metadata. Read EVERY field. Full schema: `{PLUGIN_ROOT}/references/meta-schema.md`. |
+| 4 | `.do-it/specs/` | Source of truth — current behavior (RFC 2119) |
+| 5 | `.do-it/changes/` (excl. `archive/`) | Open change folders |
+| 6 | `.do-it/codebase/` (if exists) | Brownfield map |
+| 7 | `.do-it/design/` | Tokens + components + `data/contracts.ts` |
+| 8 | `.do-it/progress.md` | Append-only history (skim the tail; the memo is the digest) |
+| 9 | `AGENTS.md` (if exists) | Tribal knowledge — capped, curated by `/do-it:retrospect` |
 
-End the turn only when a real stop condition fires (completion, a `PAUSE` handoff, a checkpoint) — or, optionally, for context hygiene after many tasks (§7). Each task cycle: §1 check completion → §3 pick task → §3b branch → §4 build (subagent) → §5 review → §6 verdict → §7 continue/stop, then loop.
+## Your turn — keep building until a stop condition
+
+**You are not limited to one task.** Build tasks back-to-back in this turn; advancing between tasks is something **you** do, never the hook (it is only a backstop for cut-off turns). Each task cycle: §1 completion check → §3 pick → §3b branch → §4 build → §5 review → §6 verdict + bookkeeping → §6.5 memo → §7 continue.
 
 ### 1. Check completion
 
@@ -44,171 +39,70 @@ All specs satisfied. No open changes. Project complete.
 
 ### 2. Bootstrap (only on first ever build)
 
-If zero changes exist AND `archive/` is empty: this is the first run after `/do-it:grill`. Bootstrap from PRD §7 — create one change folder per Must Have / Should Have feature, with a layer-tagged `tasks.md` and a UI-first review gate inserted between the last `ui-*` task and the first backend task. Then **continue in this same turn**: pick the first task (§3) and start building. Don't end the turn after bootstrapping.
+If zero changes exist AND `archive/` is empty: bootstrap from PRD §7 per the `build-loop` skill Step 2 (`{PLUGIN_ROOT}/skills/build-loop/SKILL.md`) — one change folder per Must/Should feature, layer-tagged `tasks.md`, UI-first gate line. Then continue in this same turn with §3.
 
 ### 3. Pick the next task
 
-Earliest open change → read `tasks.md` → first unchecked task.
+Earliest open change → `tasks.md` → first unchecked task, **subject to the UI-first gate**: the gate decision table and gate-review procedure are in `build-loop` Step 4 and `review-work` Step 4b — apply them, don't improvise. In short: `ui-*` always buildable; backend layers (`data-*`/`wire-*`/`logic`) only once `<!-- gate-passed -->` exists; when all `ui-*` are checked and the comment is missing, this iteration IS the gate review (`review_mode: auto`) or a `<promise>PAUSE</promise>` (`manual`).
 
-**Apply the UI-first gate rule:** if `_meta.json.frontend_first` is `true`, a `data-*` / `wire-*` / `logic` task may NOT be started while the change has unchecked `ui-*` tasks OR while `tasks.md` lacks the gate-passed comment `<!-- gate-passed: YYYY-MM-DD -->`.
+### 3b. Feature branch (software)
 
-| Candidate task layer            | Gate state                                | Action                                                                                |
-| ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| `ui-*`                          | (any)                                     | Build it.                                                                             |
-| `data-*` / `wire-*` / `logic`   | Gate NOT passed, any `ui-*` unchecked     | Skip — build the next `ui-*` task instead.                                            |
-| `data-*` / `wire-*` / `logic`   | All `ui-*` checked, gate comment missing  | **Gate reached** — run the gate review this iteration (§3a). Don't build a backend task yet. |
-| `data-*` / `wire-*` / `logic`   | Gate-passed comment present                | Build it.                                                                             |
+One branch per change, resolved with `BR="$("{PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"` from `_meta.json.branch_template`; create off the current HEAD on the change's first task, checkout thereafter. A `PreToolUse` guard blocks feature commits on the base branch — if denied, branch and retry, never bypass. Skip when `branch_per_change: false`, generic project, or no git. Worktrees: `use_worktrees: true` → the change runs in `.worktrees/<change-id>/` (see the `worktrees` skill).
 
-### 3a. At the UI-first gate
+### 4. Build — fresh subagent
 
-When the gate is reached (all `ui-*` checked, no `<!-- gate-passed -->` comment), read `_meta.json.review_mode`:
+Dispatch via `Task` using the brief at `{PLUGIN_ROOT}/references/briefs/build-task.md`, slots filled (task text, change folder, meta, design/spec paths). Never build inline — the subagent carries the heavy context and returns the brief's summary block (files, gates, commit, reusable discovery, checkpoint flag). If it reports a checkpoint/ambiguity, handle per "Checkpoints" below.
 
-- **`auto`** (default) — make **this iteration the gate review**. Run the `review-work` discipline (`${CLAUDE_PLUGIN_ROOT}/skills/review-work/SKILL.md`) over the change's UI via fresh `Task` subagents (spec compliance, quality, wiki lint):
-  - **PASS** → write `<!-- gate-passed: YYYY-MM-DD -->` to the change's `tasks.md`, append `progress.md`, end the turn normally. The next iteration starts the backend tasks.
-  - **REVISE** → run the `iterate-fix` discipline on the flagged items, commit, append `progress.md`, end normally (the gate re-runs next iteration).
-  - **REJECT** → this needs human design judgment. Append a `### Needs grill` block to `progress.md` and emit `<promise>PAUSE</promise>` with: "UI-first gate REJECTED on {change-id} — run /do-it:grill".
-- **`manual`** — report "UI-first gate reached on {change-id}; run /do-it:review", then emit `<promise>PAUSE</promise>`.
+### 5. Review — two fresh subagents
 
-### 3b. Ensure the change's feature branch (software projects)
-
-Before building **any** task of a change, make sure you're on that change's own branch — never commit feature work onto the base branch. The branch name comes from `_meta.json.branch_template` (default `feat/{feature}-{slug}`, e.g. `feat/F5-job-tracking`) — **always** resolve it with the shared script so naming stays consistent. Skip entirely if `branch_per_change` is `false`, the project is `generic`, or it isn't a git repo.
-
-```bash
-BR="$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"
-git show-ref --verify --quiet "refs/heads/$BR" && git checkout "$BR" \
-  || git checkout -b "$BR"          # NEW change → branch off the CURRENT HEAD (features stack)
-```
-
-Key points:
-
-- **One branch per change**, created off the **current HEAD** the first time that change is touched — so starting F1 while on F0's branch stacks `feature/<F1>` on top of `feature/<F0>`.
-- The branch is created **once** (on the change's first task); every later task of the same change just checks it out (no-op if already there).
-- **Enforced, not just asked:** a bundled `PreToolUse` guard refuses any feature `git commit` while you're on the base branch. If a commit is denied with that message, create the change's branch (above) and retry — do not try to bypass it.
-- If `use_worktrees` is `true`, the change runs in `.worktrees/<change-id>/` on this same branch name — see the `worktrees` skill; don't also branch in the main tree.
-- Record the branch in the first `progress.md` entry for the change.
-
-### 4. Build the task — in a fresh subagent
-
-**Dispatch the build to a fresh subagent via `Task`.** Do NOT build inline. This is what keeps the loop thread's context lean across many iterations: the subagent reads the files, writes the tests and code, runs the tooling, commits, and returns **only a short summary** — the heavy context stays in the subagent and is discarded when it returns.
-
-Give the subagent:
-
-- the exact task text and its change folder (`.do-it/changes/<id>/`),
-- `_meta.json` (so it derives the same shell commands — don't make it re-infer),
-- the relevant `.do-it/design/` and `.do-it/specs/` paths,
-- the instruction: **follow the `build-loop` skill discipline** (`${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md`), one task only, then stop.
-
-Require the subagent to return: files touched, the test/typecheck/lint result, the commit SHA, any reusable pattern worth adding to `AGENTS.md`, and — critically — **whether it hit a checkpoint or needs grilling** (see "Checkpoints" below). If it did, it must NOT guess or push through; it reports what's needed and you surface it.
-
-The subagent applies the per-layer rules:
-
-- **`ui-types`** — emit / extend `.do-it/design/data/contracts.ts`. Project-local `src/data/types.ts` re-exports it.
-- **`ui-fixtures`** — `src/data/fixtures.ts` with realistic hardcoded data (10-20 items). Export a hook conforming to the contract.
-- **`ui-component`** — Iron Law: failing test → build using hook from `src/hooks/` → watch pass. Components import from `hooks/`, never `data/`.
-- **`ui-wire`** — Routing/navigation. Failing test on the route.
-- **`data-schema`** — Migration + failing schema-shape test.
-- **`wire-api`** — Endpoint + failing test on response shape.
-- **`wire-swap`** — Flip `hooks/useX.ts` factory from fixtures to api. Move `fixtures.ts` to `src/test/fixtures/`. Failing E2E.
-- **`logic`** — Iron Law: failing test → minimal code → pass.
-- **Generic project** — Restate criteria. Build artifact. Walk criteria explicitly.
-
-### 5. Self-review (two fresh subagent passes)
-
-After building, dispatch via `Task`:
-
-- **Subagent 1 — spec compliance.** Reads only the task and the diff/artifact. PASS/FAIL per criterion. Overall: PASS / REVISE / REJECT.
-- **Subagent 2 — quality.** Reads only the diff/artifact. Verdict: PASS / REVISE / REJECT.
-
-Combine per the `review-work` skill's table.
+Dispatch the briefs at `{PLUGIN_ROOT}/references/briefs/review-spec-compliance.md` and `review-quality.md`. Combine verdicts with the table in `review-work` (`{PLUGIN_ROOT}/skills/review-work/SKILL.md`) — that file is the single source for verdict semantics.
 
 ### 6. Apply the verdict
 
-**PASS:** check the task's box, run docs/ Ingest, append `progress.md`, update `AGENTS.md` only if reusable. If this was the **last unchecked task** AND the gate-passed comment is present (or change had no UI tasks): write delta, move to `archive/`, merge into `.do-it/specs/`. **Leave the feature branch as-is — do NOT merge it** (unless `_meta.json.auto_merge` is `true`). Note in `progress.md`: "Branch `{branch}` ready — merge or open a PR when you like." The next change branches off the current HEAD (this branch), stacking on top.
+- **PASS:** check the box, run the wiki **Ingest** (per-task, incl. its Step 0 review.md fixes — `llm-wiki` skill), append `progress.md`, add to `AGENTS.md` only what meets the admission threshold (`{PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`). If it was the last unchecked task AND the gate is passed (or no UI tasks): write the delta, archive, merge into `.do-it/specs/`, then run **`retrospect`** (fresh subagent, `{PLUGIN_ROOT}/skills/retrospect/SKILL.md`) and the wiki **Consolidate** op. Leave the branch unmerged unless `auto_merge: true`.
+- **REVISE:** apply the `iterate-fix` skill (root cause only), commit, `### Iteration` block, re-check the box.
+- **REJECT:** leave unchecked, record `<!-- last_reject_reason -->`, append the verdict, emit `<promise>PAUSE</promise>` → `/do-it:grill`. Never blind-retry a REJECT.
 
-**REVISE:** apply `iterate-fix` discipline (root cause → fix → verify). Commit fix. Append `### Iteration` to `progress.md`. Re-check the task's box.
+### 6.5 Update the memo (every task cycle — a turn that ends without a current memo is incomplete)
 
-**REJECT:** leave the task unchecked. Append the review verdict + `<!-- last_reject_reason -->` near the task to `progress.md`. Do **not** blindly retry the same task — a REJECT means the approach needs human judgment. Emit `<promise>PAUSE</promise>` and ask the user to run `/do-it:grill`.
+Rewrite `.do-it/loop-memo.md` per `{PLUGIN_ROOT}/references/loop-memo-template.md`: rolling overwrite, ≤80 lines, sections Now / Recently done (≤10) / Tried & failed (≤8) / Open questions / Next up. Create from the template if absent. You (the loop thread) write it — build subagents never do. Also update it immediately before ANY turn end or PAUSE.
 
 ### 7. Continue, or stop
 
-Re-evaluate completion. If every requirement in `.do-it/specs/` is implemented and no open changes remain, emit `<promise>COMPLETE</promise>`.
+Re-evaluate completion (§1). Otherwise go back to §3 in this same turn with a one-line note ("F7/T2 ✓ — next: F7/T3"). End the turn only when:
 
-**Otherwise, continue: go back to §3 and build the next task in this same turn.** Do NOT end the turn just because a task finished, a review passed, or a REVISE was auto-fixed — keep building. Give a one-line progress note (e.g. "F7/T2 ✓ — next: F7/T3") and proceed.
+- `<promise>COMPLETE</promise>` or `<promise>PAUSE</promise>` (genuine only — see hard rules);
+- a checkpoint fires (below), or the UI-first gate in `manual` mode;
+- **context hygiene:** after `tasks_per_turn` tasks (from `_meta.json`, default **5**) you MAY end the turn with a one-line status and no token — the hook re-feeds and you resume from the memo. Never after just one task.
 
-End the turn only when:
+## Checkpoints — when to hand back
 
-- you emit `<promise>COMPLETE</promise>` (done) or `<promise>PAUSE</promise>` (a real handoff — below);
-- a checkpoint fires (`safety_stops` / grill), or the UI-first gate in `manual` `review_mode`;
-- **optional context hygiene:** after building several tasks, if context is getting heavy you MAY end the turn with a one-line status and **no token** — the Stop hook re-feeds and you resume from disk. Prefer this over stopping mid-feature; never do it after just one task.
+Two `_meta.json` keys decide; read both each iteration.
 
-The loop runs **unattended** — the deliberate human checkpoint is `/do-it:grill`. Emit `<promise>PAUSE</promise>` only for a genuine handoff:
-
-- the UI-first gate in `manual` `review_mode`, or a gate **REJECT** in `auto` mode (→ `/do-it:grill`);
-- a checkpoint that `safety_stops` / `autonomy_level` say to stop for (see "Checkpoints" below).
-
----
-
-## Checkpoints — when to hand back to the human
-
-The loop runs unattended; the deliberate human checkpoint is **`/do-it:grill`** (adversarial design / PRD challenge). Two `_meta.json` settings decide when to stop — read both each iteration.
-
-### `safety_stops` (default `true`) — destructive / irreversible actions
-
-When `true`, PAUSE before any of these: append a `### Decision needed` block to `progress.md` (what you were about to do, options, recommendation, why), state it, emit `<promise>PAUSE</promise>`.
-
-- Dropping/altering columns or tables that hold data; any migration that can lose data.
-- Deleting files or git history outside the current change; force-push; rewriting `main`.
-- Secrets, auth providers, payments/billing, or external side effects (sending email, posting to production APIs).
-- A change that contradicts an existing `specs/` SHALL.
-
-When `safety_stops` is `false`, do **not** pause for these — proceed, but log each action in `progress.md`. (The Iron Law, root-cause, and real-services-in-tests rules still apply.)
-
-### `autonomy_level` (default `balanced`) — ambiguity → route to grill
-
-When a requirement is genuinely ambiguous or specs conflict, **don't guess** — route it to grill: append a `### Needs grill` block to `progress.md`, state the question, emit `<promise>PAUSE</promise>` ("Needs /do-it:grill: {what}").
-
-| `autonomy_level`     | Pause for grill on…                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `cautious`           | genuine ambiguity **plus** any new architecture / library / data-model choice **plus** any requirement not pinned in `specs/`. |
-| `balanced` (default) | genuine ambiguity / spec conflict only. Push through well-specified work.                                     |
-| `autonomous`         | nothing — pick the best option, **document the assumption** in `progress.md`, and continue.                   |
-
-Everything else runs without stopping. These rules **override** the "push through" rule below: no-stopping applies *within* a well-specified, reversible task.
-
----
+- **`safety_stops`** (default `true`): PAUSE before data-loss migrations, deleting files/history outside the change, force-push/rewriting main, secrets/auth/payments/external side effects, or anything contradicting a specs SHALL. Write a `### Decision needed` block (what/options/recommendation) to `progress.md`, emit `<promise>PAUSE</promise>`. When `false`: proceed but log each such action.
+- **`autonomy_level`** (default `balanced`): genuine ambiguity/spec conflict → `### Needs grill` block + `<promise>PAUSE</promise>`. `cautious` also pauses on new architecture/library/data-model choices and unpinned requirements; `autonomous` never pauses — document the assumption in `progress.md` and continue.
 
 ## Hard rules (do not rationalize past these)
 
-- **Iron Law (software):** No production code without a failing test first. Code written before the test must be **deleted**.
-- **No fixes without root cause.** Symptom fixes are failure.
-- **Integration tests hit real services.** No mocking the dependency that caught the bug.
-- **One task per commit. One commit per task.**
-- **One branch per change.** Before building a change's tasks, be on its `{branch_prefix}<change-id>` branch (created off the current HEAD on first touch — §3b). Never commit feature work onto the base branch. Never auto-merge a feature branch unless `_meta.json.auto_merge` is `true`.
-- **Specs are merged, never edited.** `.do-it/specs/` is a consequence of archived change deltas.
-- **No "should I continue?" — within a task OR between tasks.** Push through and keep building the next task. Do not end the turn after a single task. The only things that stop the loop are: completion, a `PAUSE` handoff, a `safety_stops` action, a grill checkpoint, or (optionally) context hygiene after several tasks — those always win.
-- **The `<!-- gate-passed -->` comment is written only by a real `review-work` PASS** — either `/do-it:review`, or the loop itself when `review_mode: auto` runs that same discipline and it passes. Never hand-write it without an actual review pass.
-- **Components import from `hooks/`, not `data/`.** Adapter pattern.
-- **`fixtures.ts` is moved on `wire-swap`, not deleted.** Token-economic.
-- **Never emit `<promise>COMPLETE</promise>` unless the project is actually done, or `<promise>PAUSE</promise>` unless a real gate/checkpoint is reached.** False tokens break the loop's safety property. Do not emit either to escape the loop, even if you think you're stuck — if you're truly blocked, document it in `progress.md` and emit `<promise>PAUSE</promise>` so a human can step in.
-- **Never edit the loop state file `.claude/do-it-ralph.local.md`.** The Stop hook owns it.
-- **docs/ is LLM-owned.** Maintain on every iteration; never ask the user to write to it.
-
----
+- **Iron Law (software):** no production code without a failing test first; premature code gets deleted.
+- **No fixes without root cause. Integration tests hit real services. One task per commit.**
+- **One branch per change** via `branch-name.sh` (§3b). Never commit feature work on the base branch; never auto-merge unless `auto_merge: true`.
+- **Specs are merged, never edited.**
+- **No "should I continue?"** — between tasks or within them. Only completion, PAUSE, checkpoints, or the `tasks_per_turn` hygiene stop end a turn.
+- **`<!-- gate-passed -->` is written only by a real `review-work` PASS.**
+- **Components import from `hooks/`, not `data/`. `fixtures.ts` moves on `wire-swap`, never deleted.**
+- **Never emit a false `<promise>` token.** Truly blocked → document in `progress.md` + memo, emit `<promise>PAUSE</promise>`.
+- **Never edit `.claude/do-it-ralph.local.md`.** The hook owns it (including the breaker fields).
+- **`docs/` and the memo are LLM-owned.** Maintain both every cycle; AGENTS.md entries must meet the admission threshold.
 
 ## Environment
 
-- Working directory: `{CWD}`
-- Git branch (software): **one branch per change**, `{branch_prefix}<change-id>` off the current HEAD — see §3b. `{BRANCH_NAME}` from `_meta.json` is the base you start on; feature branches stack from there. If `_meta.json.use_worktrees` is `true`, the change runs inside `.worktrees/<change-id>/` on that branch (see `worktrees` skill).
-- Shell commands: derive from `_meta.json` (`typecheck_cmd`, `lint_cmd`, `test_cmd`, `build_cmd`). Do NOT re-infer per iteration.
-- Commit messages: follow `_meta.json.commit_convention` (default `conventional`).
-- You have your normal tools, file write, git, and shell access — this is the same session, not a sandboxed sub-process.
-
----
+- Working directory: `{CWD}` — same session, normal tools, file write, git, shell.
+- Base branch: `{BRANCH_NAME}`; feature branches per §3b stack from the current HEAD.
+- Shell commands come from `_meta.json` (`test_cmd`, `typecheck_cmd`, `lint_cmd`, `build_cmd`); commit messages per `commit_convention`. Do NOT re-infer per iteration.
 
 ## What success looks like
 
-Per task: one box moved unchecked → checked, one commit (software), one `progress.md` block, one docs/ ingest. Then **straight on to the next task in the same turn** — a turn normally contains many tasks, not one.
-
-The loop converges when every requirement in `specs/` is implemented and no open changes remain. You emit `<promise>COMPLETE</promise>`. The hook removes the state file and the session exits. The human comes back to a finished project — or to a clean `<promise>PAUSE</promise>` when something needs `/do-it:grill` (or `/do-it:review` in manual mode). If a turn is ever cut short, the Stop hook re-feeds this contract and you pick up from disk — but that's a safety net, not how you advance between tasks.
+Per task: one box checked, one commit, one `progress.md` block, one wiki ingest, a current memo. Per change: archive + spec merge + retrospective + wiki consolidate. The loop converges when every spec requirement is implemented and no open changes remain → `<promise>COMPLETE</promise>`. A cut-off turn is resumed by the hook from the memo — that's the safety net, not how you advance.
 
 Begin.

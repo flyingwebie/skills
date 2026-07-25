@@ -6,7 +6,7 @@ description: >
   UI-first gate is reached, or max iterations is hit. Triggered by /do-it:ralph.
   Adapted from anthropics/claude-code's ralph-wiggum plugin (the in-session
   Stop-hook loop) over snarktank/ralph's prompt-as-program discipline.
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Loop Runner — in-session autonomous loop setup
@@ -51,6 +51,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/scripts/PROMPT.md` and substitute
 - `{PROJECT_TYPE}` — `software` or `generic`
 - `{BRANCH_NAME}` — for software projects
 - `{CWD}` — the absolute path of the project root
+- `{PLUGIN_ROOT}` — the **literal absolute path** of this plugin's root (the resolved value of `${CLAUDE_PLUGIN_ROOT}`). The contract body is re-fed as plain text on later iterations, where the env var would not resolve — every skill/brief/script pointer in the contract depends on this substitution.
 
 ### Step 4: Write the state file
 
@@ -63,6 +64,9 @@ iteration: 1
 max_iterations: <resolved>
 completion_promise: "COMPLETE"
 pause_promise: "PAUSE"
+no_progress_limit: <from _meta.json.no_progress_limit, default 3>
+last_state_hash: ""
+stall_count: 0
 started_at: "<UTC ISO-8601>"
 project: "<PROJECT_NAME>"
 branch: "<BRANCH_NAME or empty>"
@@ -71,7 +75,7 @@ branch: "<BRANCH_NAME or empty>"
 <the substituted PROMPT.md contract>
 ```
 
-This file is the **only** thing the hook reads. Frontmatter keys must stay exactly as named — `stop-hook.sh` greps for `iteration:`, `max_iterations:`, `completion_promise:`, `pause_promise:`.
+This file is the **only** thing the hook reads. Frontmatter keys must stay exactly as named — `stop-hook.sh` greps for `iteration:`, `max_iterations:`, `completion_promise:`, `pause_promise:`, and owns the breaker fields (`no_progress_limit`, `last_state_hash`, `stall_count` — it appends them itself to state files from older versions).
 
 ### Step 5: Brief the user, then begin
 
@@ -87,8 +91,12 @@ back and I work the next task. I stop automatically when:
   • the iteration ceiling is hit → {MAX_ITERATIONS}
 
 Cancel any time with /do-it:cancel-ralph (or delete .claude/do-it-ralph.local.md).
-Watch progress in .do-it/progress.md. Context accumulates across iterations; for
-very long runs, cancel, /clear, and re-run /do-it:ralph to reset.
+Watch progress in .do-it/progress.md (history), .do-it/loop-memo.md (what I'm
+doing right now), and .do-it/loop.log (per-iteration metrics). A no-progress
+breaker stops the loop if the repo doesn't change for {no_progress_limit}
+consecutive iterations. Context accumulates across iterations; for very long
+runs, cancel, /clear, and re-run /do-it:ralph — the memo gets me back up to
+speed.
 ````
 
 Then **start iteration 1 immediately** — read the on-disk context, pick the next task, build it under the `build-loop` discipline, self-review, apply the verdict. When the turn ends, the hook takes over.
@@ -103,10 +111,13 @@ On every Stop event, `hooks/stop-hook.sh`:
 
 1. Returns immediately (normal exit) if `.claude/do-it-ralph.local.md` is absent.
 2. Stops the loop if `iteration >= max_iterations` (max > 0).
-3. Reads the last assistant message from the session transcript and extracts the first `<promise>…</promise>`.
+3. **No-progress breaker:** hashes the repo state (git HEAD + status; `.do-it/changes`+`specs` mtimes as a non-git fallback). Unchanged hash increments `stall_count`; at `no_progress_limit` (default 3) it stops the loop and points at the memo's "Tried & failed".
+4. Reads the transcript's assistant messages **after the last genuine user prompt** (tool results don't count) and extracts the newest `<promise>…</promise>` across the last 3.
    - matches `completion_promise` (`COMPLETE`) → remove state file, exit; project done.
-   - matches `pause_promise` (`PAUSE`) → remove state file, exit; human runs `/do-it:review`.
-4. Otherwise: bump `iteration`, emit `{"decision":"block","reason":"<contract>"}` to block the stop and re-feed the contract.
+   - matches `pause_promise` (`PAUSE`) → remove state file, exit; human runs `/do-it:review` / `/do-it:grill`.
+5. Otherwise: bump `iteration`, persist the breaker fields, append a metrics line to `.do-it/loop.log`, and emit `{"decision":"block","reason":"<contract>"}` to re-feed the contract.
+
+Every transcript/parse failure routes to a fail-safe pause that KEEPS the state file (resume with `/do-it:ralph`).
 
 Key properties:
 
@@ -119,12 +130,11 @@ Key properties:
 
 ## Optional hardening
 
-Not enabled by default. If the user asks, this skill can also:
+The no-progress circuit breaker and per-iteration metrics **ship by default since v0.9.0** (see "How the hook works"); tune the breaker with `_meta.json.no_progress_limit`.
 
-- Archive `.do-it/progress.md` + the active change to `.do-it/archive/YYYY-MM-DD-{branch}/` when `branch_name` changes between runs.
-- Add a circuit breaker: if `git diff` is empty for N consecutive iterations, write a no-progress note to `progress.md` and emit `<promise>PAUSE</promise>` so a human steps in.
+Still optional, on request:
 
-Suggest these for long autonomous sessions (> 25 iterations) or branch-heavy work.
+- Archive `.do-it/progress.md` + the active change to `.do-it/archive/YYYY-MM-DD-{branch}/` when `branch_name` changes between runs — useful for branch-heavy work.
 
 ## Stop signal contract
 

@@ -22,7 +22,7 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
 
    Persist with a structured edit (e.g. `jq --argjson ... '. + {review_mode:..., safety_stops:...}'`), preserving every existing key.
 3. **Resolve max iterations.** `$1` if given, else `max_iterations_default` from `_meta.json`, else **20**. Refuse values > 100.
-4. **Materialize the contract.** Read the template at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/scripts/PROMPT.md`, substitute `{PROJECT_NAME}`, `{PROJECT_TYPE}`, `{BRANCH_NAME}`, `{CWD}` from `_meta.json` and the repo. (`review_mode`, `safety_stops`, and `autonomy_level` are **not** substituted — the contract reads them fresh from `_meta.json` each iteration.)
+4. **Materialize the contract.** Read the template at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/scripts/PROMPT.md`, substitute `{PROJECT_NAME}`, `{PROJECT_TYPE}`, `{BRANCH_NAME}`, `{CWD}`, and `{PLUGIN_ROOT}` (the **literal absolute path** of the plugin root — the contract's skill/brief/script pointers depend on it, since env vars don't resolve in the re-fed text) from `_meta.json` and the repo. (`review_mode`, `safety_stops`, and `autonomy_level` are **not** substituted — the contract reads them fresh from `_meta.json` each iteration.)
 5. **Write the state file** to `.claude/do-it-ralph.local.md` (this is what activates the Stop hook). Frontmatter then the substituted contract as the body:
 
    ```markdown
@@ -32,6 +32,9 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
    max_iterations: <resolved>
    completion_promise: "COMPLETE"
    pause_promise: "PAUSE"
+   no_progress_limit: <from _meta.json.no_progress_limit, default 3>
+   last_state_hash: ""
+   stall_count: 0
    started_at: "<UTC ISO-8601>"
    project: "<PROJECT_NAME>"
    branch: "<BRANCH_NAME or empty>"
@@ -54,7 +57,7 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
    - `<promise>PAUSE</promise>` → a UI-first gate / checkpoint was reached: stop and remove the state file so a human can run `/do-it:review`, then `/do-it:ralph` to resume.
 4. Otherwise → bump `iteration`, **block the stop**, and feed the contract back as your next turn.
 
-The only memory carried across iterations is what's **on disk**: `.do-it/specs/`, `.do-it/changes/`, `.do-it/progress.md`, `AGENTS.md`, `docs/`, and git history. Write what must survive — the conversation context may be compacted between iterations.
+The only memory carried across iterations is what's **on disk** — read `.do-it/loop-memo.md` first (the rolling working memory: what's in flight, what's been tried and failed), then `.do-it/specs/`, `.do-it/changes/`, `.do-it/progress.md`, `AGENTS.md`, `docs/`, and git history. Write what must survive — the conversation context may be compacted between iterations. The Stop hook also keeps `.do-it/loop.log` (per-iteration metrics) and trips a no-progress circuit breaker after `no_progress_limit` (default 3) iterations without a repo change.
 
 ## How far it runs on its own
 

@@ -4,14 +4,14 @@ description: >
   Apply fixes after /review returns REVISE. Root-cause discipline only — no
   symptom fixes, no test-softening. Triggered by /iterate, or by the Ralph
   runner when a review verdict is REVISE.
-version: 0.1.0
+version: 0.2.0
 ---
 
 # Iterate-Fix — root cause only
 
 Run this after `/review` returns **REVISE**. Reads the review notes from `.do-it/progress.md` and applies the fixes.
 
-For **REJECT** verdicts, don't use this skill — the story is already flipped back to `passes: false`, so the next `/build` will redo it cleanly with the reject reason as context. This skill is specifically for the "good enough but these specific things need fixing" case.
+For **REJECT** verdicts, don't use this skill — the task's box is already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` nearby), so the next `/do-it:build` will redo it cleanly with that context. This skill is specifically for the "good enough but these specific things need fixing" case.
 
 Adapted from obra/superpowers `systematic-debugging`. The discipline:
 
@@ -25,7 +25,7 @@ Symptom fixes are failure. If a test caught the bug, **fix the code, not the tes
 
 ### Step 1: Read the review notes
 
-Find the `### Review — {Story ID}` block in `.do-it/progress.md` for the story being iterated. If a story ID was passed as argument, use that; otherwise use the most recent REVISE verdict.
+Find the `### Review — {change-id}/{task-id}` block in `.do-it/progress.md` for the task being iterated. If a `change-id/task-id` was passed as argument, use that; otherwise use the most recent REVISE verdict.
 
 List each Issue (BLOCKER, MAJOR, MINOR) as a checklist. Work through them in that order.
 
@@ -61,7 +61,7 @@ Apply the **smallest change** that addresses the root cause.
 Software:
 - If the fix changes behavior covered by an existing test, the test should pass without modification. If it doesn't, the test was wrong — but fix the test as a *separate* change.
 - If the fix uncovers a different bug, **stop** and add it to the issue list. Don't try to fix both at once.
-- Commit: `fix: [{Story ID}] {short root-cause description}`.
+- Commit: `fix: [{change-id}/{task-id}] {short root-cause description}` (per `_meta.json.commit_convention`).
 
 Generic:
 - Edit the artifact directly.
@@ -86,17 +86,17 @@ If the test itself is wrong (asserts the wrong thing), that's a separate fix and
 
 ### Step 4: Special handling — discovering a different blocker
 
-While iterating, you may discover the real problem is in a different story. If so:
+While iterating, you may discover the real problem is in a different task or change. If so:
 
-1. **Stop iterating** the current story.
-2. Update `plan.json` to add the discovered dependency.
+1. **Stop iterating** the current task.
+2. Record the dependency: add a follow-up task to the relevant change's `tasks.md` (or propose a new change folder if it belongs to no open change), and note the dependency in that change's `proposal.md`.
 3. Append a note to `progress.md` explaining the discovery.
-4. Tell the user: "Iteration on {Story ID} surfaced a dependency on {Other Story}. Updated plan.json. Run /build {Other Story} first."
+4. Tell the user: "Iteration on {change-id}/{task-id} surfaced a dependency on {other task/change}. Recorded in {where}. Run /do-it:build for it first."
 
 ### Step 5: Append to `progress.md`
 
 ```markdown
-### Iteration — {Story ID}
+### Iteration — {change-id}/{task-id}
 **Issues addressed:** {list from review}
 
 **Root causes**
@@ -110,7 +110,7 @@ While iterating, you may discover the real problem is in a different story. If s
 **Verification**
 - {what you ran / re-read to confirm}
 
-**New discoveries** (if any — promoted to plan.json or new stories)
+**New discoveries** (if any — promoted to tasks.md follow-ups or new changes)
 - ...
 ```
 
@@ -118,7 +118,7 @@ While iterating, you may discover the real problem is in a different story. If s
 
 After iterating, the work needs to be re-reviewed. Tell the user:
 
-> Iteration complete. Run `/review {Story ID}` to verify the fixes, then `/build` for the next story.
+> Iteration complete. Run `/do-it:review {change-id}/{task-id}` to verify the fixes, then `/do-it:build` for the next task.
 
 If you're inside the autonomous Ralph loop, do not call `/review` automatically — the loop runner will pick that up on the next iteration. Just emit your normal end-of-iteration report.
 

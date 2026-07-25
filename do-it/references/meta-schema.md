@@ -42,6 +42,8 @@ use_worktrees:     false              # true → each open change runs in .workt
 
 # ─────────── loop behavior ──────────────────
 max_iterations_default:  20           # default for /do-it:ralph if no arg
+no_progress_limit:       3            # stop-hook circuit breaker: stop after N iterations with no repo change (0 disables)
+tasks_per_turn:          5            # loop contract: optional context-hygiene turn end after N tasks (never after 1)
 subagent_concurrency:    4            # parallelism for map-codebase, multi-stage review
 autonomy_level:          balanced     # cautious | balanced | autonomous — how the loop treats ambiguity
 review_mode:             auto         # auto | manual — at the UI-first gate, run /do-it:review itself, or pause for you
@@ -121,6 +123,8 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | Field                    | Type   | Default | What reads it                                                       |
 | ------------------------ | ------ | ------- | ------------------------------------------------------------------- |
 | `max_iterations_default` | number | `20`    | /do-it:ralph — when invoked without an explicit max                   |
+| `no_progress_limit`      | number | `3`     | `stop-hook.sh` circuit breaker — consecutive iterations with an unchanged repo-state hash before the loop stops itself (`0` disables). Copied into the state file frontmatter at `/do-it:ralph` launch. |
+| `tasks_per_turn`         | number | `5`     | loop contract (PROMPT.md §7) — after this many tasks the loop MAY end the turn for context hygiene (one-line status, no token); the hook re-feeds and the memo restores state. Never after a single task. |
 | `subagent_concurrency`   | number | `4`     | map-codebase parallel dispatch; review-work multi-stage              |
 | `autonomy_level`         | enum   | `balanced` | loop contract (PROMPT.md) — how ambiguity is handled: `cautious` pauses for `/do-it:grill` on any new architecture/data-model choice or unpinned requirement; `balanced` pauses on genuine ambiguity (spec conflict, missing/contradictory requirement); `autonomous` documents the assumption and proceeds. Subject to `safety_stops` for destructive actions. |
 | `review_mode`            | enum   | `auto`  | loop contract — behavior at the UI-first review gate. `auto`: the loop runs the `review-work` discipline itself (the same as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the `<!-- gate-passed -->` marker on PASS, and continues without stopping; escalates to `/do-it:grill` (PAUSE) only on REJECT. `manual`: the loop PAUSEs at the gate so you run `/do-it:review` yourself. **Asked at `/do-it:ralph` launch and saved here if absent.** |

@@ -4,9 +4,10 @@ description: >
   Execute one task from the Do-it project. Reads .do-it/specs/ (current truth)
   and .do-it/changes/ (proposals), picks the next open change's next unchecked
   task, builds it under TDD discipline (software) or acceptance-driven (generic),
-  respects the UI-first layer gate, ingests the result into docs/. Triggered by
-  /do-it:build, or by the autonomous Ralph loop on each iteration.
-version: 0.3.0
+  respects the UI-first layer gate, ingests the result into docs/, keeps the
+  loop memo current. Triggered by /do-it:build, or by the autonomous Ralph
+  loop on each iteration.
+version: 0.4.0
 ---
 
 # Build Loop — one task per call
@@ -41,6 +42,7 @@ Restate the task's acceptance criteria at the top of your work. Build the sectio
 
 In order, before doing anything else:
 
+0. **`.do-it/loop-memo.md`** if present — the loop's working memory (what's in flight, what's been tried and failed). Read before anything else; it saves re-deriving state from the files below.
 1. **`docs/index.md`** — LLM Wiki entry point.
 2. **`.do-it/specs/_meta.json`** — project metadata. **Read every field.** Defines the tooling commands (`typecheck_cmd`, `lint_cmd`, `test_cmd`), the gate strictness, the worktree mode, the commit convention, and the adapter-pattern paths. Full schema reference at `${CLAUDE_PLUGIN_ROOT}/references/meta-schema.md`. Do NOT re-infer values that are already declared here.
 3. **`.do-it/specs/`** — every spec file. Current truth.
@@ -178,8 +180,16 @@ Restate criteria. Build artifact. Walk through criteria explicitly. If a criteri
 
 1. Check the task's box in `tasks.md` with outcome details.
 2. Append to `.do-it/progress.md` (one block per task).
-3. Update `AGENTS.md` only if a generally reusable discovery.
-4. Run docs/ Ingest (LLM Wiki skill).
+3. Update `AGENTS.md` only for discoveries meeting the **admission threshold** (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`): cost >1 attempt to discover, or applies to ≥2 future tasks; ≤2 lines, dated; respect the 150-line cap.
+4. Run docs/ **Ingest** (LLM Wiki skill — per-task, including its Step 0 review.md fixes and its done-when checklist).
+5. In the autonomous loop: the loop thread updates `.do-it/loop-memo.md` per `${CLAUDE_PLUGIN_ROOT}/references/loop-memo-template.md` (rolling overwrite, ≤80 lines). Build subagents never write the memo.
+
+**Task is done when** (all boxes):
+- [ ] box checked in `tasks.md`; one commit (software) per `commit_convention`
+- [ ] `progress.md` block appended
+- [ ] wiki Ingest ran and passed its own done-when checklist
+- [ ] any AGENTS.md addition meets the admission threshold
+- [ ] (loop) memo current
 
 ### Step 7: After each completed change — archive
 
@@ -189,10 +199,11 @@ If this task was the **last unchecked** AND the gate-passed comment is present (
 2. Move `.do-it/changes/<id>/` → `.do-it/changes/archive/<YYYY-MM-DD>-<id>/`.
 3. Merge the delta into `.do-it/specs/<domain>/spec.md`.
 4. **Leave the feature branch — do NOT merge it** (unless `_meta.json.auto_merge` is `true`). Append `progress.md`: "Archived {change-id}. Branch `{branch}` ready — merge or open a PR when you like." The next change branches off the current HEAD, stacking on top.
+5. Run the **retrospective** — dispatch a fresh subagent on the `retrospect` skill (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/SKILL.md`) — and the wiki **Consolidate** operation (llm-wiki skill). Both belong to the archive boundary, not to individual tasks.
 
 ### Step 8: Subagent dispatch (when appropriate)
 
-For tasks with significant surface, dispatch a fresh subagent via `Task` with: the proposal + design + this task + relevant spec excerpts + contracts.ts + acceptance criteria + Iron Law rules. Subagent reports back; main agent verifies, ticks box, ingests docs.
+For tasks touching more than ~2 files or any task inside the autonomous loop, dispatch a fresh subagent via `Task` using the shared brief at `${CLAUDE_PLUGIN_ROOT}/references/briefs/build-task.md` with the slots filled (task text, change folder, meta, design/spec paths). Subagent reports the brief's summary block; main agent verifies, ticks box, ingests docs.
 
 **Do not pause between tasks within a change.** Stop only at gates, archive boundaries, completion, or hard blocks.
 
