@@ -45,8 +45,8 @@
     },
     {
       "name": "etchwp",
-      "description": "Generates production-ready Etch + AutomaticCSS components with correct BEM naming, ACSS token usage, semantic HTML, and vanilla JavaScript",
-      "version": "1.0.1",
+      "description": "Builds Etch components live via the Etch Connector or as paste-ready markup \u2014 BEM naming, enforced ACSS 4.x tokens when AutomaticCSS is detected.",
+      "version": "2.0.0",
       "source": "./etchwp",
       "category": "developer-tools"
     },

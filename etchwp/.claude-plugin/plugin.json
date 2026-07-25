@@ -1,10 +1,19 @@
 {
   "name": "etchwp",
-  "version": "1.1.0",
-  "description": "Generates production-ready Etch + AutomaticCSS components with correct BEM naming, ACSS token usage, semantic HTML, and vanilla JavaScript.",
+  "version": "2.0.0",
+  "description": "Builds Etch components live in the browser via the Etch Connector or as paste-ready markup \u2014 BEM naming, enforced AutomaticCSS 4.x tokens/utilities when ACSS is detected, semantic HTML, vanilla JS, accessibility defaults.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
   },
-  "keywords": ["etch", "acss", "component", "generator", "bem", "accessibility"]
+  "keywords": [
+    "accessibility",
+    "acss",
+    "bem",
+    "component",
+    "etch",
+    "etch-connector",
+    "generator",
+    "live-build"
+  ]
 }
