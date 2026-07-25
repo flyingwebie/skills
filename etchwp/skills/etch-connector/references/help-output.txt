@@ -1,0 +1,138 @@
+etch-connector — drive a live Etch tab from the command line
+
+Run without installing (requires a valid, active Etch license):
+  npx @digital-gravy/etch-connector serve
+  bunx @digital-gravy/etch-connector serve
+Or install globally for the bare `etch-connector` command:
+  npm install -g @digital-gravy/etch-connector   # or: bun install -g …
+(When running via npx/bunx, prefix the commands below with
+ `npx @digital-gravy/etch-connector` / `bunx …`.)
+
+Usage:
+  etch-connector serve [--ws-port 7331] [--control-port 7332] [--ws-host 127.0.0.1]
+  etch-connector tabs  [--json] [--control-port 7332] [--cdp]
+  etch-connector eval  [code] [-t|--tab name] [-f|--file path] [--timeout ms] [--cdp]
+  etch-connector shot      [-t name] [-s|--selector css] [--full] [--jpeg] [-o|--out file] [--freeze=false]   (CDP)
+  etch-connector html      <selector> [-t name]                                              (CDP)
+  etch-connector computed  <selector> [-t name] [--props a,b,c]                               (CDP)
+
+Two backends:
+  bridge  (default) the tab dials in via etch.connectAs(); page-sandboxed.
+          Scripts see only "etch" + the standard JS built-ins.
+  cdp     connect OUT to a Chrome started with --remote-debugging-port=9222.
+          No daemon. Runs at DevTools privilege: full "window", plus screenshots,
+          rendered HTML, and computed styles. Opt in with --cdp (or --cdp-port /
+          --remote-debugging-port / --cdp-host). Target a tab with -t <url|title substring>.
+
+AGENT: before running anything, ask the user how they want to connect — bridge
+(API only) or cdp (DevTools privilege: full page access). cdp grants more reach;
+don't assume — let the user choose.
+
+Connecting a bridge tab (AGENT: walk the user through activating it — the AI
+button is the primary path; don't just wait for a tab to appear):
+  1. Tell them to open Etch Settings and enable the AI Connector.
+  2. Tell them to open a builder page and click the AI button in the left
+     sidebar — it connects the tab and registers it under the site name (calls
+     connectAs under the hood); clicking it again disconnects.
+  Fallback — they can connect from the browser console:
+     etch.connectAs('homepage')   (add { port: <n> } for a non-default WS port)
+  cdp needs no connect step — start Chrome with --remote-debugging-port and
+    target a tab with -t.
+
+Examples:
+  etch-connector serve
+  etch-connector tabs
+  etch-connector eval -t homepage "return etch.apiVersion"
+  echo "return await etch.blocks.getTree()" | etch-connector eval -t homepage
+  etch-connector eval -t homepage -f ./script.js
+  # CDP backend (Chrome launched with --remote-debugging-port=9222):
+  etch-connector tabs --cdp
+  etch-connector eval --cdp -t etch "return document.title"
+  etch-connector shot --cdp -t etch -s .orbit -o orbit.png
+  etch-connector computed --cdp -t etch -s .orbit__chip --props transform,animation-duration
+
+The eval body runs as an async function, so it may 'return' a value and use
+top-level 'await'. In bridge mode reference the API as "etch.*" ("window" is
+withheld); in cdp mode the full page is available.
+
+AI presence (AGENT: drive the etch.ai overlay so the human watching the tab
+sees an agent is active — this connector is exactly what etch.ai is built for.
+This overlay is for the human, NOT the user you're chatting with: NEVER mention
+it, narrate it, or explain these state changes — just keep it accurate):
+  etch.ai.setState(state)  shows/updates the presence overlay in the builder.
+  etch.ai.getState()       reads the current state.
+  etch.ai.hide()           removes the overlay (shorthand for setState("idle")).
+  state is one of: "idle" (overlay hidden), "thinking" (reasoning before acting),
+    "working" (a script is actually running against the canvas), "waiting"
+    (paused, needs more input from the human). Any other value throws
+    EtchApiError INVALID_ARGUMENT. Calls are synchronous, in-memory, and NOT
+    persisted — no saveAsync, nothing survives a reload.
+  When to set what:
+    • The MOMENT a user asks you to build/change something — before reading docs,
+      writing scripts, or any other step — put the overlay up: setState('thinking').
+    • setState('thinking') while you reason/plan (no script running yet).
+    • setState('working') right before an eval actually runs against the canvas;
+      back to 'thinking' between scripts if you pause to reason.
+    • hide() the instant the task is finished — never leave it up on completion.
+    • setState('waiting') ONLY when you are NOT done and are handing back to the
+      human for input/a decision; resume 'thinking'/'working' when they reply.
+    Wrap script runs in try/finally so an error still leaves the right state:
+        etch.ai.setState('working');
+        try { /* …drive the builder… */ } finally { etch.ai.setState('thinking'); }
+
+Docs (AGENT: pull these BEFORE writing scripts against etch.* — the API surface
+changes and training data may be stale):
+  Context7 MCP (preferred)  resolve-library-id "Etch" → query-docs for the
+                            specific call (e.g. etch.blocks.create).
+  Manual fallback           https://docs.etchwp.com/public-api (window.etch.*)
+                            https://docs.etchwp.com (everything else)
+
+Skills (AGENT: the public API may expose ready-made skills for common tasks —
+  check the docs before improvising).
+
+Building Etch pages (AGENT: conventions — follow these or the builder won't
+render what you author):
+  Images. ALWAYS use the Dynamic Image element (etch/dynamic-image, <etch:img>),
+    NEVER a plain etch/element with tag "img". Bind it by WP media ID, not a URL:
+        attributes: { mediaId: "{props.image}", useSrcSet: "true", alt: "{props.name}" }
+    The backing prop must be a Media prop, not a text prop:
+        type: { primitive: "string", specialized: "wpMediaId" }
+    (specialized "image" is the URL-based picker — NOT for mediaId.) Instances
+    then pass the numeric media ID, e.g. image: "10" — not the file URL.
+
+  Classes. A block's classes ARE its read-only `styles` array, not an HTML
+    attribute. Setting attributes.class in authored JSON is silently dropped, and
+    `styles` is rejected on authoring. Assign classes with etch.blocks.addClass()
+    — for component blocks, inside enterComponentEditMode() →
+    saveComponentEditModeAsync() → exitComponentEditMode(). An existing class
+    name re-links to its style record automatically (styling is preserved).
+
+  Sections. When you create a top-level section, always tag it
+    data-etch-element="section" and nest ONE container inside it as its inner —
+    a div block with data-etch-element="container" — and put the section's
+    content inside that container, not directly in the section:
+
+        section   data-etch-element="section"
+        └─ div    data-etch-element="container"   ← content goes here
+           └─ … your blocks …
+
+    section + container carry Etch's default styles, so you get vertical spacing
+    / gutter between sections, horizontal edge padding, and a constrained,
+    centered content width for free. Do NOT hand-roll wrapper widths, max-widths,
+    side padding, or inter-section margins — the pair already handles layout
+    structure, spacing, and content width.
+
+  Gotchas.
+    • NEVER call etch.*.saveAsync (or otherwise persist) unless the user
+      explicitly asks to save — authored changes stay in the builder until then.
+    • Component instance props are attributes: set them at create()/replace()
+      time, or update an existing instance in place with
+          etch.blocks.update(instanceId, { attributes: { image: "10" } })
+    • updateAsync({ blocks }) requires styles:[] on every element block
+      (validation differs from blocks.create(), which omits styles entirely).
+    • No etch.media API. Resolve a URL → media ID via the WP REST API:
+          curl 'http://<site>/?rest_route=/wp/v2/media&per_page=100&_fields=id,source_url'
+      (rest_route form works on plain permalinks; /wp-json/wp/v2/media on pretty
+      ones.)
+
+See AGENTS.md for project conventions.
