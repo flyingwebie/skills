@@ -32,6 +32,7 @@ All commands are plugin-prefixed (`/do-it:*`) to avoid collisions.
 /do-it:review    Three-stage review (spec / quality / wiki lint). Writes the gate-passed marker on PASS.
 /do-it:iterate   Apply review fixes under root-cause discipline.
 /do-it:ralph     Start the autonomous Ralph loop in this session. Stops at gates and at completion.
+/do-it:retrospect  Mine the run into AGENTS.md + docs/concepts/lessons.md (auto-runs at each change archive).
 /do-it:cancel-ralph  Cancel the active in-session loop.
 /do-it:status    Read-only project dashboard. Features, current change, gates, spec coverage, next step.
 /do-it:statusline  Install/remove the live status line into your settings (one-time).
@@ -64,6 +65,8 @@ Every Do-it project grows two top-level directories:
 │   ├── components.md                Component specs
 │   └── system.md                    Full design system overview
 ├── progress.md                      Append-only iteration log
+├── loop-memo.md                     Rolling working memory (80-line cap) — read first each iteration
+├── loop.log                         Per-iteration metrics written by the Stop hook
 └── (loop state lives outside .do-it/)
 
 .claude/
@@ -98,12 +101,14 @@ Adapted from anthropics/claude-code's `ralph-wiggum` plugin. Everything stays in
 
 ## Stop tokens
 
-The loop has two grep-checkable, ungame-able exits (plus the `max_iterations` ceiling):
+The loop has two grep-checkable, ungame-able exits (plus the `max_iterations` ceiling and, since v0.9.0, a **no-progress circuit breaker** — `no_progress_limit` unchanged-repo iterations, default 3, stop the loop and point at the memo's "Tried & failed"):
 
 - `<promise>COMPLETE</promise>` — every requirement in `.do-it/specs/` is implemented and no open changes remain.
 - `<promise>PAUSE</promise>` — a human checkpoint was reached; the loop stops cleanly and you resume with `/do-it:ralph`.
 
-The Stop hook matches the literal tag, removes the state file, and lets the session exit. Cancel manually any time with `/do-it:cancel-ralph`.
+The Stop hook matches the literal tag (scanning the last assistant messages after your last prompt, so a token followed by a short follow-up line still counts), removes the state file, and lets the session exit. Every parse failure fails safe — the state file is kept and you resume with `/do-it:ralph`. Cancel manually any time with `/do-it:cancel-ralph`.
+
+**The loop remembers and improves (v0.9.0):** `.do-it/loop-memo.md` carries what runs 1..N-1 did and ruled out into run N; at every change archive a fresh-context retrospective promotes hard-won lessons into a capped, structured `AGENTS.md` and a `docs/concepts/lessons.md` failure catalog; `.do-it/loop.log` + `scripts/loop-metrics.sh` give `/do-it:status` and `/do-it:retrospect` real numbers (pass rate, revise/reject counts, stalls).
 
 ### How far it runs unattended
 

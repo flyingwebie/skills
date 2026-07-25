@@ -8,11 +8,35 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.8.0**                                                                                   |
+| version     | **0.9.0**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
-| keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees |
-| files       | 54                                                                                          |
-| total lines | ~5,700                                                                                       |
+| keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees, retrospective, memory, self-improving |
+| files       | 69                                                                                          |
+| total lines | ~6,700                                                                                       |
+
+## What's new in v0.9.0 — the loop remembers (memory, retrospectives, a hook that can't die silently)
+
+- **Root cause of the unreachable fail-safes:** `stop-hook.sh` ran under `set -e`, so a failing `jq` inside a `VAR=$(…)` assignment aborted the whole script *before* the `$? -ne 0` PAUSE_KEEP check on the next line could ever run. The v0.8.0 fail-safe existed but was dead code. **Fix:** no more `-e`; every parse is an explicit `if ! VAR=$(...)` guard routing to PAUSE_KEEP — proven by a 13-case synthetic-transcript smoke suite (bad hook JSON, missing transcript, stale promise, cut-off turns).
+- **Smarter promise detection.** The hook now jq-parses the transcript tail and scans the last 3 assistant messages **after the last genuine user prompt** (tool results don't reset the window): a `<promise>` followed by a short follow-up line is caught; a stale promise from an earlier turn is ignored.
+- **No-progress circuit breaker — shipped, not "optional hardening".** The hook hashes repo state (git HEAD + status; `.do-it/changes`+`specs` mtimes on non-git projects) each firing; `no_progress_limit` (new `_meta.json` field, default 3) unchanged hashes in a row stop the loop and point at the memo's "Tried & failed". Old state files get the breaker keys appended in place — no migration needed.
+- **Loop memory: `.do-it/loop-memo.md`.** Root cause of slow iterations: the model rebuilt situational awareness from the whole disk every cycle, and "what did runs 1..N-1 already try" lived nowhere. The memo is a rolling 80-line overwrite (Now / Recently done / Tried & failed / Open questions / Next up) written by the loop thread every task cycle, read FIRST every iteration. Template: `references/loop-memo-template.md`.
+- **Self-improvement: new `retrospect` skill + `/do-it:retrospect`.** Root cause of "no learning": AGENTS.md had no owner, format, or size cap, and progress.md/loop.log were never mined. At every change archive a fresh subagent computes metrics via `scripts/loop-metrics.sh`, mines verdicts/root-causes/stalls, and promotes lessons that pass a hard admission threshold (cost >1 attempt OR applies to ≥2 future tasks; ≤2 lines, dated) into a templated, 150-line-capped AGENTS.md (`skills/retrospect/references/agents-md-template.md`) and a `docs/concepts/lessons.md` failure-pattern catalog.
+- **LLM Wiki v0.2.0 — closed loop, always fresh.** Ingest is per-task and its Step 0 now *reads* `review.md` and fixes the wiki-lint findings (previously written and never read). New **Consolidate** op at change archive (merge/dedupe/repair). Every page carries a `last_verified: <date> @ <sha>` stamp; `scripts/wiki-check.sh` proves orphans/gaps/unstamped deterministically. `/do-it:map` now seeds `docs/` from the codebase map on brownfield projects.
+- **Contract v0.5 — 214 → 108 lines.** Root cause of drift (stale `{branch_prefix}` text, diverging gate tables): the contract restated skills instead of pointing at them. It now holds only loop control flow; build/review/gate details are `{PLUGIN_ROOT}`-substituted pointers to `references/briefs/*` (new — the four subagent briefs are single-sourced) and the skills. Vague quantifiers got numbers: context hygiene after `tasks_per_turn` tasks (new `_meta.json` field, default 5).
+- **Per-iteration metrics:** the hook appends one line per firing to `.do-it/loop.log` (`ts | iter | outcome | head | stall`); `scripts/loop-metrics.sh` turns it + progress.md into pass-rate/revise/stall counts for `retrospect` and `/do-it:status`.
+- **`iterate-fix` v0.2.0:** dead v0.1 vocabulary (Story ID, plan.json, `passes: false`) swept to the change/task model.
+- Synced: stop-hook, contract, build-loop (0.4.0), review-work (0.4.0), llm-wiki (0.2.0), map-codebase (0.2.0), loop-runner (0.3.0), iterate-fix (0.2.0), status, ralph/retrospect commands, meta-schema, README, plugin.json.
+
+### Verify v0.9.0
+
+```bash
+bash -n do-it/hooks/stop-hook.sh do-it/scripts/*.sh                      # syntax
+grep -c branch_prefix do-it/skills/loop-runner/scripts/PROMPT.md         # → 0
+grep -c "Story ID\|plan.json" do-it/skills/iterate-fix/SKILL.md          # → 0
+ls do-it/references/briefs/                                              # 4 briefs
+# fail-safe smoke test (was impossible pre-0.9): bad hook JSON must PAUSE_KEEP, not crash
+T=$(mktemp -d) && cd "$T" && mkdir -p .claude .do-it/changes && printf -- '---\niteration: 1\nmax_iterations: 5\ncompletion_promise: "COMPLETE"\npause_promise: "PAUSE"\n---\nBODY\n' > .claude/do-it-ralph.local.md && echo 'NOT JSON' | bash <plugin>/hooks/stop-hook.sh; test -f .claude/do-it-ralph.local.md && echo "state kept ✅"
+```
 
 ## What's new in v0.8.0 — the loop keeps building (no stop after one task)
 
@@ -138,14 +162,15 @@ Each invokable as `/do-it:<name>`.
 | ------------------ | ------- | --------------------------------- | ---------------------------------------------------------------------------------------- |
 | `prd-generator`    | 0.2.0   | `skills/prd-generator/SKILL.md`   | Produces `.do-it/specs/prd.md` with OpenSpec metadata.                                    |
 | `grill`            | 0.2.0   | `skills/grill/SKILL.md`           | Generalized adversarial review.                                                            |
-| `map-codebase`     | 0.1.0   | `skills/map-codebase/SKILL.md`    | 4-agent parallel mapper.                                                                   |
+| `map-codebase`     | **0.2.0** | `skills/map-codebase/SKILL.md`  | 4-agent parallel mapper + brownfield wiki seeding (v0.9.0).                                |
 | `design`           | 0.2.0   | `skills/design/SKILL.md`          | Design system + `data/contracts.ts`.                                                       |
-| `build-loop`       | 0.3.0   | `skills/build-loop/SKILL.md`      | Layer-aware ordering + UI-first gate + bootstrap + reads full `_meta.json`.                |
-| `review-work`      | 0.3.0   | `skills/review-work/SKILL.md`     | Three-stage review + writes `<!-- gate-passed -->`.                                        |
-| `iterate-fix`      | 0.1.0   | `skills/iterate-fix/SKILL.md`     | Root-cause fix discipline.                                                                 |
-| `loop-runner`      | **0.2.0** | `skills/loop-runner/SKILL.md`   | **v0.4.0** — sets up the in-session Stop-hook loop: writes `.claude/do-it-ralph.local.md` from `scripts/PROMPT.md`. |
-| `llm-wiki`         | 0.1.0   | `skills/llm-wiki/SKILL.md`        | Maintains `docs/`. Three ops: Ingest / Query / Lint.                                       |
-| `status`           | 0.1.0   | `skills/status/SKILL.md`          | Read-only project dashboard.                                                               |
+| `build-loop`       | **0.4.0** | `skills/build-loop/SKILL.md`    | Layer-aware ordering + UI-first gate + memo bookkeeping + done-when checklist + archive runs retrospect/Consolidate. |
+| `review-work`      | **0.4.0** | `skills/review-work/SKILL.md`   | Three-stage review via shared briefs + writes `<!-- gate-passed -->`.                      |
+| `iterate-fix`      | **0.2.0** | `skills/iterate-fix/SKILL.md`   | Root-cause fix discipline (change/task vocabulary).                                        |
+| `loop-runner`      | **0.3.0** | `skills/loop-runner/SKILL.md`   | Sets up the in-session Stop-hook loop; breaker fields + `{PLUGIN_ROOT}` substitution.      |
+| `llm-wiki`         | **0.2.0** | `skills/llm-wiki/SKILL.md`      | Maintains `docs/`. Four ops: Ingest (per task) / Consolidate (per archive) / Query / Lint; freshness stamps. |
+| `retrospect`       | **0.1.0** | `skills/retrospect/SKILL.md`    | **NEW v0.9.0** — mines the run into AGENTS.md + `docs/concepts/lessons.md`; owns the AGENTS.md template. |
+| `status`           | 0.1.0   | `skills/status/SKILL.md`          | Read-only project dashboard (counters via `loop-metrics.sh` / `wiki-check.sh`).            |
 | `worktrees`        | **0.1.0** | `skills/worktrees/SKILL.md`     | **NEW v0.3.1** — opt-in worktree isolation per change. Borrowed from obra/superpowers.    |
 
 ## Skill reference files (loaded on demand)
@@ -153,7 +178,8 @@ Each invokable as `/do-it:<name>`.
 | Skill         | Reference files                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | design        | `persona.md`, `visual-hierarchy.md`, `color-system.md`, `typography-scale.md`, `spacing-system.md`, `accessibility-audit.md`, `hicks-law.md`, `fitts-law.md` |
-| llm-wiki      | `index-format.md`, `log-format.md`, `page-types.md`                                                                       |
+| llm-wiki      | `index-format.md`, `log-format.md`, `page-types.md`, `ingest-example.md` (v0.9.0 worked example)                          |
+| retrospect    | `agents-md-template.md` (v0.9.0 — AGENTS.md owner/cap/sections/admission threshold)                                       |
 | prd-generator | `prd-template.md` (v0.3.1: expanded metadata block matches meta-schema.md)                                                |
 
 ## Plugin-level references & templates
@@ -172,14 +198,19 @@ Each invokable as `/do-it:<name>`.
 | `references/docs-template/overview.md`                | Seed `docs/overview.md`.                                                               |
 | `references/docs-template/entities/README.md`         | Placeholder for entity pages.                                                          |
 | `references/docs-template/concepts/README.md`         | Placeholder for concept pages.                                                         |
+| `references/docs-template/synthesis/README.md`        | **NEW v0.9.0** — placeholder for synthesis pages.                                      |
+| `references/loop-memo-template.md`                    | **NEW v0.9.0** — `.do-it/loop-memo.md` rolling working-memory format (80-line cap).    |
+| `references/briefs/{build-task,review-spec-compliance,review-quality,wiki-lint}.md` | **NEW v0.9.0** — single-source subagent briefs shared by the contract and review-work. |
+| `scripts/loop-metrics.sh`                             | **NEW v0.9.0** — deterministic loop metrics from `.do-it/loop.log` + `progress.md`.    |
+| `scripts/wiki-check.sh`                               | **NEW v0.9.0** — deterministic wiki checks (orphans, index gaps, unstamped pages).     |
 
 ## In-session loop (hook + contract)
 
 | File                        | Purpose                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `hooks/hooks.json`          | **NEW v0.4.0** — registers the `Stop` hook.                                                                    |
-| `hooks/stop-hook.sh`        | **NEW v0.4.0** — the loop. Reads `.claude/do-it-ralph.local.md`; enforces `max_iterations`; matches `COMPLETE`/`PAUSE`; blocks the stop and re-feeds the contract otherwise. Adapted from ralph-wiggum. |
-| `skills/loop-runner/scripts/PROMPT.md` | Iteration contract — reads `_meta.json` schema fully, layer-aware, gate-aware, worktree-aware. Materialized into the state-file body. |
+| `hooks/stop-hook.sh`        | The loop (rewritten v0.9.0). Reads `.claude/do-it-ralph.local.md`; enforces `max_iterations` + the no-progress breaker; scans the last 3 assistant messages after the last user prompt for `COMPLETE`/`PAUSE`; logs `.do-it/loop.log`; guards every parse (PAUSE_KEEP keeps the state file); blocks the stop and re-feeds otherwise. Adapted from ralph-wiggum. |
+| `skills/loop-runner/scripts/PROMPT.md` | Iteration contract v0.5 — loop control flow only (108 lines); `{PLUGIN_ROOT}`-substituted pointers to skills/briefs; memo read-first + §6.5; retrospect + Consolidate at archive. Materialized into the state-file body. |
 
 ## Source distillations
 
