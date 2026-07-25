@@ -12,6 +12,34 @@ This skill defines the structural rules that govern all generated Etch output. E
 
 ---
 
+## Class Convention (canonical — every other skill cites this)
+
+BEM always names; ACSS styles when present. There is exactly one convention, applied per ACSS mode (mode is established by the `acss-detection` skill and persisted in `.etch-components/config.json`):
+
+| | ACSS mode ON | ACSS mode OFF |
+|---|---|---|
+| Naming | BEM on every structural element: block `<purpose>-section` (or component name), flat `__elem`, `--modifier` | Same |
+| Styling in markup | **ACSS utility classes** (spacing, grid, buttons, gaps, widths) alongside the BEM hook — lookup-only from `css-generation/references/acss-classes.md`, never invented | None — BEM classes only |
+| Custom CSS | Only where no utility exists; every design value a verified `var(--acss-token)` | BEM-scoped stylesheet with a local custom-property block (see css-generation "Non-ACSS fallback") |
+
+Example (ACSS ON): `<div class="about-section__grid grid--3 gap--m">` — BEM hook first, utilities after.
+
+The legacy double-class convention (global class + BEM, e.g. `heading about__heading`) applies **only** to the legacy Etch-JSON import path (`scripts/html-to-json.js`) and must not appear in any other output.
+
+## Output Paths — same structure everywhere
+
+The three delivery paths share every rule in this skill; only the transport differs:
+
+| Path | Transport | Classes applied via |
+|---|---|---|
+| Live (`/etch`) | `etch-connector` eval → `etch.blocks.create` + `addClass` | `etch.blocks.addClass()` per class (JSON `attributes.class` is silently dropped) |
+| Paste (`/section`) | Markup with `data-etch-element` + `data-etch-context` on Section/Container | `class` attribute in pasted HTML |
+| Offline (`/generate`) | Plain HTML/CSS/JS files | `class` attribute |
+
+Section > Container hierarchy, BEM naming, accessibility defaults, and the ACSS-mode class convention are identical across all three.
+
+---
+
 ## Element Hierarchy
 
 Etch provides 15 fundamental elements. The plugin generates HTML that maps to these elements.

@@ -2,13 +2,45 @@
 name: css-generation
 description: >
   Generates BEM-scoped CSS with ACSS custom property references for Etch components.
-  Uses &__/&-- stemming compatible with Etch CSS panel. All design values via ACSS tokens --
-  zero hardcoded values. Container queries via :has(> &) pattern.
+  Uses &__/&-- stemming compatible with Etch CSS panel. ACSS mode ON: hard gate -- every
+  design value a verified ACSS token, custom CSS only where no utility exists. ACSS mode
+  OFF: local custom-property fallback. Container queries via :has(> &) pattern.
 ---
 
 # CSS Generation Skill
 
 Produces BEM-scoped CSS for Etch components using native CSS nesting with `&__`/`&--` stemming. All design values reference ACSS 4.x custom properties — no hardcoded colors, spacing, or typography values. Container queries use the `:has(> &)` pattern for portability.
+
+## ACSS Hard Gate (read first)
+
+Read the ACSS mode from `.etch-components/config.json` (run the `acss-detection` skill if the file or `acss` key is missing).
+
+**ACSS mode ON — this gate is absolute:**
+
+- Every color, spacing, typography, and border value MUST be an ACSS token via `var(--token)`, verified against `references/acss-tokens.md` before use. A hardcoded design value (hex, named color, px/rem spacing, font-size literal) is a **generation error — regenerate the rule, do not ship it**.
+- Write custom CSS only for what utility classes cannot express (bespoke grids, animations, `:has()` logic, container queries). If an ACSS utility covers it, the class belongs in the markup (html-generation's job), not here.
+- Acceptable non-token values: pure layout math with no ACSS equivalent — `fr` fractions, `aspect-ratio`, `z-index`, `flex: 0 0 auto`.
+- Known traps (4.x): `--border-radius` → `--radius` · `--space-xxl` → `--space-2xl` · `--*-trans-*` (removed) → `color-mix(in oklch, var(--primary) 20%, transparent)` · `@media` for component behavior → `@container`.
+
+**ACSS mode OFF — Non-ACSS fallback:**
+
+ACSS tokens don't exist on the site. Emit a local custom-property block on the block selector, reference only those locals, and warn the user that AutomaticCSS was not detected (styling uses component-local tokens they may want to centralize):
+
+```css
+.{component-name} {
+  /* local tokens — replace with your design system's variables */
+  --_space-s: 0.75rem;
+  --_space-m: 1.5rem;
+  --_space-l: 3rem;
+  --_radius: 0.5rem;
+  --_color-primary: oklch(55% 0.2 260);
+  --_color-text: oklch(25% 0.01 260);
+
+  padding-block: var(--_space-l);
+}
+```
+
+Same structure, naming, and container-query rules apply in both modes — only the token source differs.
 
 ## Purpose
 
