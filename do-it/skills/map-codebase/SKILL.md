@@ -5,8 +5,9 @@ description: >
   .do-it/codebase/ — 7 markdown files covering stack, integrations,
   architecture, structure, conventions, testing, and concerns. Auto-detects
   and migrates state from GSD (.planning/), Superpowers (docs/superpowers/),
-  or Ralph Loop v0.1 (.do-it/plan.json). Triggered by /do-it:map.
-version: 0.1.0
+  or Ralph Loop v0.1 (.do-it/plan.json). Seeds docs/ (LLM Wiki) from the map
+  on brownfield projects with no wiki. Triggered by /do-it:map.
+version: 0.2.0
 ---
 
 # Map Codebase — context-hygiene mapper
@@ -139,6 +140,20 @@ Loop through the 4 focus areas in the orchestrator context. Same output, but los
 ### Step 6: Stamp drift markers
 
 When each subagent reports back, validate that the frontmatter is present and correct. If a subagent omitted the frontmatter, the orchestrator adds it from the captured `git rev-parse HEAD` + timestamp.
+
+### Step 6b: Seed the wiki (brownfield)
+
+If `docs/index.md` does NOT exist after mapping, bootstrap the LLM Wiki from the map so the first build starts with substance instead of an empty shell:
+
+1. Copy the `${CLAUDE_PLUGIN_ROOT}/references/docs-template/` skeleton (index, log, overview, `entities/` `concepts/` `synthesis/` READMEs) into `docs/`.
+2. Fill `docs/overview.md` from `.do-it/codebase/ARCHITECTURE.md` + `STACK.md` (one paragraph + links).
+3. Create an entity stub in `docs/entities/` for each top-level module listed in `STRUCTURE.md` (name, one-line role, key paths — stubs, not essays).
+4. Stamp every seeded page's frontmatter `last_verified: {date} @ {last_mapped_commit}` and list them all in `docs/index.md`.
+5. Append `## [{date}] bootstrap-from-map | docs/ seeded from .do-it/codebase/` to `docs/log.md`.
+
+If `docs/index.md` already exists, skip — the wiki is live; Ingest/Consolidate own it.
+
+**Done when:** every seeded page is indexed and stamped, and the log entry exists (`${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh` reports zero findings).
 
 ### Step 7: Report
 

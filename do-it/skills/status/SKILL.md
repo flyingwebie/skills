@@ -23,8 +23,18 @@ The cheapest skill in the plugin. Walks the `.do-it/` artifacts and prints a bri
 6. `.do-it/specs/<domain>/spec.md` files — for coverage computation.
 7. `.do-it/progress.md` — last 5 entries (grep `^## \[` head -5 from the bottom).
 8. `.do-it/design/audit.md` if exists — design system status.
+9. `.do-it/loop-memo.md` if exists — the loop's "Now" and "Open questions" sections.
 
-**Never write anything during /do-it:status.** This is a hard rule.
+**Never write anything during /do-it:status.** This is a hard rule (the scripts below are read-only too).
+
+### Step 1b: Run the deterministic counters (scripts, not prose)
+
+```bash
+${CLAUDE_PLUGIN_ROOT}/scripts/loop-metrics.sh    # tasks/pass-rate/revise/reject/stalls/iterations
+${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh      # wiki orphans / index gaps / unstamped pages
+```
+
+Use their output verbatim in the briefing ("Loop metrics" and "Wiki health" lines). Do not recount verdicts or wiki files by hand — the scripts are the source of these numbers.
 
 ### Step 2: Compute derived values
 
