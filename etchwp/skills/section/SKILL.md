@@ -72,6 +72,9 @@ for the requested section, with these constraints:
   tokens from `${CLAUDE_PLUGIN_ROOT}/skills/css-generation/references/acss-tokens.md`. Never guess
   a class.
 - **Skip css-generation** — do not produce a separate stylesheet.
+- **Skip generate.md Steps 8–10** (write files / registry entry / summary printout). This skill owns
+  output and registration: nothing is written to `components/<name>/` unless the user passed
+  `--save`, and the registry entry is created here (step 5) with `files: {}` when no files exist.
 - Keep etchwp's `Section > Container > content` structure, flat BEM, and accessibility defaults
   (`aria-label` on the section, one `<h1>` only for a page hero else `<h2>`, sequential headings,
   `alt`/`loading`/`decoding`/`width`/`height` on images, `aria-hidden="true"` on icon SVGs).
@@ -118,7 +121,8 @@ encode the UTF-8 bytes. (Verified: `{"name":"Section","structureState":"open","r
 - Print the wrapped HTML as one copy-paste block. If `--save <file>` is given, also write it there.
 - Register the component in etchwp's `.etch-components/registry.json` using the etchwp
   `persistence` skill at `${CLAUDE_PLUGIN_ROOT}/skills/persistence/SKILL.md` (reuse it — do not
-  hand-roll registry writes).
+  hand-roll registry writes). Without `--save` this section has no local files: register it with
+  `files: {}` rather than inventing `components/<name>/…` paths.
 
 ## Example output shape
 
@@ -126,12 +130,12 @@ encode the UTF-8 bytes. (Verified: `{"name":"Section","structureState":"open","r
 <section data-etch-element="section" data-etch-context="<base64 name:Section Hero>"
          class="hero-section section--l" aria-label="Open positions">
   <div data-etch-element="container" data-etch-context="<base64 name:Container>"
-       class="hero-section__container content--width">
-    <div class="hero-section__header flow--s">
-      <span class="hero-section__eyebrow text--s weight--bold">Career opportunities</span>
-      <h1 class="hero-section__heading text--xxl">Build a career that means something.</h1>
+       class="hero-section__container">
+    <div class="hero-section__header gap--s">
+      <span class="hero-section__eyebrow text--primary">Career opportunities</span>
+      <h1 class="hero-section__heading">Build a career that means something.</h1>
     </div>
-    <a class="hero-section__cta btn btn--primary" href="#positions">See the positions</a>
+    <a class="hero-section__cta btn--primary btn--l" href="#positions">See the positions</a>
   </div>
 </section>
 ```
@@ -140,6 +144,11 @@ Only `<section>` and the Container `<div>` carry `data-etch-*`. Block is `<purpo
 structural element below carries a readable `<block>__<elem>` BEM class plus ACSS utilities.
 Fonts come through ACSS font utilities/tokens — no hardcoded families, no stylesheet.
 
+Every ACSS class above is real; treat the example as a **shape**, not a class list — resolve the
+actual utilities for your section against `acss-classes.md` (then the full ACSS docs) each time.
+Note the Container carries no width/padding utility: Etch's Section > Container already applies
+content width and gutter.
+
 ## Self-check before returning
 
 1. Exactly two elements carry `data-etch-element` (`section`, `container`); no inner element has
@@ -147,7 +156,8 @@ Fonts come through ACSS font utilities/tokens — no hardcoded families, no styl
 2. Each injected `data-etch-context` base64-decodes to valid JSON `{name, structureState:"open",
    ref}` with a 7-char ref; the two refs differ.
 3. Zero `<style>`/`.css` emitted (unless the user explicitly approved CSS).
-4. Every ACSS class in the markup exists in etchwp's `acss-classes.md` (no invented classes).
+4. Every ACSS class in the markup was confirmed in `acss-classes.md` — or, failing that, in
+   `docs/automaticcss-docs.md` (and then added to `acss-classes.md`). No invented classes.
 5. Block is `<kebab-purpose>-section`, and **every** structural element (section, container,
    wrappers, leaves) carries a readable `<block>__<elem>` BEM class — no element is ACSS-only.
 6. The section body came from the etchwp pipeline, and the component is registered in

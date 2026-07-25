@@ -222,6 +222,26 @@ Replace `{size}` with: `2xl`, `xl`, `l`, `m`, `s`, `xs`:
 
 ---
 
+## Dimension
+
+| Variable | Purpose |
+|----------|---------|
+| `--content-width` | The site's configured content width (ACSS dashboard → Layout → Website Dimensions). Always available, even when width utilities are disabled. |
+| `--content-width-safe` | `min(var(--content-width), calc(100% - var(--gutter) * 2))` — gutter-aware; still needs `margin-inline: auto` when used as a variable |
+| `--gutter` | Horizontal edge padding used by sections; the gutter value behind `--content-width-safe` |
+| `--width-{10..90}` | `calc(var(--content-width) * 0.N)` — dashboard-gated (Options → Width Variables) |
+| `--content-gap` | Gap between content blocks |
+
+In Etch, the Section > Container pair already applies content width and gutter — do not re-apply these on the section or container. Use them only for elements inside the container that need their own constraint.
+
+---
+
+## When a token is not in this file
+
+This catalog is a **curated subset** of ACSS 4.x. If the token you need isn't listed, grep `docs/automaticcss-docs.md` (the full 4.x docs — the authority), confirm it exists in 4.x, use it, and add it to the right table here. Never ship a `var(--token)` you could not confirm in either file.
+
+---
+
 ## ACSS 4.x Breaking Changes
 
 Quick reference of what changed in 4.x that generation skills must NOT produce:

@@ -422,19 +422,44 @@ function validateCrossFiles(results) {
 const ACSS_CLASSES_MD_PATH = path.join(
   __dirname, '..', 'skills', 'css-generation', 'references', 'acss-classes.md'
 );
+// Full ACSS 4.x docs — the authority. The curated reference above is a subset,
+// so a class missing there may still be real; check both before erroring.
+const ACSS_FULL_DOCS_PATH = path.join(__dirname, '..', 'docs', 'automaticcss-docs.md');
+
+const ACSS_CLASS_RE = /`\.([a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9-]+)?)`/g;
+
+function collectClasses(filePath, into) {
+  const md = fs.readFileSync(filePath, 'utf8');
+  let m;
+  ACSS_CLASS_RE.lastIndex = 0;
+  while ((m = ACSS_CLASS_RE.exec(md)) !== null) into.add(m[1]);
+}
 
 function loadAcssClassCatalog() {
+  const classes = new Set();
   try {
-    const md = fs.readFileSync(ACSS_CLASSES_MD_PATH, 'utf8');
-    const classes = new Set();
-    const re = /`\.([a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9-]+)?)`/g;
-    let m;
-    while ((m = re.exec(md)) !== null) classes.add(m[1]);
-    return classes;
+    collectClasses(ACSS_CLASSES_MD_PATH, classes);
   } catch (e) {
     console.warn('⚠ Cannot load acss-classes.md — skipping unknown-ACSS-class checks');
     return null;
   }
+  try {
+    collectClasses(ACSS_FULL_DOCS_PATH, classes);
+  } catch (e) {
+    console.warn('⚠ Cannot load automaticcss-docs.md — checking against the curated catalog only');
+  }
+  // Placeholder rows like `.bg--{color}` document a family; accept its members.
+  const families = [];
+  for (const c of classes) {
+    if (c.includes('{')) families.push(new RegExp('^' + c.replace(/\{[a-z0-9.]+\}/gi, '[a-z0-9-]+') + '$'));
+  }
+  classes.familyPatterns = families;
+  return classes;
+}
+
+function isKnownAcssClass(cls, catalog) {
+  if (catalog.has(cls)) return true;
+  return (catalog.familyPatterns || []).some((re) => re.test(cls));
 }
 
 // Design-value properties where hardcoded literals are forbidden in ACSS mode
@@ -468,7 +493,7 @@ function checkAcssUnknownClasses(html, acssCatalog, rootBEMBlock, errors) {
     for (const cls of m[1].split(/\s+/).filter(Boolean)) {
       if (cls.includes('__')) continue; // BEM element
       if (rootBEMBlock && (cls === rootBEMBlock || cls.startsWith(rootBEMBlock + '--'))) continue; // block + modifiers
-      if (acssCatalog.has(cls)) continue; // verified ACSS utility
+      if (isKnownAcssClass(cls, acssCatalog)) continue; // verified ACSS utility
       errors.push(`[acss] class "${cls}" is neither BEM (${rootBEMBlock ?? '?'}) nor a known ACSS 4.x utility — invented class?`);
     }
   }

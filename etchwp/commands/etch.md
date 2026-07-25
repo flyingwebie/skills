@@ -24,7 +24,7 @@ All transport mechanics live in the `etch-connector` skill at `@${CLAUDE_PLUGIN_
 3. **Generate** — same knowledge chain as `/generate`: `etch-conventions` (Class Convention + structure) + `html-generation` (semantic structure, ACSS-mode-aware classes) + `css-generation` only for residual CSS no utility covers. Show the user a compact outline of what will be built before pushing anything non-trivial.
 4. **Push** — per `etch-connector` skill Step 6: create the Section > Container tree, `addClass` every BEM + utility class, attach residual CSS via `etch.styles`. Do **not** call `etch.saveAsync()` — changes stay live-but-unsaved until the user asks to save (tell them so).
 5. **Verify** — per Step 7: structural check always; CDP `shot` + `computed` when available (ACSS token resolution check); otherwise ask the user to confirm visually. On mismatch, fix and re-verify before reporting success.
-6. **Register** — via the `persistence` skill: registry entry (Check Existing → Register Component) plus the `etch` push-state object (`verified` only after step 5 passed).
+6. **Register** — via the `persistence` skill: registry entry (Check Existing → Register Component, `files: {}` for live-only builds) plus the `etch` push-state object, always written after a push, with `verified` reflecting step 5's actual outcome (`true` only on a passed check).
 
 ## Failure paths
 

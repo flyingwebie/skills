@@ -1,12 +1,12 @@
 ---
 description: "Search, filter, paste, or push previously generated Etch components"
-allowed-tools: Read, Bash(ls:*,cat:*,npx:*), Glob, Grep
+allowed-tools: Read, Write, Edit, Bash(ls:*,cat:*,mkdir:*,npx:*), Glob, Grep
 argument-hint: "[search-term] [--type <type>] [--tag <tag>] [--paste <component-name>] [--push <component-name>]"
 ---
 
 # /library
 
-Browse and retrieve previously generated Etch components from the component registry. Read-only — this command never modifies files or the registry.
+Browse and retrieve previously generated Etch components from the component registry. Read-only for browsing, search, and `--paste`; it writes in exactly two cases: initializing `.etch-components/` on first use, and recording push-state after `--push`. It never modifies component source files.
 
 ## Purpose
 
@@ -37,6 +37,7 @@ Parse `$ARGUMENTS` to determine the operation mode and extract filters:
 
 1. If `$ARGUMENTS` is empty → mode is **list-all**
 2. If `$ARGUMENTS` contains `--paste <name>` → mode is **paste**. Extract the component name from the `--paste` flag value. If mode is paste, skip Steps 3-4 and proceed to Step 5.
+2b. If `$ARGUMENTS` contains `--push <name>` → mode is **push**. Extract the component name. Skip Steps 3-5 and proceed to Step 6. (`--push` and `--paste` are mutually exclusive; if both appear, ask which the user meant.)
 3. If `$ARGUMENTS` contains `--type <type>`:
    - Extract the type value
    - Validate it against the type enum: `section`, `card`, `form`, `nav`, `footer`, `hero`, `custom`
@@ -95,6 +96,7 @@ When Step 2 determined the mode is **paste**:
 
 1. Search the `components` array for an entry where `name` matches the provided component name (exact match, case-insensitive).
 2. If no matching component is found, display: "Component '{name}' not found in the registry. Run `/library` to see available components." and stop.
+2b. If `files` is empty (`{}`), this component has no local files — it lives in the Etch builder or was printed for pasting. Display: "'{name}' has no local files (built live / pasted). Push it to a connected tab with `/library --push {name}`, or regenerate files with `/generate {name}`." Show its registry metadata and `etch` push-state if present, then stop.
 3. Read the file at the path stored in `files.html`. If the file does not exist at that path, display: "File missing: {files.html}. The component files may have been moved or deleted. Use `/generate {name}` to regenerate." and stop.
 4. Read the file at the path stored in `files.css`. If the file does not exist at that path, display: "File missing: {files.css}. The component files may have been moved or deleted. Use `/generate {name}` to regenerate." and stop.
 5. If `hasJs` is `true`, read the file at the path stored in `files.js`. If the file does not exist at that path, display: "File missing: {files.js}. The component files may have been moved or deleted. Use `/generate {name}` to regenerate." and stop.

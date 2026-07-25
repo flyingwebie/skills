@@ -112,9 +112,10 @@ When a component has been successfully generated, add an entry to the `component
 **Field rules:**
 - `name`: kebab-case, matches the component folder name
 - `description`: the natural language description used during generation
-- `type`: one of `section`, `card`, `form`, `nav`, `footer`, `hero`, `custom`
+- `type`: one of `section`, `card`, `form`, `nav`, `footer`, `hero`, `custom` (schema enum). Generation types like `pricing` / `features` / `header` are **not** valid here — map them first (`/generate` Step 3 table) and keep the generation type in `tags`.
 - `tags`: array of descriptive tags derived from the description and component type
 - `files.js`: set to the JS file path if `hasJs` is true, `null` if false
+- `files`: **`{}` when no local files exist** — a component built live with `/etch`, or `/section` output printed without `--save`. Never invent paths that were not written: `/library --paste` reads these paths and reports "File missing" for phantoms. Live-only components are still fully usable via `/library` (metadata + the `etch` push-state); `--paste` simply reports that this component has no local files and suggests `/etch` or regenerating with `/generate`.
 - `hasJs`: `true` if JS was generated, `false` if `--no-js` was used
 - `variants`: empty array on initial creation; populated when `/generate` is run with variant flags
 - `acssTokensUsed`: list of ACSS custom property names referenced in the generated CSS and HTML

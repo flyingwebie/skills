@@ -17,7 +17,8 @@ Read the ACSS mode from `.etch-components/config.json` (run the `acss-detection`
 
 **ACSS mode ON — this gate is absolute:**
 
-- Every color, spacing, typography, and border value MUST be an ACSS token via `var(--token)`, verified against `references/acss-tokens.md` before use. A hardcoded design value (hex, named color, px/rem spacing, font-size literal) is a **generation error — regenerate the rule, do not ship it**.
+- Every color, spacing, typography, and border value MUST be an ACSS token via `var(--token)`, verified before use. A hardcoded design value (hex, named color, px/rem spacing, font-size literal) is a **generation error — regenerate the rule, do not ship it**.
+- **Verification is a two-step lookup, never a guess:** check `references/acss-tokens.md` first; if the token isn't there, grep `docs/automaticcss-docs.md` (the full ACSS 4.x docs — the authority) and add the confirmed token to the reference file. A token you cannot confirm in either file does not exist — pick one that does.
 - Write custom CSS only for what utility classes cannot express (bespoke grids, animations, `:has()` logic, container queries). If an ACSS utility covers it, the class belongs in the markup (html-generation's job), not here.
 - Acceptable non-token values: pure layout math with no ACSS equivalent — `fr` fractions, `aspect-ratio`, `z-index`, `flex: 0 0 auto`.
 - Known traps (4.x): `--border-radius` → `--radius` · `--space-xxl` → `--space-2xl` · `--*-trans-*` (removed) → `color-mix(in oklch, var(--primary) 20%, transparent)` · `@media` for component behavior → `@container`.
@@ -50,7 +51,7 @@ This skill generates the `style.css` for each Etch component. It is responsible 
 - Referencing ACSS custom properties for ALL design values: colors, spacing, typography, borders
 - Using `:has(> &) { container-type: inline-size; }` for container query setup — never on the block itself
 - Writing `@container` rules for responsive layout changes (never `@media` for component-level behavior)
-- Providing complete button/CTA styling since no ACSS utility classes are used in HTML
+- Providing complete button/CTA styling **when ACSS mode is OFF** (in ACSS mode ON the markup carries `btn--*` utilities — see Step 5)
 - Adding `:focus-visible` styles on interactive elements
 - Adding `@media (prefers-reduced-motion: reduce)` when the component has transitions or animations
 
@@ -90,6 +91,8 @@ Add layout and spacing properties directly on the block selector:
 Use ACSS section spacing tokens for vertical padding. Background is only added when the design calls for it. Only layout and spacing properties go directly on the block selector.
 
 ### Step 3 — Add container wrapper styles
+
+**Skip this step for anything going into Etch** (`/etch`, `/section`): Etch's Section > Container pair already applies content width, gutter, and inter-section spacing — re-declaring them here fights the builder's defaults. It applies only to standalone `/generate` output that has no Etch wrapper.
 
 ```css
 &__container {
@@ -169,9 +172,11 @@ For each BEM element in the HTML, create a nested selector with ACSS token value
 }
 ```
 
-### Step 5 — Add CTA/button styling (CRITICAL — no btn-- classes in HTML)
+### Step 5 — Add CTA/button styling (ACSS mode OFF only)
 
-Since generated HTML uses BEM classes only (no ACSS utility classes like `btn--primary`), the CSS must provide complete button appearance.
+**ACSS mode ON: skip this step entirely.** The markup already carries `btn--primary` / `btn--outline` / size variants, and re-declaring button appearance here double-styles the CTA and fights the framework. Only add rules for what no button utility covers (e.g. a bespoke icon slot), using verified tokens.
+
+**ACSS mode OFF:** generated HTML has BEM classes only, so the CSS must provide the complete button appearance below (with the local custom-property fallback from the Hard Gate section).
 
 **Primary CTA:**
 

@@ -92,7 +92,7 @@ npx @digital-gravy/etch-connector computed --cdp -t etch -s .<block> --props <re
 - ACSS mode ON: `computed` values for padding/gap must equal resolved token values, not hardcoded literals — mismatch means a utility didn't apply (typo'd class) → fix and re-verify.
 - No CDP: degrade gracefully — ask the user to eyeball the tab (or paste a screenshot) before you mark the work verified.
 
-Only after verification passes, hand off to the `persistence` skill to record the `etch` push-state on the component's registry entry (`verified: true`).
+Record the push-state either way: hand off to the `persistence` skill after the push and set `verified` to what actually happened — `true` when verification passed, `false` when it failed or could not run (no CDP and the user didn't confirm). A failed push that leaves no registry trace is worse than one marked unverified, and `/library` renders the unverified state. Never report success to the user on `verified: false`.
 
 ## Division of labor (hard boundary)
 

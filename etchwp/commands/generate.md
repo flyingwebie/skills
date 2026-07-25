@@ -57,6 +57,18 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 3. If the name does not match, infer from description keywords using the same mapping above
 4. If still unclear, ask the user to select from: `hero`, `features`, `testimonials`, `pricing`, `cta`, `footer`, `header`, `custom`
 
+**Two vocabularies — keep them straight.** The values above are *generation types*: they drive section-pattern selection, heading level, and JS interactivity. The registry stores a smaller *catalog type* (the schema enum). Map before writing the registry in Step 9:
+
+| Generation type | Registry `type` |
+|---|---|
+| `hero` | `hero` |
+| `header` | `nav` |
+| `footer` | `footer` |
+| `features`, `testimonials`, `pricing`, `cta` | `section` |
+| `custom` | `section`, or `card` / `form` / `nav` when the component clearly is one |
+
+Record the generation type as a tag (Step 9 `tags`) so `/library --tag pricing` still finds it.
+
 ### Step 4 — Load conventions
 
 1. Read `@${CLAUDE_PLUGIN_ROOT}/skills/etch-conventions/SKILL.md`
@@ -97,7 +109,7 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 3. Classify the component's interactivity level using the decision tree:
    - `hero`, `features`, `cta`, `footer` → Level 0, skip JS generation
    - `header` → Level 1 (mobile nav toggle)
-   - `pricing` → Level 1 (monthly/annual toggle — generate only if description mentions toggle, switch, or billing, or by default)
+   - `pricing` → Level 1 (monthly/annual toggle) by default; drop to Level 0 only when the description explicitly implies a single static tier list (e.g. "one plan", "no billing toggle")
    - `testimonials` → Level 1 (carousel navigation — generate by default)
    - `custom` → Check description for keywords: toggle, menu, dropdown, carousel, slider, accordion, tab, form, filter, sort → Level 1; otherwise Level 0
 4. If Level 0, skip — no `script.js` will be generated
@@ -118,14 +130,24 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 2. Build the registry entry:
    - `name`: the kebab-case component name
    - `description`: the description used during generation
-   - `type`: the resolved component type from Step 3
-   - `tags`: inferred from name, description, and type (e.g., `["pricing", "comparison", "tiers"]`)
+   - `type`: the **registry type** from Step 3's mapping table — one of `section`, `card`, `form`, `nav`, `footer`, `hero`, `custom` (the schema enum). Writing a generation type like `pricing` here fails schema validation.
+   - `tags`: inferred from name, description, and generation type — always include the generation type itself (e.g., `["pricing", "comparison", "tiers"]`)
    - `files`: object with `html` and `css` paths; `js` set to `components/{component-name}/script.js` if JS was generated, `null` otherwise
    - `hasJs`: `true` if JS was generated in Step 7, `false` otherwise
    - `acssTokensUsed`: array of all ACSS custom property names referenced in the generated CSS (e.g., `["--primary", "--space-l", "--text-m"]`)
    - `createdAt`: current ISO 8601 datetime (or keep existing value if overwriting)
 3. If overwriting an existing component, replace the matching entry in the `components` array
 4. Write back to `.etch-components/registry.json` following the Write Registry procedure
+
+### Step 9b — Validate before presenting
+
+Run the mechanical check on the written component:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/validate.js components/{component-name}/ --html   # add --acss when ACSS mode is ON
+```
+
+`--acss` enforces the hard gate: hardcoded design values and unconfirmed ACSS class names are errors. **Fix every error and re-run before Step 10** — do not present output that fails its own gate. Warnings are advisory; mention them in the summary if they matter.
 
 ### Step 10 — Present summary
 

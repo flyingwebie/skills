@@ -176,7 +176,7 @@ Etch uses a **container-query-first** philosophy. Do not use `@media` queries wi
 
   &__container {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;   /* mobile-first base */
   }
 
   @container (width >= 600px) {
@@ -297,7 +297,7 @@ Read `references/grid-system.md` for ACSS grid classes, responsive variants, une
 
 ## CSS Output Rules
 
-When generating CSS for Etch components, follow these rules without exception:
+These rules assume **ACSS mode ON** (the common case). With ACSS absent, rules 2 and 4 are replaced by the local custom-property block in css-generation's "Non-ACSS fallback"; everything else still applies. When generating CSS for Etch components, follow these rules without exception:
 
 1. **Use `&__` and `&--` stemming.** Etch's CSS panel expands these natively. Write `&__heading { }` not `.block__heading { }` (unless the class needs to be reachable outside the parent scope).
 

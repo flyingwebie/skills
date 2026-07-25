@@ -20,17 +20,23 @@ return {
 The `acss` entry in `etch.skills.list()` exists **only when ACSS is installed** on the site. Sentinel `:root` variables are the secondary signal.
 
 ```js
-const skills = etch.skills.list();
-const acssSkill = skills.find((s) => s.name === "acss");
+let skills = null;
+try { skills = etch.skills.list(); } catch (e) { /* registry unavailable — fall back to sentinels */ }
+const acssSkill = skills?.find((s) => s.name === "acss") ?? null;
 const vars = etch.styles.listVariables();
 const sentinels = ["--space-m", "--radius", "--primary"].filter((v) => v in vars);
+
+// The skills registry is AUTHORITATIVE: when it answers, sentinels don't get a vote.
+// A non-ACSS theme can define --primary/--radius, so sentinels alone would false-positive.
+const acssPresent = skills ? Boolean(acssSkill) : sentinels.length >= 2;
 return {
-  acssPresent: Boolean(acssSkill) || sentinels.length >= 2,
+  acssPresent,
+  decidedBy: skills ? "skills-registry" : "sentinels",
   viaSkill: Boolean(acssSkill),
   skillMetadata: acssSkill?.metadata ?? null,       // may carry acss version info
   skillReferences: acssSkill?.references ?? [],
   sentinelsFound: sentinels,
-  allSkills: skills.map((s) => s.name),
+  allSkills: skills?.map((s) => s.name) ?? null,
 };
 ```
 
@@ -89,7 +95,7 @@ const container = section.children.find(
 );
 if (container) etch.blocks.addClass(container.id, args.containerClass);
 return { classed: [sectionId, container?.id] };
-// ACSS mode: addClass each utility class too (e.g. "pad-section-m", "grid--3").
+// ACSS mode: addClass each utility class too (e.g. "section--m", "grid--3").
 // Existing class names re-link to their style records automatically.
 ```
 
@@ -147,7 +153,7 @@ return { instanceId };
 ## 8. Verify what you built (bridge-mode structural check)
 
 ```js
-const args = { blockClass: "about-section", expectClasses: ["pad-section-m"] };
+const args = { blockClass: "about-section", expectClasses: ["section--m"] };
 const [id] = etch.blocks.find({ class: args.blockClass });
 if (!id) return { ok: false, reason: `no block with class ${args.blockClass}` };
 const missing = args.expectClasses.filter((c) => !etch.blocks.hasClass(id, c));

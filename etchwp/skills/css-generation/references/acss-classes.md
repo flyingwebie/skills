@@ -210,6 +210,61 @@ Responsive variants: `.order--first-m`, `.order--last-s`
 
 ---
 
+## Dimension / Content width
+
+| Class | Effect |
+|-------|--------|
+| `.content-width` | `max-inline-size: var(--content-width)` — the site's configured content width |
+| `.content-width--safe` | Gutter-aware: `min(var(--content-width), calc(100% - var(--gutter) * 2))` + centered |
+| `.width--full` | `inline-size: 100%` |
+| `.width--{10..90}` | Max inline size = that fraction of `var(--content-width)` (not a viewport percentage) |
+
+Width classes/variables are dashboard-gated (**Options → Width** / **Width Variables**); `var(--content-width)` is always available. In Etch, Section > Container already constrains content width — only use these on elements *inside* the container.
+
+---
+
+## Contextual backgrounds and color scheme
+
+| Class | Effect |
+|-------|--------|
+| `.bg--{color}` | Background from the palette (`.bg--primary`, `.bg--base`, …) |
+| `.bg--light` / `.bg--dark` / `.bg--ultra-dark` | Contextual background; auto-adjusts foreground text/headings/links/buttons |
+| `.is-bg` | Marks an element as a background layer |
+| `.scheme--light` / `.scheme--dark` | Force a color scheme on a subtree |
+| `.text--{color}` | Text color from the palette (`.text--primary`, `.text--light`, `.text--dark`, `.text--{color}-muted`) |
+| `.link--primary` / `.link--secondary` | Link color treatments |
+
+Actual colors behind `.bg--dark` / `.bg--light` come from the dashboard's Color Assignments panel — that indirection is the point; don't hardcode equivalents.
+
+---
+
+## Overlays, lists, accessibility
+
+| Class | Effect |
+|-------|--------|
+| `.overlay` | Single-color overlay via `::before` (dashboard-configurable pseudo-element) |
+| `.overlay--{descriptor}` | Any `overlay--*` variant (e.g. `.overlay--dark`) |
+| `.overlay-gradient` | Gradient overlay |
+| `.list--none` | Remove list markers/padding |
+| `.blockquote` | Blockquote treatment |
+| `.hidden-accessible` | Visually hidden, announced by screen readers (icon-only links) |
+| `.clickable-parent` | Makes the parent block clickable from a child link |
+| `.focus-parent`, `.focus-parent--outline`, `.focus-parent--shadow` | Move the focus indicator to the parent |
+
+---
+
+## When a class is not in this file
+
+This catalog is a **curated subset** of ACSS 4.x, covering what component generation needs. If the class you want isn't listed:
+
+1. Search the full 4.x documentation at `docs/automaticcss-docs.md` (grep the class name) — that file is the **authority**, this one is the shortlist.
+2. Use it only if the docs confirm it exists in 4.x (watch for dashboard-gated families like width utilities).
+3. Add the confirmed class to the appropriate table here so the next run finds it in one hop.
+
+Never ship a class you could not confirm in either file — that's the invented-class failure the ACSS hard gate exists to prevent.
+
+---
+
 ## Recipes
 
 Recipes expand into full CSS/HTML patterns inside Etch's inputs. Note: ACSS 4.x changed the prefix from `@` to `?`.

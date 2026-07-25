@@ -44,11 +44,14 @@ Never load the two priority-3 mega-files whole; search them for the specific sec
 ## CLI
 
 ```bash
-node scripts/validate.js <file.json|dir>          # validate Etch JSON
-node scripts/validate.js <component-dir> --html   # validate HTML output
-node scripts/html-to-json.js <component-dir>      # legacy: HTML → etch-import.json
+node scripts/validate.js <component-dir> --html --acss   # HTML+CSS check with the ACSS hard gate enforced (run when ACSS mode is ON)
+node scripts/validate.js <component-dir> --html          # same, without ACSS enforcement (ACSS mode OFF)
+node scripts/validate.js <file.json|dir>                 # validate legacy Etch JSON
+node scripts/html-to-json.js <component-dir>             # legacy: HTML → etch-import.json
 node scripts/registry.js init|add|list|search|info|stats
 ```
+
+`--acss` is the only mechanical enforcement of the hard gate: it fails on hardcoded design values and on classes that are neither BEM nor confirmed ACSS utilities. Run it before presenting `/generate` output whenever ACSS mode is ON.
 
 ## Legacy Etch-JSON import (only on explicit request)
 

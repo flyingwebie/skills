@@ -49,7 +49,7 @@
           },
           "files": {
             "type": "object",
-            "description": "Relative paths to the component output files",
+            "description": "Relative paths to the component output files. Empty object {} for components that exist only in the Etch builder (pushed via /etch) or were printed for pasting without --save — no sub-property is required.",
             "additionalProperties": false,
             "properties": {
               "html": {

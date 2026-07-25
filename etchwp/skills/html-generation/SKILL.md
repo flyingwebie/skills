@@ -15,7 +15,7 @@ Produces semantic HTML output for Etch components. Class output follows the cano
 
 Before generating, read the ACSS mode from `.etch-components/config.json` (established by the `acss-detection` skill — run it if the file or `acss` key is missing):
 
-- **ACSS mode ON** — every structural element carries its BEM class **plus** the ACSS utility classes that style it (padding, gap, grid, button variants, widths). Utilities are lookup-only: verify every class exists in `@${CLAUDE_PLUGIN_ROOT}/skills/css-generation/references/acss-classes.md`. Never invent a utility name. BEM hook comes first in the class attribute: `class="pricing-table__grid grid--3 gap--m"`.
+- **ACSS mode ON** — every structural element carries its BEM class **plus** the ACSS utility classes that style it (padding, gap, grid, button variants, widths). Utilities are lookup-only, via a two-step check: `@${CLAUDE_PLUGIN_ROOT}/skills/css-generation/references/acss-classes.md` first, then grep `docs/automaticcss-docs.md` (full ACSS 4.x docs — the authority) and add the confirmed class to the reference file. A class you cannot confirm in either file does not exist — never invent one. BEM hook comes first in the class attribute: `class="pricing-table__grid grid--3 gap--m"`.
 - **ACSS mode OFF** — BEM classes only; all visual styling is handled in CSS by the css-generation skill. Zero ACSS utility classes.
 
 ## Purpose
