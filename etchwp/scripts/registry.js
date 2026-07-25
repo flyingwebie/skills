@@ -3,7 +3,8 @@
 /**
  * Etch Component Registry Manager
  *
- * Manages .etch-registry.json at the project output root.
+ * Manages .etch-components/registry.json at the project root (cwd) — the same
+ * registry the persistence skill and all commands use.
  * Tracks all generated components with metadata, enabling search/filter/reuse.
  *
  * Usage:
@@ -23,9 +24,10 @@ const path = require('path');
 
 // ─── Configuration ───
 
-const OUTPUT_ROOT = path.join(__dirname, '..', 'output');
-const REGISTRY_PATH = path.join(OUTPUT_ROOT, '.etch-registry.json');
-const SCHEMA_PATH = path.join(__dirname, '..', 'schemas', 'registry.json');
+const PROJECT_ROOT = process.cwd();
+const REGISTRY_DIR = path.join(PROJECT_ROOT, '.etch-components');
+const REGISTRY_PATH = path.join(REGISTRY_DIR, 'registry.json');
+const SCHEMA_PATH = path.join(__dirname, '..', 'skills', 'persistence', 'schemas', 'registry.json');
 const GLOBAL_STYLES_PATH = path.join(__dirname, '..', 'docs', 'global-styles.json');
 
 const VALID_TYPES = ['section', 'card', 'form', 'nav', 'footer', 'hero', 'custom'];
@@ -40,7 +42,7 @@ function readRegistry() {
     return JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
   } catch (e) {
     console.error(`❌ Registry corrupted: ${e.message}`);
-    console.error('   Delete .etch-registry.json and run "init" to reinitialize.');
+    console.error('   Delete .etch-components/registry.json and run "init" to reinitialize.');
     process.exit(1);
   }
 }
@@ -96,8 +98,8 @@ function analyzeComponent(folderPath) {
   // Generate tags from name and content
   const tags = generateTags(name, html, type);
 
-  // Build relative file paths from output root
-  const relBase = path.relative(OUTPUT_ROOT, absPath);
+  // Build file paths relative to the project root (matches the persistence skill)
+  const relBase = path.relative(PROJECT_ROOT, absPath);
 
   return {
     name,
@@ -191,14 +193,14 @@ function cmdInit() {
     const reg = readRegistry();
     if (reg && reg.components && reg.components.length > 0) {
       console.log(`⚠  Registry already exists with ${reg.components.length} component(s).`);
-      console.log('   Delete .etch-registry.json manually to reinitialize.');
+      console.log('   Delete .etch-components/registry.json manually to reinitialize.');
       return;
     }
   }
 
-  // Ensure output directory exists
-  if (!fs.existsSync(OUTPUT_ROOT)) {
-    fs.mkdirSync(OUTPUT_ROOT, { recursive: true });
+  // Ensure the registry directory exists
+  if (!fs.existsSync(REGISTRY_DIR)) {
+    fs.mkdirSync(REGISTRY_DIR, { recursive: true });
   }
 
   const registry = {

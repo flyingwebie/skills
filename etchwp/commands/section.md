@@ -28,7 +28,14 @@ generation). Style is ACSS utility classes in the markup — **no separate style
 
 ## Pipeline
 
-Follow the `section` skill at `@${CLAUDE_PLUGIN_ROOT}/skills/section/SKILL.md` end to end, passing
+**ACSS mode gate first**: read `.etch-components/config.json`; if it has no `acss` key, run the
+`acss-detection` skill (offline path) and persist the result. `/section` styles with ACSS utility
+classes, so `acss.present: true` enforces the forced-ACSS rule (every utility verified in
+`acss-classes.md`; invented names are generation errors). If ACSS is absent, warn the user that
+pasted utilities will not resolve on their site and offer `/generate` (fallback CSS) instead;
+proceed only if they confirm.
+
+Then follow the `section` skill at `@${CLAUDE_PLUGIN_ROOT}/skills/section/SKILL.md` end to end, passing
 `$ARGUMENTS` through as the section purpose and flags. The skill covers: loading the sibling etchwp
 references, generating the section body, resolving fonts, wrapping Section + Container via
 `scripts/etch-attrs.ts`, printing the copy-paste block, and registering the component in

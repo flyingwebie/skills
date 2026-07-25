@@ -1,7 +1,7 @@
 ---
-description: "Search, filter, and paste previously generated Etch components"
-allowed-tools: Read, Bash(ls:*,cat:*), Glob, Grep
-argument-hint: "[search-term] [--type <type>] [--tag <tag>] [--paste <component-name>]"
+description: "Search, filter, paste, or push previously generated Etch components"
+allowed-tools: Read, Bash(ls:*,cat:*,npx:*), Glob, Grep
+argument-hint: "[search-term] [--type <type>] [--tag <tag>] [--paste <component-name>] [--push <component-name>]"
 ---
 
 # /library
@@ -19,6 +19,7 @@ The `/library` command provides read-only access to the component registry at `.
 - `--type <type>`: filter by component type (`section`, `card`, `form`, `nav`, `footer`, `hero`, `custom`)
 - `--tag <tag>`: filter by tag
 - `--paste <component-name>`: output the full HTML, CSS, and JS for a named component as a ready-to-paste block
+- `--push <component-name>`: push a component into a connected Etch builder tab (requires the Etch Connector)
 
 ## Pipeline
 
@@ -75,14 +76,15 @@ If the mode was search or filter (not list-all), display a context line above th
 
 Format the filtered components as a markdown table with these columns:
 
-| Name | Type | Description | Has JS | Created |
-|------|------|-------------|--------|---------|
+| Name | Type | Description | Has JS | Pushed | Created |
+|------|------|-------------|--------|--------|---------|
 
 Column formatting rules:
 - **Name:** The component's `name` field as-is (kebab-case)
 - **Type:** The component's `type` field
 - **Description:** The component's `description` field, truncated to 50 characters with "..." appended if longer than 50 characters
 - **Has JS:** "Yes" if `hasJs` is `true`, "No" if `false`
+- **Pushed:** "✓" if the entry has an `etch` object with `verified: true`, "…" if it has one with `verified: false`, "—" if never pushed
 - **Created:** The `createdAt` field formatted as date only (YYYY-MM-DD), not the full ISO timestamp
 
 After the table, display the count: "**{N} component(s) found.**"
@@ -124,8 +126,17 @@ When Step 2 determined the mode is **paste**:
 
 8. After the code blocks, display: "Paste each block into the corresponding Etch panel (HTML, CSS, JS)."
 
+### Step 6 — Push Component (--push mode)
+
+When `$ARGUMENTS` contains `--push <name>`:
+
+1. Locate the component and read its files exactly as in Step 5 (items 1–5).
+2. Read `@${CLAUDE_PLUGIN_ROOT}/skills/etch-connector/SKILL.md` and confirm a connected tab (`tabs --json`); if none, walk the user through connecting or fall back to `--paste` output.
+3. Run the ACSS mode gate (read `.etch-components/config.json`; run `acss-detection` if unset) — a component generated under a different mode than the target site should be regenerated first; warn and confirm before pushing anyway.
+4. Push per the etch-connector skill Step 6 (tree → `addClass` → residual CSS), verify per Step 7, and record the `etch` push-state on the registry entry via the persistence skill. Do not call `etch.saveAsync()` unless the user asks to save.
+
 ## Notes
 
-- This command is **read-only**. It never modifies files or the registry.
+- Except for `--push` (which updates the pushed component's `etch` state), this command never modifies files or the registry.
 - Component file paths in the registry are relative to the project root.
 - Use `/generate` to create new components or overwrite existing ones.

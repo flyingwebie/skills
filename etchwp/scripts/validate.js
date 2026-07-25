@@ -417,7 +417,65 @@ function validateCrossFiles(results) {
  * Validate an HTML component directory.
  * Expects: index.html, style.css
  */
-function validateHTMLComponent(dirPath) {
+// ─── ACSS class catalog (parsed from the canonical reference) ───
+
+const ACSS_CLASSES_MD_PATH = path.join(
+  __dirname, '..', 'skills', 'css-generation', 'references', 'acss-classes.md'
+);
+
+function loadAcssClassCatalog() {
+  try {
+    const md = fs.readFileSync(ACSS_CLASSES_MD_PATH, 'utf8');
+    const classes = new Set();
+    const re = /`\.([a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9-]+)?)`/g;
+    let m;
+    while ((m = re.exec(md)) !== null) classes.add(m[1]);
+    return classes;
+  } catch (e) {
+    console.warn('⚠ Cannot load acss-classes.md — skipping unknown-ACSS-class checks');
+    return null;
+  }
+}
+
+// Design-value properties where hardcoded literals are forbidden in ACSS mode
+const ACSS_DESIGN_PROPS = [
+  'color', 'background', 'background-color', 'border-color', 'outline-color', 'fill', 'stroke',
+  'padding', 'padding-block', 'padding-inline', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right',
+  'margin', 'margin-block', 'margin-inline', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right',
+  'gap', 'row-gap', 'column-gap', 'font-size', 'border-radius',
+];
+
+function checkAcssHardcodedValues(css, errors) {
+  const declRe = /([a-z-]+)\s*:\s*([^;{}]+)[;}]/g;
+  let m;
+  while ((m = declRe.exec(css)) !== null) {
+    const prop = m[1];
+    const value = m[2].trim();
+    if (!ACSS_DESIGN_PROPS.includes(prop)) continue;
+    if (value.includes('var(--')) continue;
+    if (/^(0|auto|none|inherit|initial|unset|transparent|currentcolor|100%|50%)$/i.test(value)) continue;
+    if (/(#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(|\d+(\.\d+)?(px|rem|em)\b)/i.test(value)) {
+      errors.push(`[acss] "${prop}: ${value}" — hardcoded design value; use a verified var(--token)`);
+    }
+  }
+}
+
+function checkAcssUnknownClasses(html, acssCatalog, rootBEMBlock, errors) {
+  if (!acssCatalog) return;
+  const classAttrRe = /class="([^"]*)"/g;
+  let m;
+  while ((m = classAttrRe.exec(html)) !== null) {
+    for (const cls of m[1].split(/\s+/).filter(Boolean)) {
+      if (cls.includes('__')) continue; // BEM element
+      if (rootBEMBlock && (cls === rootBEMBlock || cls.startsWith(rootBEMBlock + '--'))) continue; // block + modifiers
+      if (acssCatalog.has(cls)) continue; // verified ACSS utility
+      errors.push(`[acss] class "${cls}" is neither BEM (${rootBEMBlock ?? '?'}) nor a known ACSS 4.x utility — invented class?`);
+    }
+  }
+}
+
+function validateHTMLComponent(dirPath, opts = {}) {
+  const { legacyMode = false, acssMode = false } = opts;
   const errors = [];
   const warnings = [];
 
@@ -508,11 +566,11 @@ function validateHTMLComponent(dirPath) {
     }
   }
 
-  // Rule H8: Double class check — child elements have global + BEM class
-  // Re-scan all elements with classes (excluding root and container)
+  // Rule H8 (legacy-json only): Double class check — child elements have global + BEM class
+  // The global+BEM double-class convention belongs to the legacy Etch-JSON path exclusively.
   const elementClassPattern = /<(?!\/)([\w-]+)\s[^>]*class="([^"]*)"/gi;
   let elemMatch;
-  while ((elemMatch = elementClassPattern.exec(html)) !== null) {
+  while (legacyMode && (elemMatch = elementClassPattern.exec(html)) !== null) {
     const tag = elemMatch[1].toLowerCase();
     const classes = elemMatch[2].split(/\s+/);
     const hasBEM = classes.some(c => c.includes('__'));
@@ -531,10 +589,10 @@ function validateHTMLComponent(dirPath) {
     }
   }
 
-  // Rule H9: Buttons have button global + ACSS variant + BEM
+  // Rule H9 (legacy-json only): Buttons have button global + ACSS variant + BEM
   const buttonPattern = /<(button|a)\s[^>]*class="([^"]*)"/gi;
   let btnMatch;
-  while ((btnMatch = buttonPattern.exec(html)) !== null) {
+  while (legacyMode && (btnMatch = buttonPattern.exec(html)) !== null) {
     const btnClasses = btnMatch[2].split(/\s+/);
     const hasACSSBtn = btnClasses.some(c => ACSS_BTN_CLASSES.includes(c));
     if (hasACSSBtn) {
@@ -617,6 +675,12 @@ function validateHTMLComponent(dirPath) {
     warnings.push(`Préfixes BEM multiples détectés: ${[...bemBlocks].join(', ')} — tous les éléments devraient partager le même préfixe de bloc`);
   }
 
+  // ─── ACSS mode (--acss): forced-token/utility checks ───
+  if (acssMode) {
+    checkAcssUnknownClasses(html, loadAcssClassCatalog(), rootBEMBlock, errors);
+    if (css) checkAcssHardcodedValues(css, errors);
+  }
+
   return { errors, warnings };
 }
 
@@ -625,12 +689,16 @@ function validateHTMLComponent(dirPath) {
 function main() {
   const args = process.argv.slice(2);
   const htmlMode = args.includes('--html');
+  const legacyMode = args.includes('--legacy-json');
+  const acssMode = args.includes('--acss');
   const target = args.find(a => !a.startsWith('--'));
 
   if (!target) {
     console.log('Usage:');
-    console.log('  node scripts/validate.js <fichier.json | dossier/>          # JSON validation');
-    console.log('  node scripts/validate.js <dossier-composant/> --html        # HTML validation');
+    console.log('  node scripts/validate.js <fichier.json | dossier/>                # Etch JSON validation (legacy import path)');
+    console.log('  node scripts/validate.js <dossier-composant/> --html              # HTML validation (unified convention)');
+    console.log('  node scripts/validate.js <dossier-composant/> --html --acss       # + forced-ACSS checks (unknown classes, hardcoded values)');
+    console.log('  node scripts/validate.js <dossier-composant/> --html --legacy-json # + legacy double-class rules (global + BEM)');
     process.exit(1);
   }
 
@@ -645,7 +713,7 @@ function main() {
     const relPath = path.relative(process.cwd(), resolved);
     console.log(`─── Validation HTML: ${relPath} ───\n`);
 
-    const { errors, warnings } = validateHTMLComponent(resolved);
+    const { errors, warnings } = validateHTMLComponent(resolved, { legacyMode, acssMode });
 
     if (errors.length === 0 && warnings.length === 0) {
       console.log(`✅ ${relPath}: aucun problème détecté`);

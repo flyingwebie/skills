@@ -28,7 +28,11 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 2. Initialize `.etch-components/` if it does not exist (follow the persistence skill's Initialization flow)
 3. Read `registry.json`
 4. Check if component name already exists — if so, display warning and proceed automatically (warn-but-proceed per persistence skill — no confirmation prompt)
-5. Load project ACSS context by reading `@${CLAUDE_PLUGIN_ROOT}/skills/css-generation/references/acss-tokens.md`
+5. **ACSS mode gate**: read `.etch-components/config.json`. If it has no `acss` key, run the `acss-detection` skill (offline path — filesystem check, else ask the user) and persist the result. Then:
+   - `acss.present: true` → the forced-ACSS rule applies to every following step: utilities verified in `acss-classes.md`, custom CSS only with verified `var(--token)` values; hardcoded design values or invented names are generation errors — correct before presenting.
+   - `acss.present: false` → use css-generation's Non-ACSS fallback and warn the user once.
+   Announce the mode in one line.
+6. Load project ACSS context by reading `@${CLAUDE_PLUGIN_ROOT}/skills/css-generation/references/acss-tokens.md` (skip when ACSS mode is OFF)
 
 ### Step 2 — Validate inputs
 
@@ -63,8 +67,9 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 ### Step 5 — Generate HTML
 
 1. Read `@${CLAUDE_PLUGIN_ROOT}/skills/html-generation/SKILL.md`
-2. Generate semantic HTML following the skill's algorithm:
-   - HTML must contain **only BEM classes** — no ACSS utility classes in markup at all
+2. Generate semantic HTML following the skill's algorithm (class output follows the ACSS mode gate from Step 1):
+   - ACSS mode ON → BEM hook on every structural element **plus** ACSS utility classes (verified in `acss-classes.md` — never invented)
+   - ACSS mode OFF → **only BEM classes**, no ACSS utility classes in markup at all
    - Use `https://placehold.co/800x600` URLs for all image `src` attributes (adjust dimensions to fit the context, e.g., `400x400` for square, `1200x400` for wide banners)
    - Include contextual placeholder text inferred from the component name and description
    - When no description was provided and the user supplied one in Step 2, use that description for all content context
@@ -80,7 +85,7 @@ The `/generate` command orchestrates the full component generation pipeline. It 
 3. Generate BEM-scoped CSS:
    - Use `&__element` and `&--modifier` nesting syntax (no repeated block name)
    - Use `:has(> &) { container-type: inline-size; }` pattern on the block to enable container queries from the parent
-   - **All design values must use ACSS custom properties via `var(--token)`** — zero hardcoded colors, spacing, or typography values
+   - ACSS mode ON: **all design values must use verified ACSS custom properties via `var(--token)`** — zero hardcoded colors, spacing, or typography values; write CSS only for what no utility class already covers. ACSS mode OFF: use the Non-ACSS fallback (component-local custom-property block) per the css-generation skill
    - Use `@container` queries for responsive behavior — not `@media` (exception: `prefers-reduced-motion`)
    - Include `:focus-visible` styles on all interactive elements (buttons, links, inputs)
    - Include `@media (prefers-reduced-motion: reduce)` rule if the component includes animations or CSS transitions
