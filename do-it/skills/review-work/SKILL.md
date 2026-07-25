@@ -3,8 +3,9 @@ name: review-work
 description: >
   Three-stage review of the latest task built by Do-it — spec compliance,
   then quality, then wiki lint. All stages run as fresh subagents with no
-  memory of how the work got built. Triggered by /do-it:review.
-version: 0.3.0
+  memory of how the work got built, dispatched with the shared briefs in
+  references/briefs/. Triggered by /do-it:review.
+version: 0.4.0
 ---
 
 # Review Work — three stages, all adversarial (+ UI-first gate-passed marker)
@@ -28,100 +29,24 @@ Read:
 
 ### Stage 1 — Spec compliance
 
-Dispatch a fresh subagent via `Task`:
-
-> You are reviewing whether the work satisfies the spec. You have NOT seen the work being done. Read only what's given. For each acceptance criterion, declare PASS or FAIL with one line of evidence.
->
-> **Change:** {change-id}
-> **Task:** {task-id}: {task title}
-> **Acceptance criteria:** (bullet list verbatim from tasks.md)
-> **Relevant spec excerpt:** (paste)
->
-> **Software:**
-> - Check the diff of the relevant commit. Verify the listed files were actually changed.
-> - Run the test suite. Report failures.
-> - Run typecheck and lint. Report new issues.
->
-> **Generic:**
-> - Read the artifact at the specified path.
-> - Match against each acceptance criterion.
->
-> Output:
-> ```
-> Stage 1 — Spec compliance
-> [PASS|FAIL] Criterion 1: {restate}. Evidence: {one line}.
-> [PASS|FAIL] Criterion 2: ...
-> Verdict: PASS | REVISE | REJECT
-> ```
-> Verdict rules:
-> - PASS — every criterion PASS, all gates green.
-> - REVISE — 1-2 criteria FAIL with clear small fixes.
-> - REJECT — 3+ FAILs, broken tests, or any criterion fundamentally unaddressed.
+Dispatch a fresh subagent via `Task`, using the shared brief at
+`${CLAUDE_PLUGIN_ROOT}/references/briefs/review-spec-compliance.md` — read it, fill every `{slot}` (change-id, task, acceptance criteria verbatim, spec excerpt), and send it as the subagent's whole prompt. The brief carries the checks, the output format, and the verdict rules (PASS / REVISE / REJECT); this file stays the single source only for what happens *between* stages.
 
 If Stage 1 verdict is REJECT, skip Stage 2 and Stage 3. Go straight to "Record verdict".
 
 ### Stage 2 — Quality
 
-If Stage 1 returned PASS or REVISE, dispatch a second fresh subagent:
-
-> You are reviewing the quality of the work. Stage 1 has confirmed it meets the spec — your job is whether it's actually good.
->
-> **Change:** {change-id}
-> **Task:** {task-id}: {task title}
-> **Files changed:** (list)
->
-> Check (software):
-> - Naming clarity
-> - Function length / single responsibility
-> - Error handling and edge cases
-> - Test quality (do tests exercise intent, or tautologically restate implementation?)
-> - Obvious duplication or dead code
-> - Security smells (input validation, auth checks, secrets)
-> - Accessibility (if UI touched) — focus indicator, alt text, keyboard nav, contrast against `.do-it/design/audit.md`
->
-> Check (generic):
-> - Clarity and concision
-> - Consistency with brand voice / style guide
-> - Source quality and citation
-> - Visual hierarchy
-> - Accessibility (heading hierarchy, alt text)
->
-> Output:
-> ```
-> Stage 2 — Quality
-> Strengths: ...
-> Issues:
-> - [BLOCKER|MAJOR|MINOR] {issue}. Fix: {one line}.
-> Verdict: PASS | REVISE | REJECT
-> ```
-> Verdict rules:
-> - PASS — no BLOCKER, ≤2 MAJOR issues.
-> - REVISE — 1 BLOCKER or 3+ MAJOR, fixable.
-> - REJECT — multiple BLOCKERs or fundamental design issues.
+If Stage 1 returned PASS or REVISE, dispatch a second fresh subagent with the shared brief at
+`${CLAUDE_PLUGIN_ROOT}/references/briefs/review-quality.md`, slots filled (change-id, task, files changed). The brief carries the software/generic checklists, output format, and verdict rules.
 
 ### Stage 3 — Wiki lint
 
 Only runs if both Stage 1 and Stage 2 returned PASS or REVISE.
 
-Apply the `llm-wiki` skill's **Lint operation**: dispatch a fresh subagent:
+Apply the `llm-wiki` skill's **Lint operation**: dispatch a fresh subagent with the shared brief at
+`${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-lint.md` (it runs `scripts/wiki-check.sh` for the deterministic checks first, then judges contradictions/staleness/cross-refs).
 
-> You are linting the project's `docs/` directory after a build iteration. Read `docs/index.md` first. Then check:
->
-> - **Contradictions** — does any page claim X while another claims not-X?
-> - **Stale claims** — does any entity page describe code that no longer exists in the latest commit?
-> - **Orphan pages** — any page not linked from `index.md`?
-> - **Missing cross-refs** — does any entity page mention a concept without linking to its concept page?
-> - **Data gaps** — is `index.md` missing pages that the `docs/` directory tree shows exist?
->
-> Output:
-> ```
-> Stage 3 — Wiki lint
-> Issues:
-> - [STALE|ORPHAN|MISSING_LINK|GAP|CONTRADICTION] {file}: {what's wrong}. Fix: {one line}.
-> Verdict: CLEAN | ISSUES_FOUND
-> ```
-
-Wiki lint does NOT block the verdict. It records issues to be fixed by the next build's Ingest step.
+Wiki lint does NOT block the verdict. It records issues to be fixed by the next build's Ingest step (Ingest Step 0 reads them from `review.md`).
 
 ### Step 3: Combine verdicts (Stages 1 & 2)
 
