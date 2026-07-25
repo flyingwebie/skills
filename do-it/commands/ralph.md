@@ -44,6 +44,8 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
    ```
 
    Create `.claude/` if absent. Do **not** put the contract anywhere else — the hook reads only this file.
+
+   **If the state file already exists, this is a resume, not a fresh start:** clear `paused` (a fail-safe pause sets `paused: true`, which keeps the hook silent), reset `stall_count: 0`, leave `iteration` as it is, and say "resuming at iteration N" — rewriting the frontmatter from scratch would restart the count and re-arm the ceiling.
 6. **Begin iteration 1.** Immediately start following the contract you just wrote (read the on-disk context, pick the next task, build it, self-review, apply the verdict). When you finish and the turn ends, the Stop hook re-feeds the contract for iteration 2.
 
 **Argument**: `$1` (optional) — max iterations. Hard ceiling; the loop is never unbounded unless explicitly set to `0`.
@@ -52,16 +54,19 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
 
 1. Reads `.claude/do-it-ralph.local.md`. If absent → normal exit (loop is over).
 2. If `iteration >= max_iterations` (and max > 0) → stop, remove the state file, tell the user to run `/do-it:review`.
-3. Reads your last message from the transcript and extracts the first `<promise>…</promise>`.
-   - `<promise>COMPLETE</promise>` → every spec satisfied: stop and remove the state file.
-   - `<promise>PAUSE</promise>` → a UI-first gate / checkpoint was reached: stop and remove the state file so a human can run `/do-it:review`, then `/do-it:ralph` to resume.
-4. Otherwise → bump `iteration`, **block the stop**, and feed the contract back as your next turn.
+3. Checks the no-progress breaker: an unchanged repo-state hash for `no_progress_limit` consecutive firings (default 3) → stop and point at the memo.
+4. Scans the assistant messages after your last user prompt (the last 3) and takes the **newest** promise token found.
+   - the COMPLETE token → every spec satisfied: stop and remove the state file.
+   - the PAUSE token → a UI-first gate / checkpoint was reached: stop and remove the state file so a human can run `/do-it:review`, then `/do-it:ralph` to resume.
+5. Otherwise → bump `iteration`, **block the stop**, and feed the contract back as your next turn.
+
+**Never print a promise tag as illustration** in anything you say to the user — the hook cannot tell an example from a real signal. Refer to them as "the COMPLETE/PAUSE token".
 
 The only memory carried across iterations is what's **on disk** — read `.do-it/loop-memo.md` first (the rolling working memory: what's in flight, what's been tried and failed), then `.do-it/specs/`, `.do-it/changes/`, `.do-it/progress.md`, `AGENTS.md`, `docs/`, and git history. Write what must survive — the conversation context may be compacted between iterations. The Stop hook also keeps `.do-it/loop.log` (per-iteration metrics) and trips a no-progress circuit breaker after `no_progress_limit` (default 3) iterations without a repo change.
 
 ## How far it runs on its own
 
-Each build task runs in a **fresh `Task` subagent** (keeps this thread's context lean), and each change is built on **its own `feature/<change-id>` branch** (branched off the current HEAD before the change's first task; left for you to merge unless `auto_merge` is set). The loop is designed to run unattended through build → review → iterate, and the **human checkpoint is `/do-it:grill`** — that's the one place it hands back to you by design. Behaviour is set by three `_meta.json` keys (resolved at launch):
+Each build task runs in a **fresh `Task` subagent** (keeps this thread's context lean), and each change is built on **its own branch** — name resolved by `scripts/branch-name.sh` from `branch_template` (default `feat/{feature}-{slug}`), branched off the current HEAD before the change's first task and left for you to merge unless `auto_merge` is set. The loop is designed to run unattended through build → review → iterate, and the **human checkpoint is `/do-it:grill`** — that's the one place it hands back to you by design. Behaviour is set by three `_meta.json` keys (resolved at launch):
 
 - **`review_mode`** — `auto` (default): at the UI-first gate the loop runs the `review-work` discipline itself (same as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the gate-passed marker on PASS, and keeps going. It only stops the loop on a **REJECT** verdict, escalating to `/do-it:grill`. `manual`: it PAUSEs at each gate for you to run `/do-it:review`.
 - **`safety_stops`** — `true` (default): the loop still PAUSEs before destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments/external side effects, spec contradictions) even in `auto` mode. `false`: it stops only for grill, completion, or max iterations.

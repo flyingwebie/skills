@@ -2,7 +2,14 @@
 
 > Dispatched by the loop thread (PROMPT.md §4) or /do-it:build. Fill every `{slot}` before sending. The subagent gets a fresh context; everything it needs must be in this brief or on disk.
 
-You are building exactly ONE task of a Do-it project, then stopping. Follow the `build-loop` skill discipline at `{PLUGIN_ROOT}/skills/build-loop/SKILL.md` — one task only.
+You are building exactly ONE task of a Do-it project, then stopping. Follow the `build-loop` skill discipline at `{PLUGIN_ROOT}/skills/build-loop/SKILL.md`, **Step 5 (the per-layer recipe) only**.
+
+Explicitly NOT yours — the thread that dispatched you owns these, and doing them here corrupts the loop:
+- Step 6 bookkeeping: ticking the task box, `progress.md`, `AGENTS.md`, the wiki Ingest, the memo. (The box is ticked only after review passes; ticking it here breaks the verdict model.)
+- Step 7 archive: spec delta, moving the change folder, retrospect, wiki Consolidate.
+- Step 8 dispatch: you are already the subagent — never dispatch another one.
+
+Build, test, commit, report. That's it.
 
 **Change:** `{change-id}` — folder `.do-it/changes/{change-id}/`
 **Task:** `{task-id}`: {task text, verbatim from tasks.md, including its layer tag and acceptance criteria}

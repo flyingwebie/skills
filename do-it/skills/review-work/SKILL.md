@@ -44,7 +44,7 @@ If Stage 1 returned PASS or REVISE, dispatch a second fresh subagent with the sh
 Only runs if both Stage 1 and Stage 2 returned PASS or REVISE.
 
 Apply the `llm-wiki` skill's **Lint operation**: dispatch a fresh subagent with the shared brief at
-`${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-lint.md` (it runs `scripts/wiki-check.sh` for the deterministic checks first, then judges contradictions/staleness/cross-refs).
+`${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-lint.md`, **filling its `{PLUGIN_ROOT}` slot with the resolved absolute plugin path** (subagents can't expand the env var; an unfilled path makes `wiki-check.sh` silently fail). It runs the deterministic checks first, then judges contradictions/staleness/cross-refs.
 
 Wiki lint does NOT block the verdict. It records issues to be fixed by the next build's Ingest step (Ingest Step 0 reads them from `review.md`).
 

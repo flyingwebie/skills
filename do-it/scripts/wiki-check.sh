@@ -24,39 +24,41 @@ if [[ ! -f "$INDEX" ]]; then
 fi
 
 # Pages = every .md under docs/ except index/log and README placeholders.
-PAGES=$(find "$DOCS" -name '*.md' \
-  ! -name 'index.md' ! -name 'log.md' ! -name 'README.md' 2>/dev/null | sort)
-
-# 1. Orphans: page file exists but index.md never mentions its relative path.
-for p in $PAGES; do
+# NUL-delimited + `while read` so paths containing spaces stay intact.
+PAGE_COUNT=0
+while IFS= read -r -d '' p; do
+  PAGE_COUNT=$((PAGE_COUNT + 1))
   rel="${p#"$DOCS"/}"
+
+  # 1. Orphan: page file exists but index.md never mentions its relative path.
   if ! grep -qF "$rel" "$INDEX"; then
     echo "[ORPHAN] docs/$rel: not linked from index.md"
     FINDINGS=$((FINDINGS + 1))
   fi
-done
 
-# 2. Index gaps: index links a .md whose file doesn't exist.
-while IFS= read -r rel; do
-  [[ -z "$rel" ]] && continue
-  case "$rel" in http*|/*) continue ;; esac
-  if [[ ! -f "$DOCS/$rel" ]]; then
-    echo "[GAP] index.md links docs/$rel but the file is missing"
-    FINDINGS=$((FINDINGS + 1))
-  fi
-done < <(grep -o '](\([^)]*\.md\))' "$INDEX" 2>/dev/null | sed 's/](\(.*\))/\1/')
-
-# 3. Unstamped pages: no last_verified frontmatter.
-for p in $PAGES; do
-  rel="${p#"$DOCS"/}"
+  # 2. Unstamped: no last_verified frontmatter.
   if ! head -8 "$p" | grep -q '^last_verified:'; then
     echo "[UNSTAMPED] docs/$rel: no last_verified frontmatter stamp"
     FINDINGS=$((FINDINGS + 1))
   fi
-done
+done < <(find "$DOCS" -name '*.md' \
+  ! -name 'index.md' ! -name 'log.md' ! -name 'README.md' -print0 2>/dev/null | LC_ALL=C sort -z)
+
+# 3. Index gaps: index links a .md whose file doesn't exist.
+# Anchors (`page.md#section`) are stripped before the existence check.
+while IFS= read -r rel; do
+  [[ -z "$rel" ]] && continue
+  case "$rel" in http*|/*) continue ;; esac
+  rel="${rel%%#*}"
+  [[ -z "$rel" ]] && continue
+  if [[ ! -f "$DOCS/$rel" ]]; then
+    echo "[GAP] index.md links docs/$rel but the file is missing"
+    FINDINGS=$((FINDINGS + 1))
+  fi
+done < <(grep -o '](\([^)]*\.md\(#[^)]*\)\?\))' "$INDEX" 2>/dev/null | sed 's/](\(.*\))/\1/')
 
 if [[ $FINDINGS -eq 0 ]]; then
-  echo "wiki-check: clean ($(echo "$PAGES" | grep -c . || true) pages)"
+  echo "wiki-check: clean ($PAGE_COUNT pages)"
 else
   echo "wiki-check: $FINDINGS finding(s)"
 fi

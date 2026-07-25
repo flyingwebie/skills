@@ -14,7 +14,7 @@ Journals that nobody mines are not memory. This skill closes the loop: after wor
 
 ## Triggers
 
-- **Automatic:** at every change archive (build-loop Step 7 / contract PASS-archive branch) — dispatched as a fresh `Task` subagent.
+- **Automatic:** at every change archive (build-loop Step 7 / contract PASS-archive branch) — dispatched as a fresh `Task` subagent, **exactly once per archive**. The dispatcher must pass the resolved absolute plugin root in the prompt: `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent, so the script paths below are otherwise unrunnable.
 - **Manual:** `/do-it:retrospect` any time.
 - Never mid-change: a retrospective over half-built work promotes half-truths.
 
@@ -27,10 +27,10 @@ Find the last `### Retrospective` marker in `.do-it/progress.md`. Scope = everyt
 ### Step 2 — Compute metrics (script, not prose)
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/scripts/loop-metrics.sh
+<plugin-root>/scripts/loop-metrics.sh     # <plugin-root> is given in your prompt
 ```
 
-The script counts (tasks completed, first-pass PASS rate, REVISE/REJECT counts, stalls, pause_keeps, iterations) from `.do-it/loop.log` + `progress.md`. You interpret; you do not re-count by hand.
+The script counts (tasks completed, pass rate, REVISE/REJECT counts, stalls, pause_keeps, iterations) from `.do-it/loop.log` + `progress.md`. You interpret; you do not re-count by hand. If the script reports zeros while `progress.md` clearly shows work, say so — it means review blocks were written in a non-standard format (the `**Verdict:** X` line is what it counts), which is itself a finding worth recording.
 
 ### Step 3 — Mine the evidence
 

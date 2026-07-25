@@ -8,11 +8,25 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.9.0**                                                                                   |
+| version     | **0.9.1**                                                                                   |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees, retrospective, memory, self-improving |
 | files       | 69                                                                                          |
 | total lines | ~6,700                                                                                       |
+
+## What's new in v0.9.1 — hardening pass (adversarial review of 0.9.0)
+
+A fresh-context review of the 0.9.0 instruction set and hooks found the new machinery correct in intent but breakable in practice. Everything below is fixed and covered by the two hook suites (13 + 12 cases).
+
+- **The breaker killed working loops and never caught idle ones.** Three separate causes: `git status --porcelain` prints an identical line however much an already-modified file changes (a long uncommitted task looked stalled); it collapses an untracked directory to one `?? .do-it/` line (bootstrap and every pre-commit cycle were invisible); and commits made inside a worktree never move the main tree's HEAD (`use_worktrees: true` tripped at iteration 3 every run). Meanwhile the hook's own `loop.log` write changed the hash every firing, so the breaker could never fire at all. The hash is now content-based (`git diff HEAD` + per-branch tips + `git worktree list` + `-uall` + a content hash of `.do-it/changes|specs` folded in **unconditionally**), with loop bookkeeping explicitly excluded.
+- **A fail-safe pause left the loop armed** — the next unrelated turn got the contract re-fed at it. PAUSE_KEEP now writes `paused: true` and the hook stays silent until `/do-it:ralph` resumes (which keeps the iteration count instead of restarting).
+- **The setup briefing told the model to print literal promise tags** to the user. The hook takes the newest tag in the turn, so iteration 1 ended by "pausing at a gate" that never existed. User-facing text now names the tokens in prose; the rule is stated where the tags are described.
+- **The wiki lint→ingest loop was inert under `/do-it:ralph`:** the contract dispatched only the two review briefs, so nothing ever wrote `review.md` for Ingest Step 0 to read. Wiki lint is now the third dispatch, with the finding-write step spelled out.
+- **Metrics read zero on autonomous runs** — `loop-metrics.sh` counts `**Verdict:** X` lines, a format only `/do-it:review` was told to write. The contract now mandates that exact block. (`pass-first-try` was also renamed `pass-rate`: it was never a first-attempt measure.)
+- **A REVISE'd fix was never re-reviewed** (the contract moved straight to the next task) and **the build subagent was told to do the dispatcher's bookkeeping and archiving** — so a box could be ticked before review and a change could be archived twice. Ownership is now explicit in the brief; REVISE re-runs review and escalates after 2 consecutive REVISEs.
+- **`{PLUGIN_ROOT}` doesn't expand inside subagents**, so `wiki-check.sh` / `loop-metrics.sh` calls in the briefs silently did nothing. Every dispatcher now fills the slot with the resolved path.
+- **`gate_strictness` was a documented no-op** — `strict` silently behaved as `per-feature`. Implemented in build-loop Step 4.
+- Smaller: frontmatter parser no longer restarts on body `---`; re-fed contract keeps its horizontal rules; missing `shasum`/`perl` degrade with a warning and a fallback instead of silently disabling the breaker or the stop tokens; breaker keys are added per-key (a half-upgraded state file could never persist `stall_count`); `wiki-check.sh` handles spaces and anchored links; greenfield wiki bootstrap stamps its pages; the memo is maintained by manual `/do-it:build` too; `commands/iterate.md` and `prd-generator` lost their last `plan.json`/story-ID vocabulary; branch wording points at `branch-name.sh` everywhere.
 
 ## What's new in v0.9.0 — the loop remembers (memory, retrospectives, a hook that can't die silently)
 

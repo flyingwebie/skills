@@ -25,7 +25,7 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md` and fo
 
 The skill enforces:
 
-- **Software projects** — Iron Law (failing test first, watch it fail, minimal implementation, watch it pass). Run typecheck/lint/tests. Commit per task. **One branch per change**: before a change's first task, create `feature/<change-id>` off the current HEAD (`branch_per_change`, default on) and commit all its tasks there; the branch is left for you to merge unless `auto_merge` is set.
+- **Software projects** — Iron Law (failing test first, watch it fail, minimal implementation, watch it pass). Run typecheck/lint/tests. Commit per task. **One branch per change**: before a change's first task, create the change's branch off the current HEAD — resolve the name with `scripts/branch-name.sh <change-id>` from `_meta.json.branch_template` (default `feat/{feature}-{slug}`; `branch_per_change`, default on) and commit all its tasks there; the branch is left for you to merge unless `auto_merge` is set.
 - **Generic projects** — produce the artifact section by section, validate against the change's acceptance criteria.
 - **Both** — fresh subagent per task to keep context clean. No "should I continue?" pauses.
 
@@ -35,7 +35,7 @@ After one task completes:
 
 - `tasks.md` checked, with outcome detail appended.
 - `.do-it/progress.md` gets a new block.
-- `AGENTS.md` updated only if a *generally reusable* discovery was made.
+- `AGENTS.md` updated only for discoveries meeting the admission threshold (cost >1 attempt to discover, or applies to ≥2 future tasks; ≤2 lines, dated) — see `skills/retrospect/references/agents-md-template.md`.
 - `docs/` Ingest runs (LLM Wiki): updates affected entity pages, appends `docs/log.md`.
 - For software: commit `feat: [{change-id}/{task-id}] {Task Title}`.
 

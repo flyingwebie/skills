@@ -72,7 +72,7 @@ ui-types → ui-fixtures → ui-component(s) → ui-wire
 data-schema → wire-api → wire-swap
 ```
 
-After bootstrapping, report and exit. Next `/do-it:build` executes tasks.
+After bootstrapping: interactively (`/do-it:build`), report and exit — the next `/do-it:build` executes tasks. **Inside the autonomous loop, do not end the turn here** — report the bootstrap in one line and continue straight to Step 3 with the first task (ending the turn on a bootstrap also burns a no-progress iteration).
 
 ### Step 3: Pick the next task
 
@@ -92,8 +92,14 @@ Once the task's change is known, make sure you're on that change's own branch **
 
 ```bash
 BR="$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"   # from _meta.json.branch_template
-git show-ref --verify --quiet "refs/heads/$BR" && git checkout "$BR" || git checkout -b "$BR"
+if git show-ref --verify --quiet "refs/heads/$BR"; then
+  git checkout "$BR"          # existing change → resume its branch
+else
+  git checkout -b "$BR"       # new change → branch off the CURRENT HEAD (features stack)
+fi
 ```
+
+Use the explicit `if`, not `A && B || C`: when the checkout of an existing branch fails (dirty tree), the `||` form runs `checkout -b` and reports a confusing "branch already exists" instead of the real problem. If either checkout fails, stop and report the working-tree state — do not build on the wrong branch.
 
 - **One branch per change**, created off the **current HEAD** the first time the change is touched (so features stack — `feature/<F1>` branches off `feature/<F0>`). Later tasks of the same change just check it out.
 - With `use_worktrees: true`, the change runs in `.worktrees/<change-id>/` on the same branch name (see the `worktrees` skill) — don't also branch the main tree.
@@ -117,6 +123,14 @@ Decision table:
 | backend layer        | Gate NOT passed, `ui-*` unchecked        | Skip — build the next `ui-*` instead.                                   |
 | backend layer        | All `ui-*` checked, gate comment missing | **Exit non-stop**: "UI-first gate reached on {change-id}; run /do-it:review". |
 | backend layer        | Gate comment present                     | Build it.                                                               |
+
+**Scope of the gate — `_meta.json.gate_strictness`** (default `per-feature`; read it, don't assume):
+
+| Setting | What "gate passed" must be true of |
+|---|---|
+| `strict` | **Every** change's UI tasks are gate-passed before *any* backend task starts, anywhere. Before building a backend task, check the gate state of all open changes — if any change still has unchecked `ui-*` tasks or a missing marker, build that UI task instead. |
+| `per-feature` (default) | The table above, applied within the task's own change. Different changes may sit at different stages. |
+| `soft` | The table above, except a backend task may start while its own change's UI is incomplete **when the change's `proposal.md` declares a `depends_on` naming that backend work as a prerequisite for another change**. Record the reason in `progress.md`. |
 
 If exiting at the gate, report clearly:
 
@@ -182,7 +196,7 @@ Restate criteria. Build artifact. Walk through criteria explicitly. If a criteri
 2. Append to `.do-it/progress.md` (one block per task).
 3. Update `AGENTS.md` only for discoveries meeting the **admission threshold** (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`): cost >1 attempt to discover, or applies to ≥2 future tasks; ≤2 lines, dated; respect the 150-line cap.
 4. Run docs/ **Ingest** (LLM Wiki skill — per-task, including its Step 0 review.md fixes and its done-when checklist).
-5. In the autonomous loop: the loop thread updates `.do-it/loop-memo.md` per `${CLAUDE_PLUGIN_ROOT}/references/loop-memo-template.md` (rolling overwrite, ≤80 lines). Build subagents never write the memo.
+5. Update `.do-it/loop-memo.md` per `${CLAUDE_PLUGIN_ROOT}/references/loop-memo-template.md` (rolling overwrite, ≤80 lines) whenever it exists — **including manual `/do-it:build` runs**. The loop reads the memo before anything else, so a stale memo from a manual session actively misleads the next autonomous iteration. In the loop this is the loop thread's job; build subagents never write it.
 
 **Task is done when** (all boxes):
 - [ ] box checked in `tasks.md`; one commit (software) per `commit_convention`
@@ -201,9 +215,9 @@ If this task was the **last unchecked** AND the gate-passed comment is present (
 4. **Leave the feature branch — do NOT merge it** (unless `_meta.json.auto_merge` is `true`). Append `progress.md`: "Archived {change-id}. Branch `{branch}` ready — merge or open a PR when you like." The next change branches off the current HEAD, stacking on top.
 5. Run the **retrospective** — dispatch a fresh subagent on the `retrospect` skill (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/SKILL.md`) — and the wiki **Consolidate** operation (llm-wiki skill). Both belong to the archive boundary, not to individual tasks.
 
-### Step 8: Subagent dispatch (when appropriate)
+### Step 8: Subagent dispatch (dispatcher-only — ignore this step if you ARE the build subagent)
 
-For tasks touching more than ~2 files or any task inside the autonomous loop, dispatch a fresh subagent via `Task` using the shared brief at `${CLAUDE_PLUGIN_ROOT}/references/briefs/build-task.md` with the slots filled (task text, change folder, meta, design/spec paths). Subagent reports the brief's summary block; main agent verifies, ticks box, ingests docs.
+For tasks touching more than ~2 files or any task inside the autonomous loop, dispatch a fresh subagent via `Task` using the shared brief at `${CLAUDE_PLUGIN_ROOT}/references/briefs/build-task.md` with **every slot filled, including `{PLUGIN_ROOT}`** (subagents cannot resolve `${CLAUDE_PLUGIN_ROOT}` themselves — an unfilled path silently breaks the skill/script references inside the brief). The subagent runs Step 5 only and reports the summary block; the dispatcher verifies, reviews, then does Steps 6–7.
 
 **Do not pause between tasks within a change.** Stop only at gates, archive boundaries, completion, or hard blocks.
 

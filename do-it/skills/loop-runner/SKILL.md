@@ -77,7 +77,11 @@ branch: "<BRANCH_NAME or empty>"
 
 This file is the **only** thing the hook reads. Frontmatter keys must stay exactly as named — `stop-hook.sh` greps for `iteration:`, `max_iterations:`, `completion_promise:`, `pause_promise:`, and owns the breaker fields (`no_progress_limit`, `last_state_hash`, `stall_count` — it appends them itself to state files from older versions).
 
+**Resuming a disarmed loop:** a fail-safe pause leaves the state file in place with `paused: true`, and the hook stays silent while that flag is set (so it can't hijack an unrelated turn). When `/do-it:ralph` runs and a state file already exists, treat it as a resume: set `paused: false` (or drop the key), keep `iteration` where it was — do not reset the counter — reset `stall_count: 0`, and tell the user you're resuming at iteration N rather than starting fresh.
+
 ### Step 5: Brief the user, then begin
+
+**Never print a literal `<promise>` tag in user-facing text** — not here, not in a status line, not when explaining the loop. The hook scans your last messages for that exact tag; a tag printed for illustration is indistinguishable from a real stop signal and will end the loop on iteration 1. Name the tokens in prose ("the COMPLETE token") instead.
 
 Tell the user:
 
@@ -86,8 +90,8 @@ Ralph loop active — iteration 1 of {MAX_ITERATIONS}.
 
 It runs in THIS session. After each turn, the Stop hook feeds the same contract
 back and I work the next task. I stop automatically when:
-  • every spec is satisfied      → <promise>COMPLETE</promise>
-  • a UI-first gate is reached   → <promise>PAUSE</promise> (then run /do-it:review)
+  • every spec is satisfied      → I emit the COMPLETE token
+  • a UI-first gate is reached   → I emit the PAUSE token (then run /do-it:review)
   • the iteration ceiling is hit → {MAX_ITERATIONS}
 
 Cancel any time with /do-it:cancel-ralph (or delete .claude/do-it-ralph.local.md).
@@ -112,7 +116,7 @@ On every Stop event, `hooks/stop-hook.sh`:
 1. Returns immediately (normal exit) if `.claude/do-it-ralph.local.md` is absent.
 2. Stops the loop if `iteration >= max_iterations` (max > 0).
 3. **No-progress breaker:** hashes the repo state (git HEAD + status; `.do-it/changes`+`specs` mtimes as a non-git fallback). Unchanged hash increments `stall_count`; at `no_progress_limit` (default 3) it stops the loop and points at the memo's "Tried & failed".
-4. Reads the transcript's assistant messages **after the last genuine user prompt** (tool results don't count) and extracts the newest `<promise>…</promise>` across the last 3.
+4. Reads the transcript's assistant messages **after the last genuine user prompt** (tool results don't count) and extracts the newest promise token across the last 3. (This is why user-facing text must never contain a literal tag — see Step 5.)
    - matches `completion_promise` (`COMPLETE`) → remove state file, exit; project done.
    - matches `pause_promise` (`PAUSE`) → remove state file, exit; human runs `/do-it:review` / `/do-it:grill`.
 5. Otherwise: bump `iteration`, persist the breaker fields, append a metrics line to `.do-it/loop.log`, and emit `{"decision":"block","reason":"<contract>"}` to re-feed the contract.

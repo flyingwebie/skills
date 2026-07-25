@@ -149,7 +149,8 @@ The user should **never** be asked to write docs/. If they want to, they can —
 3. Copy `references/docs-template/overview.md` to `docs/overview.md`, filling in from the PRD's section 1.
 4. Create `docs/entities/`, `docs/concepts/`, and `docs/synthesis/` with their `README.md` placeholders from the template dir.
 5. If `.do-it/design/` exists, copy a mirror to `docs/design-system/`.
-6. Append a log entry: `## [YYYY-MM-DD] bootstrap | docs/ initialized`.
+6. **Stamp every copied page** with `last_verified: <date> @ <short-sha>` frontmatter (the templates ship without it). An unstamped page is a `wiki-check.sh` finding, so skipping this makes Consolidate's "zero findings" gate unsatisfiable from day one.
+7. Append a log entry: `## [YYYY-MM-DD] bootstrap | docs/ initialized`.
 
 **Brownfield** — `/do-it:map` seeds `docs/` from `.do-it/codebase/` when no wiki exists (see map-codebase's "Seed the wiki" step); the first Ingest then builds on those stubs instead of an empty shell.
 

@@ -44,15 +44,26 @@ LOG_METRIC() { # $1 = outcome (continue|complete|pause|pause_keep|max|stall|corr
 }
 
 # Fail-SAFE on transient transcript/parse problems: do NOT delete the state
-# file. Allow this stop but keep the loop "armed" for /do-it:ralph.
+# file — but DISARM the loop, so the next unrelated turn isn't hijacked by a
+# re-fed contract. /do-it:ralph clears `paused` to resume.
 PAUSE_KEEP() { # $1 = reason
   LOG_METRIC "pause_keep"
-  echo "⏸  Do-it loop paused — $1 The state file is kept; resume with /do-it:ralph." >&2
+  if ! grep -q '^paused:' "$RALPH_STATE_FILE" 2>/dev/null; then
+    TMP_P="${RALPH_STATE_FILE}.tmp.p.$$"
+    awk 'NR==1 && /^---$/ {print; print "paused: true"; next} {print}' "$RALPH_STATE_FILE" > "$TMP_P" 2>/dev/null \
+      && mv "$TMP_P" "$RALPH_STATE_FILE"
+  else
+    sed 's/^paused: .*/paused: true/' "$RALPH_STATE_FILE" > "${RALPH_STATE_FILE}.tmp.p.$$" 2>/dev/null \
+      && mv "${RALPH_STATE_FILE}.tmp.p.$$" "$RALPH_STATE_FILE"
+  fi
+  echo "⏸  Do-it loop paused — $1 The state file is kept but disarmed; resume with /do-it:ralph." >&2
   exit 0
 }
 
 # ---- parse YAML frontmatter (guarded) ----
-FRONTMATTER=$(sed -n '/^---$/,/^---$/{ /^---$/d; p; }' "$RALPH_STATE_FILE" 2>/dev/null) || FRONTMATTER=""
+# Only the block between the FIRST two `---` lines. A plain sed range would
+# restart on every later `---` in the contract body and fold body text in.
+FRONTMATTER=$(awk 'NR==1 && /^---$/ {inside=1; next} inside && /^---$/ {exit} inside' "$RALPH_STATE_FILE" 2>/dev/null) || FRONTMATTER=""
 fm() { echo "$FRONTMATTER" | grep "^$1:" | head -1 | sed "s/^$1: *//" | sed 's/^"\(.*\)"$/\1/'; }
 
 ITERATION=$(fm iteration)
@@ -63,8 +74,14 @@ PAUSE_PROMISE=$(fm pause_promise)
 NO_PROGRESS_LIMIT=$(fm no_progress_limit)
 LAST_STATE_HASH=$(fm last_state_hash)
 STALL_COUNT=$(fm stall_count)
+PAUSED=$(fm paused)
 [[ "$NO_PROGRESS_LIMIT" =~ ^[0-9]+$ ]] || NO_PROGRESS_LIMIT=3
 [[ "$STALL_COUNT" =~ ^[0-9]+$ ]] || STALL_COUNT=0
+
+# Disarmed by a previous PAUSE_KEEP — stay out of the way until /do-it:ralph resumes.
+if [[ "$PAUSED" == "true" ]]; then
+  exit 0
+fi
 
 # ---- validate numeric fields (genuine corruption → remove) ----
 if [[ ! "$ITERATION" =~ ^[0-9]+$ ]] || [[ ! "$MAX_ITERATIONS" =~ ^[0-9]+$ ]]; then
@@ -85,13 +102,72 @@ fi
 
 # ---- no-progress circuit breaker ----
 # Hash the repo state; unchanged hash across firings means the loop is spinning
-# without producing anything. Non-git projects fall back to .do-it work-state
-# mtimes (changes/ + specs/ only — loop.log and the memo are hook/loop
-# bookkeeping and must not count as "progress").
-if CURRENT_HASH=$( { git rev-parse HEAD 2>/dev/null; git status --porcelain 2>/dev/null; } | shasum 2>/dev/null | cut -c1-12 ) \
-   && [[ -n "$CURRENT_HASH" ]]; then
+# without producing anything. The hash must be CONTENT-sensitive: `git status
+# --porcelain` alone prints the same line for an already-modified file no matter
+# how much it changes, so a long task editing uncommitted files would look
+# stalled. `git diff HEAD` covers tracked content; the untracked listing covers
+# new/growing files. Non-git projects fall back to .do-it work-state mtimes
+# (changes/ + specs/ only — loop.log and the memo are hook/loop bookkeeping and
+# must not count as "progress").
+# Loop bookkeeping must NOT count as progress — the hook writes loop.log on every
+# firing and the model rewrites the memo every cycle, which would otherwise make
+# the hash change forever and the breaker never trip.
+BOOKKEEPING_RE='\.do-it/loop\.log|\.do-it/loop-memo\.md|\.claude/do-it-ralph\.local\.md'
+BOOKKEEPING_EXCLUDES=(
+  ':(exclude).do-it/loop.log'
+  ':(exclude).do-it/loop-memo.md'
+  ':(exclude).claude/do-it-ralph.local.md'
+)
+
+# Portable content hasher (shasum on macOS, sha1sum on most Linux, md5 as last resort).
+if command -v shasum >/dev/null 2>&1;   then HASH_CMD=(shasum)
+elif command -v sha1sum >/dev/null 2>&1; then HASH_CMD=(sha1sum)
+elif command -v md5sum >/dev/null 2>&1;  then HASH_CMD=(md5sum)
+elif command -v md5 >/dev/null 2>&1;     then HASH_CMD=(md5)
+else
+  HASH_CMD=()
+  echo "⚠️  Do-it loop: no shasum/sha1sum/md5 found — the no-progress breaker is disabled." >&2
+fi
+
+# `.do-it/` work state, hashed by CONTENT. Folded in unconditionally (not just as
+# a non-git fallback): `git status --porcelain` collapses an untracked directory
+# to a single `?? .do-it/` line, which hides bootstrap and every pre-commit task
+# cycle from the breaker.
+# NOTE: never pipe a possibly-empty file list into xargs here — with no input,
+# xargs still runs the hasher, which then reads the hook's own stdin. `find
+# -exec … +` simply doesn't run when nothing matches.
+doit_state_hash() {
+  find .do-it/changes .do-it/specs -type f 2>/dev/null \
+    ! -name 'loop.log' ! -name 'loop-memo.md' \
+    -exec "${HASH_CMD[@]}" {} + 2>/dev/null | LC_ALL=C sort
+}
+
+# Sizes/mtimes of untracked files (content growth the porcelain line can't show).
+untracked_state() {
+  local list
+  list=$(git ls-files -o --exclude-standard 2>/dev/null | grep -Ev "$BOOKKEEPING_RE" | head -500)
+  [[ -z "$list" ]] && return 0
+  printf '%s\n' "$list" | tr '\n' '\0' | xargs -0 ls -ld 2>/dev/null
+}
+
+if [[ ${#HASH_CMD[@]} -eq 0 ]]; then
+  CURRENT_HASH="unhashable"
+elif CURRENT_HASH=$( {
+      # Every branch tip, so commits made inside a worktree (use_worktrees: true)
+      # count as progress even though the main tree's HEAD never moves.
+      git for-each-ref --format='%(refname) %(objectname)' refs/heads 2>/dev/null
+      git worktree list --porcelain 2>/dev/null
+      # -uall expands untracked directories to individual files.
+      git status --porcelain -uall 2>/dev/null | grep -Ev "$BOOKKEEPING_RE"
+      # Tracked content: porcelain prints the same line however much a file changes.
+      git diff HEAD -- . "${BOOKKEEPING_EXCLUDES[@]}" 2>/dev/null
+      # Untracked content (size/mtime is enough to see a file growing).
+      untracked_state
+      doit_state_hash
+    } | "${HASH_CMD[@]}" 2>/dev/null | cut -c1-12 ) \
+   && [[ -n "$CURRENT_HASH" ]] && git rev-parse --git-dir >/dev/null 2>&1; then
   :
-elif CURRENT_HASH=$( ls -laR .do-it/changes .do-it/specs 2>/dev/null | shasum 2>/dev/null | cut -c1-12 ) && [[ -n "$CURRENT_HASH" ]]; then
+elif CURRENT_HASH=$( doit_state_hash | "${HASH_CMD[@]}" 2>/dev/null | cut -c1-12 ) && [[ -n "$CURRENT_HASH" ]]; then
   :
 else
   CURRENT_HASH="unhashable"
@@ -149,11 +225,22 @@ if [[ -z "$LAST_OUTPUT" ]]; then
 fi
 
 # ---- extract the LAST <promise>…</promise> (newest wins), whitespace-normalized ----
-PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -0777 -ne '
-  my $last;
-  while (/<promise>(.*?)<\/promise>/gs) { $last = $1 }
-  if (defined $last) { $last =~ s/^\s+|\s+$//g; $last =~ s/\s+/ /g; print $last }
-' 2>/dev/null) || PROMISE_TEXT=""
+if command -v perl >/dev/null 2>&1; then
+  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | perl -0777 -ne '
+    my $last;
+    while (/<promise>(.*?)<\/promise>/gs) { $last = $1 }
+    if (defined $last) { $last =~ s/^\s+|\s+$//g; $last =~ s/\s+/ /g; print $last }
+  ' 2>/dev/null) || PROMISE_TEXT=""
+else
+  # Without perl the stop tokens would never match and the loop would run to the
+  # ceiling — degrade to an awk scan rather than failing silently.
+  PROMISE_TEXT=$(echo "$LAST_OUTPUT" | tr '\n' ' ' | awk '{
+    while (match($0, /<promise>[^<]*<\/promise>/)) {
+      t = substr($0, RSTART + 9, RLENGTH - 19); $0 = substr($0, RSTART + RLENGTH)
+    }
+    gsub(/^[ \t]+|[ \t]+$/, "", t); print t
+  }' 2>/dev/null) || PROMISE_TEXT=""
+fi
 
 # ---- completion: every spec satisfied ----
 if [[ -n "$PROMISE_TEXT" ]] && [[ "$COMPLETION_PROMISE" != "null" ]] && [[ -n "$COMPLETION_PROMISE" ]] \
@@ -180,7 +267,9 @@ fi
 # ---- not done: continue the loop with the SAME contract ----
 NEXT_ITERATION=$((ITERATION + 1))
 
-PROMPT_TEXT=$(awk '/^---$/{i++; next} i>=2' "$RALPH_STATE_FILE" 2>/dev/null) || PROMPT_TEXT=""
+# Body = everything after the SECOND `---`. Print-then-count so `---` rules
+# inside the contract body survive re-feeding.
+PROMPT_TEXT=$(awk 'i>=2{print; next} /^---$/{i++}' "$RALPH_STATE_FILE" 2>/dev/null) || PROMPT_TEXT=""
 
 if [[ -z "$PROMPT_TEXT" ]]; then
   LOG_METRIC "corrupt"
@@ -197,12 +286,17 @@ TEMP_FILE="${RALPH_STATE_FILE}.tmp.$$"
   | sed "s/^last_state_hash: .*/last_state_hash: $CURRENT_HASH/" \
   | sed "s/^stall_count: .*/stall_count: $STALL_COUNT/"
 } > "$TEMP_FILE"
-if ! grep -q '^last_state_hash:' "$TEMP_FILE"; then
-  awk -v h="$CURRENT_HASH" -v s="$STALL_COUNT" -v n="$NO_PROGRESS_LIMIT" '
-    /^---$/ && ++c == 2 { print "last_state_hash: " h; print "stall_count: " s; print "no_progress_limit: " n }
-    { print }
-  ' "$TEMP_FILE" > "${TEMP_FILE}.2" && mv "${TEMP_FILE}.2" "$TEMP_FILE"
-fi
+# Add any breaker key the state file lacks (pre-0.9 files lack all three; a
+# partially-upgraded file might lack just one — check each independently).
+for key_pair in "last_state_hash:$CURRENT_HASH" "stall_count:$STALL_COUNT" "no_progress_limit:$NO_PROGRESS_LIMIT"; do
+  key="${key_pair%%:*}"; val="${key_pair#*:}"
+  if ! grep -q "^${key}:" "$TEMP_FILE"; then
+    awk -v line="${key}: ${val}" '
+      /^---$/ && ++c == 2 { print line }
+      { print }
+    ' "$TEMP_FILE" > "${TEMP_FILE}.2" && mv "${TEMP_FILE}.2" "$TEMP_FILE"
+  fi
+done
 mv "$TEMP_FILE" "$RALPH_STATE_FILE"
 
 if [[ $MAX_ITERATIONS -gt 0 ]]; then

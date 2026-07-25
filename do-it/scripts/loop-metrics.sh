@@ -5,7 +5,7 @@
 #
 # Usage: loop-metrics.sh [project-root]
 # Output (single summary line + breakdown):
-#   tasks N | pass-first-try P% | revise R | reject J | stalls S | pause_keeps K | iterations I
+#   tasks N | pass-rate P% | revise R | reject J | stalls S | pause_keeps K | iterations I
 
 set -uo pipefail
 
@@ -38,7 +38,7 @@ else
   PASS_PCT=0
 fi
 
-echo "tasks $TASKS | pass-first-try ${PASS_PCT}% | revise $REVISE | reject $REJECT | stalls $STALLS | pause_keeps $PAUSE_KEEPS | iterations $ITERATIONS"
+echo "tasks $TASKS | pass-rate ${PASS_PCT}% | revise $REVISE | reject $REJECT | stalls $STALLS | pause_keeps $PAUSE_KEEPS | iterations $ITERATIONS"
 echo "  reviews: $TOTAL_REVIEWED total ($PASS pass / $REVISE revise / $REJECT reject)"
 echo "  loop:    $ITERATIONS continues, $PAUSES pauses, $COMPLETES completes, $STALLS stall-trips, $PAUSE_KEEPS pause-keeps"
 if [[ ! -f "$LOG" ]]; then echo "  note:    no .do-it/loop.log yet (loop metrics start with the first hook firing)"; fi

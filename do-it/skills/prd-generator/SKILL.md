@@ -17,7 +17,7 @@ Adapted from the standalone `prd-builder` skill, with three additions specific t
 
 1. A required `project_type` field (`software` | `generic`) that downstream skills branch on.
 2. Output location is `.do-it/specs/prd.md` in the project root, not a generic outputs folder.
-3. Stories in section 6 are written so they map cleanly to `plan.json` entries.
+3. Features/stories are written so each maps cleanly to one change folder under `.do-it/changes/` (build-loop Step 2 bootstraps one per Must/Should feature).
 
 ## Required Inputs
 
@@ -84,7 +84,7 @@ For `generic` projects, replace this step with a **format/medium decision**: doc
 
 Once project type and stack/format are locked, generate the full PRD using the template at `references/prd-template.md`. Read that file first.
 
-**Decompose features into stories.** Section 6 ("MVP Scope") should list features in a form that maps 1:1 to `plan.json` entries used by `/build`:
+**Decompose features into stories.** Section 6 ("MVP Scope") should list features in a form that maps 1:1 to the change folders `/do-it:build` bootstraps (one per Must/Should feature, each with a layer-tagged `tasks.md`):
 
 - Each story is **one vertical slice** — implementable in one focused session.
 - Each has a clear **acceptance criterion** (testable for software, observable for generic).

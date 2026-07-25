@@ -270,4 +270,4 @@ The grill step turns ambiguity into entries here. Each must be resolved before t
 - Every tech choice should have a rationale.
 - Mark assumptions explicitly.
 - Use MoSCoW prioritization consistently.
-- **Section 7.1 Stories is the most important section** — it directly becomes `plan.json`. Each story must be vertical-slice sized (one context window, one commit).
+- **Section 7.1 Stories is the most important section** — each entry becomes a change folder with its own layer-tagged `tasks.md`. Each story must be vertical-slice sized (one context window, one commit).

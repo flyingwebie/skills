@@ -22,7 +22,7 @@ This skill is **opt-in** — most projects don't need it. Enable when:
 
 ### Lifecycle per change
 
-1. **Create** (on first build for a new change): `git worktree add .worktrees/<change-id> -b <branch_prefix><change-id>` — the **same per-change branch name** the non-worktree path uses (default `feature/<change-id>`), branched off the current HEAD (or check out the existing branch).
+1. **Create** (on first build for a new change): `git worktree add .worktrees/<change-id> -b "$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"` — the **same per-change branch name** the non-worktree path uses (from `_meta.json.branch_template`, default `feat/{feature}-{slug}`), branched off the current HEAD (or check out the existing branch).
 2. **Operate**: build-loop `cd`s in. All tests/commits happen inside.
 3. **Sync**: `_meta.json` always lives in `.do-it/specs/` of the **main** worktree (the source of truth). Each worktree's `.do-it/changes/<change-id>/` is shared because `.do-it/` is at the repo root and shared across worktrees.
 4. **Archive** (on PASS + all tasks done): remove the worktree (`git worktree remove .worktrees/<change-id>`) and move the change folder to `.do-it/changes/archive/`. **Leave the feature branch for the user** — only rebase/merge into `production_branch` when `_meta.json.auto_merge` is `true`.

@@ -53,14 +53,25 @@ One branch per change, resolved with `BR="$("{PLUGIN_ROOT}/scripts/branch-name.s
 
 Dispatch via `Task` using the brief at `{PLUGIN_ROOT}/references/briefs/build-task.md`, slots filled (task text, change folder, meta, design/spec paths). Never build inline — the subagent carries the heavy context and returns the brief's summary block (files, gates, commit, reusable discovery, checkpoint flag). If it reports a checkpoint/ambiguity, handle per "Checkpoints" below.
 
-### 5. Review — two fresh subagents
+### 5. Review — three fresh subagents
 
-Dispatch the briefs at `{PLUGIN_ROOT}/references/briefs/review-spec-compliance.md` and `review-quality.md`. Combine verdicts with the table in `review-work` (`{PLUGIN_ROOT}/skills/review-work/SKILL.md`) — that file is the single source for verdict semantics.
+Dispatch the briefs at `{PLUGIN_ROOT}/references/briefs/review-spec-compliance.md`, then `review-quality.md` (skip on a Stage 1 REJECT), then `wiki-lint.md`. **Fill every `{slot}` in the brief before sending — including `{PLUGIN_ROOT}`**, which subagents cannot resolve themselves; an unfilled path makes the brief's script calls fail silently.
+
+Write the wiki-lint findings to `.do-it/changes/<change-id>/review.md` — the next task's wiki Ingest (Step 0) reads and fixes them. Skipping this breaks the lint→ingest loop: nothing else writes that file.
+
+Combine the Stage 1/2 verdicts with the table in `review-work` (`{PLUGIN_ROOT}/skills/review-work/SKILL.md`) — that file is the single source for verdict semantics. Wiki lint never changes the verdict.
 
 ### 6. Apply the verdict
 
-- **PASS:** check the box, run the wiki **Ingest** (per-task, incl. its Step 0 review.md fixes — `llm-wiki` skill), append `progress.md`, add to `AGENTS.md` only what meets the admission threshold (`{PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`). If it was the last unchecked task AND the gate is passed (or no UI tasks): write the delta, archive, merge into `.do-it/specs/`, then run **`retrospect`** (fresh subagent, `{PLUGIN_ROOT}/skills/retrospect/SKILL.md`) and the wiki **Consolidate** op. Leave the branch unmerged unless `auto_merge: true`.
-- **REVISE:** apply the `iterate-fix` skill (root cause only), commit, `### Iteration` block, re-check the box.
+Always append the review block to `.do-it/progress.md` in `review-work` Step 4's exact format — the `**Verdict:** PASS|REVISE|REJECT` line is what `scripts/loop-metrics.sh` counts, so a differently-worded block makes every metric read zero:
+
+```markdown
+### Review — {change-id}/{task-id}: {task title}
+**Verdict:** {PASS | REVISE | REJECT}
+```
+
+- **PASS:** check the box, run the wiki **Ingest** (per-task, incl. its Step 0 review.md fixes — `llm-wiki` skill), append the block above, add to `AGENTS.md` only what meets the admission threshold (`{PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`). If it was the last unchecked task AND the gate is passed (or no UI tasks): write the delta, archive, merge into `.do-it/specs/`, then run **`retrospect`** (fresh subagent, `{PLUGIN_ROOT}/skills/retrospect/SKILL.md` — pass it the resolved plugin root) and the wiki **Consolidate** op. Leave the branch unmerged unless `auto_merge: true`.
+- **REVISE:** apply the `iterate-fix` skill (root cause only), commit, append an `### Iteration` block, then **re-run §5 on the same task** — a fix that was never reviewed is not done. The box stays checked. After **2 consecutive REVISE verdicts on one task**, stop iterating: record it and emit `<promise>PAUSE</promise>` → `/do-it:grill`.
 - **REJECT:** leave unchecked, record `<!-- last_reject_reason -->`, append the verdict, emit `<promise>PAUSE</promise>` → `/do-it:grill`. Never blind-retry a REJECT.
 
 ### 6.5 Update the memo (every task cycle — a turn that ends without a current memo is incomplete)
