@@ -1,17 +1,24 @@
 ---
 name: iterate-fix
 description: >
-  Apply fixes after /review returns REVISE. Root-cause discipline only — no
-  symptom fixes, no test-softening. Triggered by /iterate, or by the Ralph
-  runner when a review verdict is REVISE.
-version: 0.2.0
+  Apply fixes after a REVISE verdict, or after a task's mechanical gate goes
+  red. Root-cause discipline only — no symptom fixes, no test-softening.
+  Triggered by /iterate, or by the Ralph loop on a red gate or a REVISE.
+version: 0.3.0
 ---
 
 # Iterate-Fix — root cause only
 
-Run this after `/review` returns **REVISE**. Reads the review notes from `.do-it/progress.md` and applies the fixes.
+Two entry points:
 
-For **REJECT** verdicts, don't use this skill — the task's box is already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` nearby), so the next `/do-it:build` will redo it cleanly with that context. This skill is specifically for the "good enough but these specific things need fixing" case.
+| Trigger | Source of the issue list | Scope |
+| --- | --- | --- |
+| **Mechanical gate red** (build-loop Step 6 / contract §5) — a task's tests, typecheck, lint, or `security-check.sh` failed | the build subagent's summary block and the real command output | the one task that just failed |
+| **REVISE verdict** (feature review, or a per-task review) | the `### Review —` block in `.do-it/progress.md` | the **Blocking tasks** the reviewers named — not the whole feature |
+
+The mechanical path matters more than it used to. At the default `review_cadence: per-feature` no LLM reviews an individual task, so a red gate is the *only* per-task signal there is. Fixing it properly is what makes the cheap cadence safe.
+
+For **REJECT** verdicts, don't use this skill — the blocking tasks are already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` nearby), so the next build will redo them cleanly with that context. This skill is for the "good enough but these specific things need fixing" case.
 
 Adapted from obra/superpowers `systematic-debugging`. The discipline:
 
@@ -23,11 +30,13 @@ Symptom fixes are failure. If a test caught the bug, **fix the code, not the tes
 
 ## Process
 
-### Step 1: Read the review notes
+### Step 1: Assemble the issue list
 
-Find the `### Review — {change-id}/{task-id}` block in `.do-it/progress.md` for the task being iterated. If a `change-id/task-id` was passed as argument, use that; otherwise use the most recent REVISE verdict.
+**From a review:** find the most recent `### Review —` block in `.do-it/progress.md` (or the one for the `change-id`/`change-id/task-id` passed as argument). Take its **Blocking tasks** line as your scope, and list each Issue (BLOCKER, MAJOR, MINOR) as a checklist. Work through them in that order.
 
-List each Issue (BLOCKER, MAJOR, MINOR) as a checklist. Work through them in that order.
+A feature-scope review produces issues tagged with the task that introduced them. **Fix only the blocking tasks' code.** Touching the other six tasks' files because you're "already in there" invalidates the review that just passed them.
+
+**From a red gate:** the issue list is the failing command's real output — the failing test names, the type errors, the lint rules, the `security-check.sh` findings. There is no review block to read; do not invent one. `[BLOCK]` security findings mean a credential is in the diff: remove it, move it to the env/secret store, and say clearly that it needs **rotating** — deleting it from the working tree does not un-leak a value that was ever committed or pushed.
 
 ### Step 2: For each issue — investigate before fixing
 
@@ -114,17 +123,20 @@ While iterating, you may discover the real problem is in a different task or cha
 - ...
 ```
 
-### Step 6: Re-trigger review
+### Step 6: Re-verify
 
-After iterating, the work needs to be re-reviewed. Tell the user:
+**After a red gate:** re-run the failing command *and* the rest of the mechanical gates (`typecheck_cmd`, `lint_cmd`, `test_cmd`, `security-check.sh`). All green → the task's box may now be checked and the loop continues. Still red after this second honest attempt → stop and PAUSE; don't grind.
 
-> Iteration complete. Run `/do-it:review {change-id}/{task-id}` to verify the fixes, then `/do-it:build` for the next task.
+**After a REVISE:** the fix itself has not been reviewed, so the review must run again — a fix nobody reviewed is not done.
 
-If you're inside the autonomous Ralph loop, do not call `/review` automatically — the loop runner will pick that up on the next iteration. Just emit your normal end-of-iteration report.
+- Inside the Ralph loop: re-run the feature review (contract §8a) in the same turn. Two consecutive REVISE verdicts on one feature → PAUSE for `/do-it:grill`.
+- Interactively: tell the user "Iteration complete. Run `/do-it:review {change-id}` to verify the fixes."
 
 ## Anti-patterns
 
 - ❌ Fixing without a root-cause hypothesis. → "It works now" without understanding why is not a fix.
+- ❌ Fixing files outside the blocking tasks' scope on a feature-scope REVISE. → You invalidate the parts of the review that passed.
+- ❌ Adding `// eslint-disable`, `# nosec`, `@ts-ignore`, or `do-it:allow-secret` to make a gate go green. → That's a symptom fix with extra steps.
 - ❌ Softening the test that caught the bug. → The test was right.
 - ❌ Fixing multiple unrelated issues in one commit. → One root cause per commit (software).
 - ❌ Claiming "fixed" without verifying. → Run it. Re-read it. Look at it.

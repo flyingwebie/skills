@@ -32,35 +32,25 @@ Created from `${CLAUDE_PLUGIN_ROOT}/references/docs-template/`:
 PRD-derived overview: {one-line summary}.
 ```
 
-### ingest
+### wiki
+
+One entry per pass — by default one per feature, at archive. Write + repair + verify are the same entry, because they were the same dispatch.
 
 ```markdown
-## [2026-05-26] ingest | 2026-05-26-add-oauth/T2: Configure Google provider
+## [2026-05-26] wiki | 2026-05-26-add-oauth — Google sign-in
 
-**Files changed**: src/auth.ts, src/auth.test.ts (commit a3f8c92)
-
-**Entity pages updated**:
-- entities/auth-service.md — added Google provider section
-
-**Concept pages created**:
-- concepts/oauth-flow.md — initial draft
-
-**Key facts**
-- Auth.js v5 OAuth handles redirect dance; we configure clientId/clientSecret only
-- Env vars GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+- Scope: feature, 6 tasks, 11 files (a3f8c92..7d10e4b)
+- Pages updated: entities/auth-service.md, entities/session-store.md, index.md
+- Pages created: concepts/oauth-flow.md
+- Pages merged: concepts/token-refresh.md → concepts/oauth-flow.md (pointer left)
+- Repaired: 2 (STALE entities/auth-service.md `validateLegacyToken` removed;
+  MISSING_LINK entities/auth-service.md → concepts/oauth-flow.md)
+- Key facts captured:
+  - Auth.js v5 handles the redirect dance; we configure clientId/clientSecret only
+  - Env vars GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 ```
 
-### lint
-
-```markdown
-## [2026-05-26] lint | Stage 3 of /do-it:review
-
-**Issues found**: 2
-- STALE: entities/auth-service.md mentions removed function `validateLegacyToken` — fix on next ingest
-- MISSING_LINK: entities/auth-service.md → concepts/oauth-flow.md (new page not yet linked)
-
-**Issues queued** to `.do-it/changes/2026-05-26-add-oauth/review.md`.
-```
+Note there is no separate `lint` entry: findings are fixed inside the pass, so they are reported as `Repaired:` rather than queued for a later task. Pre-0.10 logs contain `ingest`, `consolidate`, and `lint` entries — leave them, the log is append-only history.
 
 ### query
 

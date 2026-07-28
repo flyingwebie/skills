@@ -30,7 +30,11 @@ Find the last `### Retrospective` marker in `.do-it/progress.md`. Scope = everyt
 <plugin-root>/scripts/loop-metrics.sh     # <plugin-root> is given in your prompt
 ```
 
-The script counts (tasks completed, pass rate, REVISE/REJECT counts, stalls, pause_keeps, iterations) from `.do-it/loop.log` + `progress.md`. You interpret; you do not re-count by hand. If the script reports zeros while `progress.md` clearly shows work, say so — it means review blocks were written in a non-standard format (the `**Verdict:** X` line is what it counts), which is itself a finding worth recording.
+The script counts (tasks, reviews, pass rate, REVISE/REJECT counts, gates passed, stalls, pause_keeps, iterations) from `.do-it/loop.log` + `progress.md`. You interpret; you do not re-count by hand.
+
+**Tasks and reviews are different counts now.** At the default `review_cadence: per-feature` one review verdict covers a whole feature, so `reviews` ≈ features and `tasks` comes from the one-line task entries in `progress.md`. A `pass-rate` of 50% over 2 reviews is a much stronger signal than the same number over 20 — say how many reviews it's out of.
+
+If the script reports zeros while `progress.md` clearly shows work, say so — it means the blocks were written in a non-standard format (`**Verdict:** X` must start its own line; task lines must match `- [YYYY-MM-DD] <change>/<task> …`), which is itself a finding worth recording.
 
 ### Step 3 — Mine the evidence
 
@@ -38,7 +42,7 @@ Read, in scope:
 
 - `.do-it/progress.md` — review verdicts and their causes, `### Iteration` root-cause blocks, `### Needs grill` / `### Decision needed` outcomes, `<!-- last_reject_reason -->` comments.
 - `.do-it/loop.log` — stall streaks, pause_keep clusters (a run that stalls 2× on the same change is a lesson even if it never tripped the breaker).
-- The current/most-recent change's `review.md` — recurring reviewer complaints.
+- The `### Review —` blocks in `progress.md` — recurring reviewer complaints across features, and which tasks kept showing up as blocking.
 - `.do-it/loop-memo.md` § "Tried & failed" — candidate lessons already distilled by the loop.
 
 ### Step 4 — Promote lessons

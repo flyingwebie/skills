@@ -4,7 +4,7 @@
 
 If a field is missing, Do-it falls back to detection — but detection wastes tokens and occasionally gets it wrong. **Fill in everything you know.**
 
-## Canonical schema (v0.3.1)
+## Canonical schema (v0.4.0)
 
 ```yaml
 # ───────────────── identity ─────────────────
@@ -39,6 +39,12 @@ branch_per_change: true               # true → one branch per change (Fx), cre
 branch_template:   "feat/{feature}-{slug}"  # branch name pattern — tags: {feature} {num} {slug} {change_id} {date} {task} {tnum}. Date-free by default → feat/F3-asset-lifecycle
 auto_merge:        false              # false → leave each feature branch for you to merge/PR; true → merge into base on archive
 use_worktrees:     false              # true → each open change runs in .worktrees/<change-id>/ on its feature branch
+
+# ─────────── cadence (v0.10 — MVP speed) ────
+review_cadence:  per-feature          # per-feature (default) | per-task | off
+wiki_cadence:    per-feature          # per-feature (default) | per-task | off
+ui_verify:       auto                 # auto | argent | playwright | manual | none
+security_scan:   true                 # deterministic diff scan on every task
 
 # ─────────── loop behavior ──────────────────
 max_iterations_default:  20           # default for /do-it:ralph if no arg
@@ -118,6 +124,28 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 
 **`use_worktrees: true`**: when enabled, each open change runs in its own git worktree at `.worktrees/<change-id>/`. See `${CLAUDE_PLUGIN_ROOT}/skills/worktrees/SKILL.md`. Useful for parallel autonomous runs and for keeping your main checkout undisturbed during long Ralph sessions.
 
+### Cadence — how often review and docs run (v0.10)
+
+These four keys are the MVP-speed dials. **The defaults are the fast path**: review and docs run **once per feature**, not once per task. A change with 8 tasks costs 8 build subagents + 2 review subagents + 1 wiki subagent + 1 retrospect, instead of the pre-0.10 32 review dispatches + 8 inline wiki passes.
+
+| Field            | Type | Default       | What reads it |
+| ---------------- | ---- | ------------- | ------------- |
+| `review_cadence` | enum | `per-feature` | build-loop, review-work, loop contract. `per-feature`: LLM review runs **once**, over the whole change, right before archive. `per-task`: the pre-0.10 behavior — three review subagents after every task. `off`: no LLM review at all; mechanical gates only (`/do-it:review` still works manually). |
+| `wiki_cadence`   | enum | `per-feature` | llm-wiki, build-loop. `per-feature`: one merged wiki pass (ingest + consolidate + lint-and-fix) at archive. `per-task`: a wiki pass after every task. `off`: no `docs/` writes during the loop; run `/do-it:review --wiki` or a manual pass when you want them. |
+| `ui_verify`      | enum | `auto`        | build-loop Step 4 / `references/ui-verification.md`. Which driver proves the UI renders at the UI-first gate: `auto` resolves from `platforms` (mobile → argent, web → playwright) and **asks once** when it is ambiguous, persisting the answer here. `manual` pauses for your eyes. `none` passes the gate on the mechanical self-check alone. |
+| `security_scan`  | bool | `true`        | build-task brief, review-quality brief. Runs `scripts/security-check.sh` on every task's diff (blocking on committed credentials, warning on dangerous sinks) and again over the whole feature diff at review time. |
+
+**What is NOT cadence-controlled** — these run every task regardless, because they are mechanical and cost no tokens:
+
+- the Iron Law (failing test first),
+- `test_cmd` / `typecheck_cmd` / `lint_cmd` green before the box is checked,
+- `security-check.sh` blocking findings,
+- one commit per task.
+
+Turning cadence down changes **when judgment is applied**, never whether the code is tested.
+
+**Trade-off, stated plainly:** at `per-feature`, a design mistake in task 2 is caught at task 8 instead of task 3. That is the deal you are making for speed. If a feature is unusually risky (auth, payments, migrations), set `review_cadence: per-task` for that project, or run `/do-it:review <change-id>/<task-id>` manually at the risky task — the command always works, whatever the cadence.
+
 ### Loop behavior
 
 | Field                    | Type   | Default | What reads it                                                       |
@@ -127,7 +155,7 @@ hooks_dir:          src/hooks         # the swap point — components import onl
 | `tasks_per_turn`         | number | `5`     | loop contract (PROMPT.md §7) — after this many tasks the loop MAY end the turn for context hygiene (one-line status, no token); the hook re-feeds and the memo restores state. Never after a single task. |
 | `subagent_concurrency`   | number | `4`     | map-codebase parallel dispatch; review-work multi-stage              |
 | `autonomy_level`         | enum   | `balanced` | loop contract (PROMPT.md) — how ambiguity is handled: `cautious` pauses for `/do-it:grill` on any new architecture/data-model choice or unpinned requirement; `balanced` pauses on genuine ambiguity (spec conflict, missing/contradictory requirement); `autonomous` documents the assumption and proceeds. Subject to `safety_stops` for destructive actions. |
-| `review_mode`            | enum   | `auto`  | loop contract — behavior at the UI-first review gate. `auto`: the loop runs the `review-work` discipline itself (the same as `/do-it:review`), auto-runs `iterate-fix` on a REVISE verdict, writes the `<!-- gate-passed -->` marker on PASS, and continues without stopping; escalates to `/do-it:grill` (PAUSE) only on REJECT. `manual`: the loop PAUSEs at the gate so you run `/do-it:review` yourself. **Asked at `/do-it:ralph` launch and saved here if absent.** |
+| `review_mode`            | enum   | `auto`  | loop contract — behavior at the **UI-first gate**. `auto`: the loop runs the gate self-check + `ui_verify` driver itself (`references/ui-verification.md`), writes the `<!-- gate-passed -->` marker when green, and continues without stopping; a second consecutive failure escalates to `/do-it:grill` (PAUSE). `manual`: the loop PAUSEs at the gate so you look at the running UI yourself. **Asked at `/do-it:ralph` launch and saved here if absent.** Note: since v0.10 this key governs the *gate*, not the feature review — that is `review_cadence`. |
 | `safety_stops`           | bool   | `true`  | loop contract — when `true`, the loop PAUSEs before destructive/irreversible actions (data-loss migrations, git history rewrites, deletions outside the change, secrets/payments/external side effects, spec contradictions) even in `auto` review mode. When `false`, the loop stops only for `/do-it:grill`, completion, or `max_iterations`. **Asked at `/do-it:ralph` launch and saved here if absent.** |
 
 ### Adapter pattern paths
@@ -172,6 +200,9 @@ After any edit to `_meta.json`, run `/do-it:status` to verify nothing's broken �
 ## Anti-patterns
 
 - ❌ Setting both `gate_strictness: strict` and `loop_mode: autonomous` for a project with > 3 features. Strict + long autopilot = lots of stop-and-wait cycles.
-- ❌ Setting `test_cmd: "true"` to bypass tests. The Iron Law isn't optional.
+- ❌ Setting `test_cmd: "true"` to bypass tests. The Iron Law isn't optional — and no cadence setting relaxes it.
+- ❌ Setting `review_cadence: off` **and** `security_scan: false`. Nothing is then judging the code at all; that isn't "fast MVP", it's unreviewed output.
+- ❌ Setting `review_cadence: per-task` to "be safe" on a project with 60 small tasks. Per-task review re-loads the spec and diff from cold 60 times; use it for genuinely risky projects, not as a default.
+- ❌ `wiki_cadence: off` on a long autonomous run. `docs/` is what a compacted loop reads to get back up to speed — turning it off makes every later iteration more expensive, not less.
 - ❌ Storing secrets in `_meta.json`. It's checked into git. Use `.env` files.
 - ❌ Different `data_source_env` per feature. One per platform, applied uniformly.

@@ -46,6 +46,12 @@ commit_convention: conventional   # conventional | gitmoji | freeform
 production_branch: main
 use_worktrees:     false          # true → each change runs in .worktrees/<change-id>/
 
+# Cadence — how often judgment runs (the MVP-speed dials)
+review_cadence: per-feature       # per-feature (fast, default) | per-task | off
+wiki_cadence:   per-feature       # per-feature (default) | per-task | off
+ui_verify:      auto              # auto | argent | playwright | manual | none
+security_scan:  true              # deterministic diff scan on every task
+
 # Loop behavior
 max_iterations_default: 20
 subagent_concurrency:   4
@@ -58,6 +64,8 @@ hooks_dir:          src/hooks
 ```
 
 **Why fill these in upfront?** Each unset field means the build-loop has to *infer* on every iteration — wasted tokens, occasional wrong guesses. Setting them once at PRD time saves N×iteration_count tokens across the project.
+
+**The cadence block is where MVP speed comes from.** At the defaults, LLM review and the `docs/` pass run **once per feature**, not once per task — an 8-task feature costs 8 build subagents + 2 reviewers + 1 wiki + 1 retrospective instead of 32 reviewers + 8 wiki passes. Every task still gets the Iron Law, a full typecheck/lint/test run, and a credential scan; those are mechanical and free. Only flip `review_cadence: per-task` when the project is genuinely high-risk throughout (auth, payments, migrations) — for a single risky task, run `/do-it:review <change-id>/<task-id>` by hand instead.
 
 **Required minimum:** `project_type`, `project_name`. Everything else has documented defaults in `meta-schema.md`.
 

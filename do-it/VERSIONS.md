@@ -8,11 +8,48 @@
 | Field       | Value                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------- |
 | name        | `do-it`                                                                                     |
-| version     | **0.9.1**                                                                                   |
+| version     | **0.10.0**                                                                                  |
 | author      | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | keywords    | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, ux, ui-first, adapter-pattern, design-system, llm-wiki, brownfield, migration, react-native, expo, worktrees, retrospective, memory, self-improving |
-| files       | 69                                                                                          |
-| total lines | ~6,700                                                                                       |
+| files       | 73                                                                                          |
+| total lines | ~7,500                                                                                       |
+
+## What's new in v0.10.0 — MVP cadence: build fast, verify continuously, judge once
+
+**The problem this release fixes.** The loop spent most of its tokens re-reviewing. Every task dispatched three fresh review subagents (spec / quality / wiki-lint) plus an inline wiki Ingest, each one re-reading the same spec, diff, and test output from cold to re-confirm what the test suite had already proved. An 8-task feature cost **32 review dispatches + 8 wiki passes**. Time-to-MVP suffered, and the reviews weren't even catching the most valuable class of defect, because a task-scoped reviewer cannot see across tasks.
+
+**The change.** Judgment now runs **once per feature**; verification still runs every task.
+
+| Every task — mechanical, no LLM reviewers | Every feature — once |
+|---|---|
+| Iron Law (failing test first) | UI-first gate: mechanical self-check + **real UI driven** by argent (mobile) or Playwright MCP (web) |
+| `typecheck_cmd` · `lint_cmd` · `test_cmd` green | feature review — 2 subagents **in parallel**: spec compliance, quality + security |
+| `scripts/security-check.sh` (NEW) blocks on committed credentials | one wiki pass — writes, repairs, and verifies `docs/` in a single dispatch |
+| one commit · box checked · **one line** of progress · memo | retrospective, then archive |
+
+Same feature: **12 dispatches instead of 40.** Nothing about testing or security got looser — those gates are mechanical, so they cost nothing and run every time.
+
+- **New `_meta.json` cadence keys** (schema v0.4.0), all defaulting to the fast path: `review_cadence` (`per-feature` | `per-task` | `off`), `wiki_cadence` (same), `ui_verify` (`auto` | `argent` | `playwright` | `manual` | `none`), `security_scan` (bool). `review_cadence: per-task` restores pre-0.10 behavior exactly. Existing projects get the fast path automatically — no migration.
+- **NEW `scripts/security-check.sh`** — deterministic diff scanner, zero LLM tokens. BLOCK severity (committed credentials: AWS/GitHub/Slack/Stripe/Google/Anthropic/OpenAI/SendGrid keys, private-key blocks, JWTs, basic-auth URLs, hardcoded secret literals, tracked `.env`/`.pem`/`id_rsa`) fails the task; WARN severity (eval, shell exec, SQL string-building, XSS sinks, disabled TLS, weak hashes, unsafe deserialization, CORS wildcards, suppression comments, `Math.random` for secrets) is reported and handed to the feature reviewer to judge in context. Placeholder- and env-reference-aware; suppress a line with `do-it:allow-secret`. Runs `--worktree` per task and `--range base..HEAD` at review.
+- **The UI-first gate no longer costs three subagents.** It is now a mechanical self-check (build/tests/types/lint/security/adapter-boundary) plus **actually driving the app**: argent for iOS/Android/Electron, Playwright MCP for web, resolved from `platforms` and **asked once** when ambiguous. Neither tool is required — the gate degrades to the project's own e2e command, then to a manual checklist, and never fails because something isn't installed. Full procedure: `references/ui-verification.md` (NEW).
+- **Review is feature-scoped and parallel.** The two stages are dispatched in one message instead of serialized, and Stage 2 no longer waits on (or gets skipped by) Stage 1. Both briefs gained a `{scope}` slot; Stage 1 gained coherence / regression / completeness checks and Stage 2 gained a real security section. Verdicts now carry **Blocking tasks**, so a REVISE or REJECT reopens the two tasks at fault rather than the whole eight-task feature. `/do-it:review <change-id>/<task-id>` remains as the always-available per-task escape hatch.
+- **LLM Wiki v0.3.0 — four operations became two.** Ingest + Consolidate + Lint collapse into a single **Pass** (`references/briefs/wiki-pass.md`, NEW) that writes, merges, runs `wiki-check.sh`, and **fixes** contradictions/staleness in the same dispatch. The `review.md` round-trip is gone — it cost a subagent per task and routinely left findings unfixed when a feature ended. `references/briefs/wiki-lint.md` and `skills/llm-wiki/references/ingest-example.md` are removed; `wiki-pass-example.md` replaces the latter.
+- **Contract v0.6** — per-task cycle (build → verify mechanical gate → cheap bookkeeping → next task) split from the feature cycle (gate → review → archive → wiki + retrospect). New §5 makes verifying the build subagent's gate report an explicit, non-skippable step, since at per-feature cadence it is the only per-task signal. Read order re-prioritized: memo, meta, changes first; `progress.md` last and tail-only.
+- **`progress.md` is one line per task** now, not a multi-line block. Blocks are reserved for gate, review, iteration, and archive events — the file stays skimmable and cheap to re-read.
+- **`iterate-fix` v0.3.0** gained a second entry point: a red mechanical gate (with the issue list coming from real command output, not a review block), and a rule that a feature-scope REVISE may only touch the blocking tasks' code.
+
+### New autonomous driver: `/do-it:loop`
+
+`/do-it:ralph` re-fed a 130-line contract every iteration and stopped on a `<promise>` token the model chose to emit — the model was both the worker and the judge of its own doneness. `/do-it:loop` runs on **Claude Code's native loop** and follows [Getting started with loops](https://claude.com/blog/getting-started-with-loops):
+
+- **NEW `scripts/loop-guard.sh` owns the stop decision.** It reads open changes, unchecked task boxes, UI-gate state, the last review verdict, PRD features with no change folder, unresolved `### Decision needed` / `### Needs grill` blocks, and a content-sensitive repo hash (the hardened v0.9.1 logic: per-branch tips, `git worktree list`, `git diff HEAD`, `-uall`, `.do-it/` content, loop bookkeeping excluded). It exits **0** working / **10** complete / **20** stop, and the loop obeys the exit code. Sub-commands: `start --max N`, `check`, `status` (read-only), `stop`.
+- **The re-fed prompt is ~20 lines**, not a contract: read the memo, run the guard, do what `next=` names, update the memo. The discipline stays in the skills, read on demand.
+- **Ceiling and no-progress breaker moved into the guard**, so they work without the Stop hook. Blocked states are first-class: a REJECT verdict or an open decision block stops the loop with a reason instead of letting it spin.
+- **`/do-it:loop stop`** ends a run; **`/do-it:cancel-ralph`** now cancels *either* driver.
+- **Same telemetry.** The guard appends the identical `ts | iter | outcome | head | stall` line to `.do-it/loop.log`, so `loop-metrics.sh`, `/do-it:status`, and `/do-it:retrospect` read both drivers without changes. The status line parses both state formats (`[:=]`) and labels the run `LOOP` or `RALPH`.
+- **`/do-it:ralph` is unchanged and still supported** — it's the fallback when the native loop isn't available in the environment. Both drivers share the same preflight and settings resolution in `loop-runner` (now v0.4.0), and both drive the same `build-loop` / `review-work` / `llm-wiki` discipline. Running both on one project at once is an anti-pattern.
+
+**What it costs you, stated plainly:** a design mistake in task 2 surfaces at task 8 instead of task 3. Mitigations, in order: keep tasks small; run `/do-it:review <change-id>/<task-id>` by hand at a genuinely risky task; set `review_cadence: per-task` only for projects that are high-risk throughout.
 
 ## What's new in v0.9.1 — hardening pass (adversarial review of 0.9.0)
 
@@ -162,11 +199,12 @@ Each invokable as `/do-it:<name>`.
 | `/do-it:map`     | Brownfield codebase mapper. Migrates GSD/Superpowers/Ralph v0.1 state.                    |
 | `/do-it:grill`   | Adversarially challenge a PRD, change proposal, or design.                                |
 | `/do-it:design`  | Persona-driven design system + `data/contracts.ts`.                                       |
-| `/do-it:build`   | Build one task from the next open change. Respects the UI-first gate.                     |
-| `/do-it:review`  | Three-stage review. Writes `<!-- gate-passed -->` on PASS.                                |
+| `/do-it:build`   | Build one task from the next open change. Runs the UI-first gate and the feature review when they fire. |
+| `/do-it:review`  | **v0.10** — feature review: spec compliance + quality/security, two subagents in parallel. `<change-id>/<task-id>` reviews one task. |
 | `/do-it:iterate` | Apply review fixes under root-cause discipline.                                           |
-| `/do-it:ralph`   | **v0.4.0** — start the in-session autonomous Ralph loop (Stop-hook driven). Stops at gates and at completion. |
-| `/do-it:cancel-ralph` | **NEW v0.4.0** — cancel the active in-session loop (removes the state file).                          |
+| `/do-it:loop`    | **NEW v0.10** — autonomous build on Claude Code's native loop. Deterministic stop via `scripts/loop-guard.sh`. Args: max-iterations, an interval (`10m`), or `stop`. |
+| `/do-it:ralph`   | Legacy driver — the in-session Stop-hook loop. Unchanged; use when the native loop isn't available.          |
+| `/do-it:cancel-ralph` | Cancel the active loop, **either driver** (v0.10).                                                      |
 | `/do-it:statusline` | **NEW v0.4.2** — install/remove the live status line into your settings.json (plugins can't ship a top-level statusLine). |
 | `/do-it:status`  | Read-only dashboard. Sub-views: `next`, `changes`, `specs`, `gates`.                      |
 
@@ -178,11 +216,11 @@ Each invokable as `/do-it:<name>`.
 | `grill`            | 0.2.0   | `skills/grill/SKILL.md`           | Generalized adversarial review.                                                            |
 | `map-codebase`     | **0.2.0** | `skills/map-codebase/SKILL.md`  | 4-agent parallel mapper + brownfield wiki seeding (v0.9.0).                                |
 | `design`           | 0.2.0   | `skills/design/SKILL.md`          | Design system + `data/contracts.ts`.                                                       |
-| `build-loop`       | **0.4.0** | `skills/build-loop/SKILL.md`    | Layer-aware ordering + UI-first gate + memo bookkeeping + done-when checklist + archive runs retrospect/Consolidate. |
-| `review-work`      | **0.4.0** | `skills/review-work/SKILL.md`   | Three-stage review via shared briefs + writes `<!-- gate-passed -->`.                      |
-| `iterate-fix`      | **0.2.0** | `skills/iterate-fix/SKILL.md`   | Root-cause fix discipline (change/task vocabulary).                                        |
-| `loop-runner`      | **0.3.0** | `skills/loop-runner/SKILL.md`   | Sets up the in-session Stop-hook loop; breaker fields + `{PLUGIN_ROOT}` substitution.      |
-| `llm-wiki`         | **0.2.0** | `skills/llm-wiki/SKILL.md`      | Maintains `docs/`. Four ops: Ingest (per task) / Consolidate (per archive) / Query / Lint; freshness stamps. |
+| `build-loop`       | **0.5.0** | `skills/build-loop/SKILL.md`    | **v0.10** — cadence model (per-task mechanical gates vs per-feature judgment), gate self-check + `ui_verify`, feature review before archive. |
+| `review-work`      | **0.5.0** | `skills/review-work/SKILL.md`   | **v0.10** — feature-scoped, two stages **in parallel**, Blocking-tasks verdicts, no wiki-lint stage. |
+| `iterate-fix`      | **0.3.0** | `skills/iterate-fix/SKILL.md`   | **v0.10** — second entry point for a red mechanical gate; blocking-tasks-only scope on a feature REVISE. |
+| `loop-runner`      | **0.4.0** | `skills/loop-runner/SKILL.md`   | **v0.10** — documents both drivers (native `/do-it:loop` vs legacy Stop hook), shared preflight + settings; Stop-hook setup unchanged. |
+| `llm-wiki`         | **0.3.0** | `skills/llm-wiki/SKILL.md`      | **v0.10** — two ops: Pass (write + repair + verify, once per feature) / Query. Freshness stamps retained. |
 | `retrospect`       | **0.1.0** | `skills/retrospect/SKILL.md`    | **NEW v0.9.0** — mines the run into AGENTS.md + `docs/concepts/lessons.md`; owns the AGENTS.md template. |
 | `status`           | 0.1.0   | `skills/status/SKILL.md`          | Read-only project dashboard (counters via `loop-metrics.sh` / `wiki-check.sh`).            |
 | `worktrees`        | **0.1.0** | `skills/worktrees/SKILL.md`     | **NEW v0.3.1** — opt-in worktree isolation per change. Borrowed from obra/superpowers.    |
@@ -192,9 +230,9 @@ Each invokable as `/do-it:<name>`.
 | Skill         | Reference files                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | design        | `persona.md`, `visual-hierarchy.md`, `color-system.md`, `typography-scale.md`, `spacing-system.md`, `accessibility-audit.md`, `hicks-law.md`, `fitts-law.md` |
-| llm-wiki      | `index-format.md`, `log-format.md`, `page-types.md`, `ingest-example.md` (v0.9.0 worked example)                          |
+| llm-wiki      | `index-format.md`, `log-format.md` (v0.10 `wiki` entry shape), `page-types.md`, `wiki-pass-example.md` (**NEW v0.10** — replaces `ingest-example.md`) |
 | retrospect    | `agents-md-template.md` (v0.9.0 — AGENTS.md owner/cap/sections/admission threshold)                                       |
-| prd-generator | `prd-template.md` (v0.3.1: expanded metadata block matches meta-schema.md)                                                |
+| prd-generator | `prd-template.md` (v0.10: metadata block gains the cadence keys)                                                          |
 
 ## Plugin-level references & templates
 
@@ -204,7 +242,8 @@ Each invokable as `/do-it:<name>`.
 | `references/openspec-model.md`                        | Two-area model. Delta semantics.                                                       |
 | `references/adapter-pattern.md`                       | UI-first via swappable hooks.                                                          |
 | `references/layer-ordering.md`                        | Layer tags + UI-first gate.                                                            |
-| `references/meta-schema.md`                           | **NEW v0.3.1** — canonical `_meta.json` schema, defaults, validators, per-platform overrides. |
+| `references/meta-schema.md`                           | Canonical `_meta.json` schema, defaults, validators, per-platform overrides. **v0.4.0 (v0.10)** — adds the cadence block: `review_cadence`, `wiki_cadence`, `ui_verify`, `security_scan`. |
+| `references/ui-verification.md`                       | **NEW v0.10** — UI-first gate procedure: mechanical self-check, driver resolution (argent / Playwright MCP / manual / none), marker rules, graceful degradation. |
 | `references/specs-template/spec-example.md`           | Canonical `specs/<domain>/spec.md` shape.                                              |
 | `references/specs-template/change-example.md`         | Canonical change folder shape.                                                         |
 | `references/docs-template/index.md`                   | Seed `docs/index.md`.                                                                  |
@@ -214,17 +253,22 @@ Each invokable as `/do-it:<name>`.
 | `references/docs-template/concepts/README.md`         | Placeholder for concept pages.                                                         |
 | `references/docs-template/synthesis/README.md`        | **NEW v0.9.0** — placeholder for synthesis pages.                                      |
 | `references/loop-memo-template.md`                    | **NEW v0.9.0** — `.do-it/loop-memo.md` rolling working-memory format (80-line cap).    |
-| `references/briefs/{build-task,review-spec-compliance,review-quality,wiki-lint}.md` | **NEW v0.9.0** — single-source subagent briefs shared by the contract and review-work. |
+| `references/briefs/{build-task,review-spec-compliance,review-quality}.md` | Single-source subagent briefs shared by the contract and review-work. **v0.10** — build brief gained the mechanical-gate block + security reporting; both review briefs gained a `{scope}` slot and Blocking-tasks output. |
+| `references/briefs/wiki-pass.md`                      | **NEW v0.10** — the merged wiki brief (write + repair + verify). Replaces `wiki-lint.md`. |
 | `scripts/loop-metrics.sh`                             | **NEW v0.9.0** — deterministic loop metrics from `.do-it/loop.log` + `progress.md`.    |
 | `scripts/wiki-check.sh`                               | **NEW v0.9.0** — deterministic wiki checks (orphans, index gaps, unstamped pages).     |
+| `scripts/security-check.sh`                           | **NEW v0.10** — deterministic diff scan. BLOCK on committed credentials, WARN on dangerous sinks. `--staged` / `--worktree` / `--range A..B` / `--strict`. |
+| `scripts/loop-guard.sh`                               | **NEW v0.10** — `/do-it:loop`'s stop decision. Reads project state; exits 0 working / 10 complete / 20 stop. Owns the ceiling, the no-progress breaker, and blocked-state detection. `start` / `check` / `status` / `stop`. |
 
-## In-session loop (hook + contract)
+## Autonomous drivers
 
 | File                        | Purpose                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `commands/loop.md`          | **NEW v0.10** — `/do-it:loop`, the recommended driver. Native loop + `loop-guard.sh`; ~20-line re-fed prompt; falls back to `/do-it:ralph` when the native loop is absent. |
+| `scripts/loop-guard.sh`     | **NEW v0.10** — the deterministic stop decision (see references table).                                         |
 | `hooks/hooks.json`          | **NEW v0.4.0** — registers the `Stop` hook.                                                                    |
 | `hooks/stop-hook.sh`        | The loop (rewritten v0.9.0). Reads `.claude/do-it-ralph.local.md`; enforces `max_iterations` + the no-progress breaker; scans the last 3 assistant messages after the last user prompt for `COMPLETE`/`PAUSE`; logs `.do-it/loop.log`; guards every parse (PAUSE_KEEP keeps the state file); blocks the stop and re-feeds otherwise. Adapted from ralph-wiggum. |
-| `skills/loop-runner/scripts/PROMPT.md` | Iteration contract v0.5 — loop control flow only (108 lines); `{PLUGIN_ROOT}`-substituted pointers to skills/briefs; memo read-first + §6.5; retrospect + Consolidate at archive. Materialized into the state-file body. |
+| `skills/loop-runner/scripts/PROMPT.md` | Iteration contract **v0.6** — per-task cycle (build → verify mechanical gate → cheap bookkeeping → next) split from the per-feature cycle (§7 gate, §8 review + archive + wiki + retrospect); cadence table up front; read order re-prioritized (memo → meta → changes; `progress.md` last, tail only). `{PLUGIN_ROOT}`-substituted pointers to skills/briefs. Materialized into the state-file body. |
 
 ## Source distillations
 
@@ -242,9 +286,16 @@ Each invokable as `/do-it:<name>`.
 ## Loop stop signals
 
 ```
-<promise>COMPLETE</promise>          Loop exit: every spec satisfied + no open changes.
-<promise>PAUSE</promise>             Loop exit: a UI-first gate/checkpoint reached — run /do-it:review, then resume.
-<!-- gate-passed: YYYY-MM-DD -->     Written only by /do-it:review on PASS of a UI-first gate (not a loop token).
+/do-it:loop  (v0.10, recommended) — scripts/loop-guard.sh exit code:
+  0   state=working    keep looping
+  10  state=complete   every PRD feature has a change folder, none open
+  20  state=stop       blocked (REJECT / open decision block), stalled, or at the ceiling
+
+/do-it:ralph (legacy) — literal token grepped from the transcript by the Stop hook:
+  <promise>COMPLETE</promise>        every spec satisfied + no open changes
+  <promise>PAUSE</promise>           a gate/checkpoint reached, or a REJECT — act, then /do-it:ralph
+
+<!-- gate-passed: YYYY-MM-DD -->     Written only by the UI-first gate procedure (build-loop Step 4) or a /do-it:review PASS.
 ```
 
 ## Verification command
@@ -255,6 +306,8 @@ find . -type f \( -name '*.md' -o -name '*.json' -o -name '*.sh' \) | wc -l
 find . -type f \( -name '*.md' -o -name '*.json' -o -name '*.sh' \) -exec wc -l {} + | tail -1
 bash -n hooks/stop-hook.sh && echo "stop-hook.sh syntax OK"
 bash -n statusline.sh && echo "statusline.sh syntax OK"
+bash -n scripts/security-check.sh && echo "security-check.sh syntax OK"
+bash -n scripts/loop-guard.sh && echo "loop-guard.sh syntax OK"
 python3 -c "import json; json.load(open('hooks/hooks.json'))" && echo "hooks.json valid"
 python3 -c "import json; json.load(open('.claude-plugin/plugin.json'))" && echo "plugin.json valid"
 python3 -c "import json; json.load(open('.claude-plugin/settings.json'))" && echo "settings.json valid"

@@ -71,9 +71,10 @@ For suggested next command:
 | PRD ready, no `.do-it/design/` | `/do-it:design` (if UI in scope) |
 | No change folders exist | `/do-it:build` (will bootstrap from PRD §7) |
 | Open change with unchecked UI-first task | `/do-it:build` |
-| Open change at UI-first gate, gate PENDING | `/do-it:review` |
-| Open change past gate, more tasks left | `/do-it:build` (or `/do-it:ralph` for autopilot) |
-| REVISE verdict pending iteration | `/do-it:iterate` |
+| Open change at UI-first gate, gate PENDING | `/do-it:build` — it runs the gate itself (self-check + `ui_verify` driver). Say which driver will be used. |
+| Open change past gate, more tasks left | `/do-it:build` (or `/do-it:loop` for autopilot) |
+| Open change with every task checked, no `### Review —` block for it | `/do-it:review` (the feature review, before archive) |
+| REVISE verdict pending iteration | `/do-it:iterate`, then `/do-it:review` again |
 | Every change archived, every spec implemented | "Project complete. Run `/do-it:prd` to add scope." |
 
 ### Step 3: Render the dashboard
@@ -88,6 +89,7 @@ Use plain text + a couple of Unicode characters (`→ ⋯ ✓ 🔒`). No tables 
 ── Do-it Status ─────────────────────────────────────────────────
 Project       {project_name}          Platforms  {platforms}
 Spec version  {spec_version}          UI-first   {yes|no}
+Cadence       review {review_cadence} · wiki {wiki_cadence} · ui {ui_verify}
 ─────────────────────────────────────────────────────────────────
 
 Features                                  Status         Progress

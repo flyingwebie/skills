@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Do-it status line — context, time, and live Ralph-loop state.
+# Do-it status line — context, time, and live autonomous-loop state.
 # Auto-installs via the plugin's .claude-plugin/settings.json (statusLine).
 #
 # Lines rendered:
 #   1 (identity)  ◆ {project} ▸ {current change} ▸ {done}/{total}   🌿 {branch}{±dirty}
 #   2 (vitals)    [{model}] {ctx-bar} {ctx%} · 🕐{clock} · ⏱{session} · 💰${cost}[ · 5h {rl}%]
-#   3 (RALPH)     🔄 RALPH {●liveness} iter {N}/{MAX} {bar} · {activity} · ⏳{loop elapsed} · auto:{level}
+#   3 (LOOP)      🔄 LOOP|RALPH {●liveness} iter {N}/{MAX} {bar} · {activity} · ⏳{loop elapsed} · auto:{level}
+#                 LOOP  = /do-it:loop  (state: .do-it/loop-state)
+#                 RALPH = /do-it:ralph (state: .claude/do-it-ralph.local.md)
 # Outside a Do-it project only lines 1–2 (compact) are shown; line 3 only while a loop is active.
 #
 # LIVENESS — the important bit for autonomous runs:
-#   The Ralph loop's state file (.claude/do-it-ralph.local.md) persisting on disk does NOT prove
+#   A loop state file persisting on disk does NOT prove
 #   Claude is still working. So line 3's dot is driven by the transcript file's mtime, which keeps
 #   updating while Claude generates and FREEZES the instant it stops:
 #     ● green  "active"  — transcript touched < 45s ago  → Claude is working the loop right now
@@ -77,16 +79,19 @@ ctx_bar() { # 10-cell colored bar for $1 percent
 }
 
 # ---- locate .do-it/ and the loop state file (walk up; handles worktrees/monorepos) ----
-DOIT=""; LOOP=""; ROOT=""
+# Two drivers write state: /do-it:ralph → .claude/do-it-ralph.local.md (YAML
+# frontmatter), /do-it:loop → .do-it/loop-state (KEY=VALUE). Either lights line 3.
+DOIT=""; LOOP=""; ROOT=""; LOOP_KIND=""
 DIR="$PROJ_DIR"
 for _ in 1 2 3 4 5 6 7 8; do
   [[ -z "$DOIT"  && -d "$DIR/.do-it" ]] && { DOIT="$DIR/.do-it"; ROOT="$DIR"; }
-  [[ -z "$LOOP"  && -f "$DIR/.claude/do-it-ralph.local.md" ]] && LOOP="$DIR/.claude/do-it-ralph.local.md"
+  [[ -z "$LOOP"  && -f "$DIR/.claude/do-it-ralph.local.md" ]] && { LOOP="$DIR/.claude/do-it-ralph.local.md"; LOOP_KIND="RALPH"; }
   [[ -n "$DOIT" && -n "$LOOP" ]] && break
   [[ "$DIR" == "/" || -z "$DIR" ]] && break
   DIR=$(dirname "$DIR")
 done
 [[ -z "$ROOT" ]] && ROOT="$PROJ_DIR"
+[[ -z "$LOOP" && -n "$DOIT" && -f "$DOIT/loop-state" ]] && { LOOP="$DOIT/loop-state"; LOOP_KIND="LOOP"; }
 
 # ---- cached expensive bits (git + change counts), 3s per session ----
 CACHE="/tmp/do-it-statusline-${SESSION_ID}"
@@ -139,11 +144,13 @@ fi
 # ---- line 2: vitals ----
 printf '%b\n' "$VIT"
 
-# ---- line 3: RALPH loop (only when a loop state file exists) ----
+# ---- line 3: autonomous loop (only when a loop state file exists) ----
+# `[:=]` so one parser handles both drivers: ralph's YAML frontmatter and
+# /do-it:loop's KEY=VALUE state file.
 if [[ -n "$LOOP" ]]; then
-  ITER=$(grep -m1 '^iteration:'        "$LOOP" | sed 's/iteration: *//;s/[^0-9].*//')
-  MAXI=$(grep -m1 '^max_iterations:'   "$LOOP" | sed 's/max_iterations: *//;s/[^0-9].*//')
-  STARTED=$(grep -m1 '^started_at:'    "$LOOP" | sed 's/started_at: *//;s/"//g')
+  ITER=$(grep -m1 -E '^iteration[:=]'      "$LOOP" | sed -E 's/^iteration[:=] *//;s/[^0-9].*//')
+  MAXI=$(grep -m1 -E '^max_iterations[:=]' "$LOOP" | sed -E 's/^max_iterations[:=] *//;s/[^0-9].*//')
+  STARTED=$(grep -m1 -E '^started_at[:=]'  "$LOOP" | sed -E 's/^started_at[:=] *//;s/"//g')
   [[ "$ITER" =~ ^[0-9]+$ ]] || ITER=1
   [[ "$MAXI" =~ ^[0-9]+$ ]] || MAXI=0
 
@@ -178,5 +185,5 @@ if [[ -n "$LOOP" ]]; then
   fi
   [[ -z "$loopel" ]] && loopel=$(fmt_dur "$(file_age "$LOOP")")
 
-  printf '%b\n' "${MAGENTA}🔄 ${BOLD}RALPH${RESET} ${dot} iter ${BOLD}${ITER}${RESET}/${cap}${bar} ${DIM}·${RESET} ${live} ${DIM}·${RESET} ⏳${loopel} ${DIM}·${RESET} ${DIM}auto:${AUTON}${RESET}"
+  printf '%b\n' "${MAGENTA}🔄 ${BOLD}${LOOP_KIND:-LOOP}${RESET} ${dot} iter ${BOLD}${ITER}${RESET}/${cap}${bar} ${DIM}·${RESET} ${live} ${DIM}·${RESET} ⏳${loopel} ${DIM}·${RESET} ${DIM}auto:${AUTON}${RESET}"
 fi

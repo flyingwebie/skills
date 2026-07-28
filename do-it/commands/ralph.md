@@ -1,10 +1,16 @@
 ---
-description: Start the autonomous Ralph loop in this session. Works task-by-task until done, a gate, or max iterations.
+description: Start the Stop-hook autonomous loop (legacy driver — prefer /do-it:loop). Works task-by-task until done, a gate, or max iterations.
 argument-hint: [max-iterations-default-20]
 allowed-tools: Read, Write, Edit, Bash, Task, AskUserQuestion
 ---
 
-# /ralph — Start the autonomous loop (in-session)
+# /ralph — Start the autonomous loop (in-session, Stop-hook driver)
+
+> **Prefer `/do-it:loop`.** Since v0.10 the recommended autonomous driver is Claude Code's native loop with a deterministic stop condition (`scripts/loop-guard.sh`), which re-feeds a ~20-line prompt instead of the ~130-line contract and decides completion from disk state rather than a token the model chooses to emit.
+>
+> `/do-it:ralph` remains fully supported and unchanged — use it when the native loop isn't available in this environment, or when you specifically want the Stop-hook behavior. **Don't run both on the same project.**
+>
+> Before starting, if the `loop` skill exists here, say so once: *"`/do-it:loop` is the recommended driver in this environment — want that instead?"* If they say no, or it isn't available, continue below without asking again.
 
 The Ralph loop runs **entirely inside this Claude Code session**. There is no external terminal, no `bash doit.sh`, and no `claude --print`. A bundled **Stop hook** (`hooks/stop-hook.sh`) intercepts the session's exit: while the loop is active it blocks the stop and feeds the **same iteration contract** back to you, so you iterate on the project until it's done.
 
@@ -17,12 +23,14 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` and f
 1. **Preflight.** Refuse to start unless the project is loop-ready (see the skill's checklist: `.do-it/specs/_meta.json` parses, at least one open change or a clean bootstrap state, software branch exists or is approved, no blocking open questions).
 2. **Resolve loop settings (ask-if-missing, persist to `_meta.json`).** Read `.do-it/specs/_meta.json`. For each setting below, if the key is **absent**, ask the user with `AskUserQuestion` and **write their choice back to `_meta.json`** so it's never asked again. If `_meta.json` itself doesn't exist, create it (minimally `{}` plus what `/do-it:prd` would set) and ask. If a key is already present, use it silently.
 
-   - **`review_mode`** — *"At the UI-first review gate, should Ralph review automatically or pause for you?"* → `auto` (recommended: the loop runs `/do-it:review` itself, auto-iterates on REVISE, continues) or `manual` (pause at each gate).
+   - **`review_mode`** — *"At the UI-first gate, should Ralph verify the UI itself and continue, or pause for you to look?"* → `auto` (recommended: the loop runs the gate self-check plus the `ui_verify` driver, writes the gate marker when green, and continues) or `manual` (pause at each gate).
    - **`safety_stops`** — *"Should Ralph pause before destructive/irreversible actions (data-loss migrations, history rewrites, secrets/payments)?"* → `true` (recommended) or `false` (stop only for `/do-it:grill`, completion, or max iterations).
+   - **`ui_verify`** — only ask when the project has UI (`frontend_first: true` or a UI-bearing `platforms` list) **and** `platforms` doesn't resolve to exactly one driver. *"How should Ralph prove a screen actually renders at the UI-first gate?"* → `argent` (iOS/Android/Electron simulator driver), `playwright` (browser), `manual` (pause so you look), `none` (mechanical checks only). When `platforms` is unambiguous — mobile-only or web-only — write `auto` without asking.
+   - **`review_cadence`** — ask **only if the user has raised speed or cost**, otherwise take the default silently. *"Review once per feature (fast, the default) or after every task (slower, catches mistakes earlier)?"* → `per-feature` or `per-task`.
 
-   Persist with a structured edit (e.g. `jq --argjson ... '. + {review_mode:..., safety_stops:...}'`), preserving every existing key.
+   Persist with a structured edit (e.g. `jq --argjson ... '. + {review_mode:..., safety_stops:...}'`), preserving every existing key. Don't interrogate the user about keys they've never heard of: everything not listed above takes its documented default.
 3. **Resolve max iterations.** `$1` if given, else `max_iterations_default` from `_meta.json`, else **20**. Refuse values > 100.
-4. **Materialize the contract.** Read the template at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/scripts/PROMPT.md`, substitute `{PROJECT_NAME}`, `{PROJECT_TYPE}`, `{BRANCH_NAME}`, `{CWD}`, and `{PLUGIN_ROOT}` (the **literal absolute path** of the plugin root — the contract's skill/brief/script pointers depend on it, since env vars don't resolve in the re-fed text) from `_meta.json` and the repo. (`review_mode`, `safety_stops`, and `autonomy_level` are **not** substituted — the contract reads them fresh from `_meta.json` each iteration.)
+4. **Materialize the contract.** Read the template at `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/scripts/PROMPT.md`, substitute `{PROJECT_NAME}`, `{PROJECT_TYPE}`, `{BRANCH_NAME}`, `{CWD}`, and `{PLUGIN_ROOT}` (the **literal absolute path** of the plugin root — the contract's skill/brief/script pointers depend on it, since env vars don't resolve in the re-fed text) from `_meta.json` and the repo. (`review_mode`, `safety_stops`, `autonomy_level`, `review_cadence`, `wiki_cadence`, `ui_verify`, and `security_scan` are **not** substituted — the contract reads them fresh from `_meta.json` each iteration, so you can change cadence mid-run without restarting the loop.)
 5. **Write the state file** to `.claude/do-it-ralph.local.md` (this is what activates the Stop hook). Frontmatter then the substituted contract as the body:
 
    ```markdown

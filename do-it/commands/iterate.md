@@ -6,9 +6,11 @@ allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, AskUserQuestion, TodoW
 
 # /do-it:iterate — Apply review fixes
 
-Run after `/do-it:review` returns **REVISE**. Reads the review notes from `.do-it/progress.md` and fixes them under root‑cause discipline (lifted from superpowers `systematic-debugging`).
+Run after a review returns **REVISE**, or after a task's mechanical gate goes red (tests, typecheck, lint, or the credential scan). Reads the review notes from `.do-it/progress.md` — or the failing command's real output — and fixes the cause under root‑cause discipline (lifted from superpowers `systematic-debugging`).
 
-For **REJECT** verdicts, don't use `/do-it:iterate` — the task's box is already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` beside it), so the next `/do-it:build` redoes it cleanly with that context. `/do-it:iterate` is specifically for the "good enough but needs these specific fixes" case.
+A feature-scope REVISE names **Blocking tasks**. Fix only those; touching the rest of the feature invalidates the parts of the review that passed.
+
+For **REJECT** verdicts, don't use `/do-it:iterate` — the blocking tasks are already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` beside them), so the next `/do-it:build` redoes them cleanly with that context. `/do-it:iterate` is specifically for the "good enough but needs these specific fixes" case.
 
 ## Process
 
@@ -30,4 +32,4 @@ Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/iterate-fix/SKILL.md` and f
 
 ## Next step
 
-Tell the user: "Iteration complete. Run `/do-it:review {change-id}/{task-id}` to re‑verify, then `/do-it:build` for the next task."
+Tell the user: "Iteration complete. Run `/do-it:review {change-id}` to re‑verify the feature, then `/do-it:build` for the next task." (After a red-gate fix rather than a REVISE, the re-verification is just the gates re-running green — say that instead.)
