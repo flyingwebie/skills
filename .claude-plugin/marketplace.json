@@ -17,8 +17,8 @@
     },
     {
       "name": "do-it",
-      "description": "Spec-driven MVP builder \u2014 PRD \u2192 Grill \u2192 Design \u2192 Build \u2192 Review \u2192 Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). In-session autonomous Ralph loop (Stop-hook driven \u2014 no external terminal) with subagent-per-task builds and decision checkpoints, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /do-it:status read-only dashboard. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
-      "version": "0.9.1",
+      "description": "Spec-driven MVP builder \u2014 PRD \u2192 Grill \u2192 Design \u2192 Build \u2192 Review \u2192 Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). In-session autonomous Ralph loop (Stop-hook driven \u2014 no external terminal) with subagent-per-task builds and decision checkpoints, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /do-it:status read-only dashboard. v0.10 MVP cadence: build fast, verify continuously, judge once \u2014 Iron Law tests, typecheck, lint and a deterministic credential scan on every task; LLM review and the docs pass once per FEATURE (12 subagent dispatches per 8-task feature instead of 40); UI-first gate proven by driving the real app via argent (mobile) or Playwright (web); new /do-it:loop runs on Claude Code's native loop with a deterministic stop condition (a guard script's exit code, not model judgment), with /do-it:ralph kept as the Stop-hook fallback. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
+      "version": "0.10.0",
       "source": "./do-it",
       "category": "productivity"
     },

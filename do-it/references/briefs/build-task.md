@@ -5,8 +5,8 @@
 You are building exactly ONE task of a Do-it project, then stopping. Follow the `build-loop` skill discipline at `{PLUGIN_ROOT}/skills/build-loop/SKILL.md`, **Step 5 (the per-layer recipe) only**.
 
 Explicitly NOT yours — the thread that dispatched you owns these, and doing them here corrupts the loop:
-- Step 6 bookkeeping: ticking the task box, `progress.md`, `AGENTS.md`, the wiki Ingest, the memo. (The box is ticked only after review passes; ticking it here breaks the verdict model.)
-- Step 7 archive: spec delta, moving the change folder, retrospect, wiki Consolidate.
+- Step 6 bookkeeping: ticking the task box, `progress.md`, `AGENTS.md`, the wiki pass, the memo.
+- Step 7 gate + archive: the UI-first gate marker, spec delta, moving the change folder, feature review, retrospect.
 - Step 8 dispatch: you are already the subagent — never dispatch another one.
 
 Build, test, commit, report. That's it.
@@ -24,12 +24,27 @@ Rules that bind you:
 - One commit for this task, message per `commit_convention`.
 - If you hit a `safety_stops` checkpoint (data-loss migration, secrets/auth/payments, external side effects, spec contradiction) or genuine ambiguity: **STOP. Do not guess or push through.** Report what's needed instead of acting.
 
+**Mechanical gates — ALL must be green before you commit.** No LLM reviewer sees this task (at the default `review_cadence: per-feature`, judgment review happens once, at feature end), so these are the only thing standing between a defect and the next seven tasks built on top of it. Run them, in this order, and report the real output — never "should pass":
+
+```bash
+$typecheck_cmd     # these three come from _meta.json — read them, don't invent them
+$lint_cmd
+$test_cmd
+{PLUGIN_ROOT}/scripts/security-check.sh --worktree    # skip only if security_scan is false
+```
+
+- Any failure → fix the root cause and re-run. Do not commit red, do not soften a test, do not add a suppression comment to silence the scanner.
+- `security-check.sh` exit 1 means a credential is in your diff: remove it, move it to the env/secret store, and tell the dispatcher it needs rotating.
+- `[WARN]` security lines do NOT block you — copy them verbatim into your summary so the feature-end review can judge them in context.
+- Still red after two honest attempts → stop and report `checkpoint:` rather than committing.
+
 Return ONLY this summary (the heavy context dies with you):
 
 ```
 task: {change-id}/{task-id}
 files: {files touched}
 tests: {pass/fail + counts}   typecheck: {…}   lint: {…}
+security: {clean | N blocking (details) | N warnings: <one line each>}
 commit: {sha or "-"}
 reusable: {a discovery worth promoting to AGENTS.md, or "-"}   # admission: cost >1 attempt OR applies to ≥2 future tasks
 checkpoint: {NONE | description of the checkpoint/ambiguity that stopped you}

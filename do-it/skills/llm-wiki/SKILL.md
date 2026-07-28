@@ -2,11 +2,11 @@
 name: llm-wiki
 description: >
   Maintain the project's docs/ directory as an LLM Wiki — a persistent,
-  compounding knowledge base owned by the LLM, read by the user. Four
-  operations: Ingest (per task), Consolidate (per change archive), Query
-  (when asked), Lint (during review). Triggered automatically by
-  /do-it:build, /do-it:review, and the archive step.
-version: 0.2.0
+  compounding knowledge base owned by the LLM, read by the user. Two operations:
+  Pass (write + repair, once per feature by default) and Query (when asked).
+  Triggered automatically at each change archive by /do-it:build and the Ralph
+  loop; the Query op runs whenever someone asks a project-knowledge question.
+version: 0.3.0
 ---
 
 # LLM Wiki — docs/ as a compounding artifact
@@ -23,6 +23,20 @@ Borrowed from [Karpathy's LLM Wiki gist](https://gist.github.com/karpathy/442a6b
 | **The wiki** | `docs/` | LLM (Do-it maintains it) | User reads, LLM also reads as primary context |
 | **The schema** | `CLAUDE.md` at project root + `references/index-format.md`, `log-format.md`, `page-types.md` in this skill | Plugin author (you) + project setup | LLM follows |
 
+## Cadence (v0.10)
+
+`_meta.json.wiki_cadence`, default **`per-feature`**:
+
+| Setting | When the Pass runs | Wiki lags code by |
+|---|---|---|
+| `per-feature` (default) | once, at each change archive, scoped to the whole feature diff | ≤ 1 feature |
+| `per-task` | after every task | ≤ 1 task |
+| `off` | never automatically | until you ask |
+
+Pre-0.10 this was three operations — a light Ingest per task, a heavier Consolidate per archive, and a Lint subagent whose findings were written to `review.md` for the *next* task's Ingest to fix. That round-trip cost a subagent per task and routinely left findings unfixed when a feature ended. There is now **one Pass** that writes, repairs, and verifies in a single dispatch.
+
+Reason to keep it on: `docs/` is what a context-compacted loop reads to get back up to speed. Turning it off makes later iterations more expensive, not cheaper.
+
 ## Freshness stamps (every page, always)
 
 Every wiki page carries frontmatter recording when its claims were last checked against reality:
@@ -33,54 +47,34 @@ last_verified: 2026-07-25 @ a1b2c3d
 ---
 ```
 
-Stamp (or re-stamp) it whenever Ingest or Consolidate touches **or verifies** the page — mirror of map-codebase's `last_mapped_commit`. Lint treats the oldest (or missing) stamps as the highest-priority stale-claim candidates. Pages from before v0.9.0 have no stamp; they get one the first time an operation touches them.
+Stamp (or re-stamp) it whenever a Pass touches **or verifies** the page — mirror of map-codebase's `last_mapped_commit`. An unstamped page is a `wiki-check.sh` finding, and the oldest stamps are the highest-priority stale-claim candidates.
 
-## The four operations
+## The two operations
 
-### 1. Ingest — runs after EVERY task (light)
+### 1. Pass — write, repair, verify (once per feature by default)
 
-Read `references/index-format.md`, `references/log-format.md`, and `references/page-types.md` before the first Ingest of a session. A worked example lives in `references/ingest-example.md`.
+Dispatched as a **fresh subagent** with the brief at `${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-pass.md`, `{PLUGIN_ROOT}` filled with the resolved absolute path. The brief is the procedure; this section is the contract it satisfies.
 
-Granularity: **per task**, not per change — the wiki may never lag the code by more than one task. Keep it light: touch what the task touched, nothing more. The heavier merge work belongs to Consolidate.
+What one Pass does, in order:
 
-0. **Read the current change's `review.md`** (if it exists). Fix every wiki-lint finding listed there first, and check it off in that file. This is the Lint→Ingest feedback loop — findings that nobody reads are findings that never get fixed.
-1. **Read `docs/index.md`** to know what pages exist and what's covered.
-2. **Identify affected entity pages** from the task's entry in `tasks.md` and the files actually touched (git diff of the task's commit).
-3. **For each affected entity:**
-   - If a page exists at `docs/entities/<entity>.md`, update it. Don't rewrite — surgical edits.
-   - If no page exists, create one using the entity page template (`page-types.md`).
-   - Stamp `last_verified` with today + the task's short SHA.
-4. **For each new concept** (cross-cutting topic that emerged), create `docs/concepts/<concept>.md` if it would be useful to a future reader. Stamp it.
-5. **Update `docs/index.md`** — add new pages, update one-line summaries for changed pages.
-6. **Append to `docs/log.md`:**
-   ```
-   ## [YYYY-MM-DD] ingest | {change-id}/{task-id} {task title}
-   - Pages updated: {list}
-   - Pages created: {list}
-   - Key facts captured: {1-3 bullet lines}
-   ```
-7. **Update `docs/overview.md`** only if the task shifts the one-paragraph project summary (rare per-task; common per-change).
+1. Read `docs/index.md` — always first. Bootstrap `docs/` if absent (below).
+2. Work from the **diff**, not the task titles: identify the entities actually touched.
+3. Update or create `docs/entities/<entity>.md` per affected entity — surgical edits, never wholesale rewrites. Stamp each.
+4. Create `docs/concepts/<concept>.md` for genuinely cross-cutting topics the feature introduced. A concept page per feature is a smell.
+5. Merge and dedupe pages that overlap after this feature's work.
+6. Run `${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh` and **fix** everything it reports — orphans, index entries with missing files, unstamped pages.
+7. Apply the judgment checks the script cannot, and fix them in place:
+   - **Contradictions** — one page claims X while another claims not-X.
+   - **Stale claims** — a page describes code that no longer exists at HEAD.
+   - **Missing cross-refs** — an entity page names a concept without linking to its page.
+8. Update `docs/index.md`, and `docs/overview.md` if the feature shifted the one-paragraph summary.
+9. Append exactly **one** `docs/log.md` entry for the pass.
 
-**Ingest is done when** (verify, don't assume):
-- [ ] every page created/updated this Ingest is listed in `index.md`
-- [ ] every touched page carries a fresh `last_verified` stamp
-- [ ] the `log.md` entry is appended
-- [ ] no page was created outside `entities/`, `concepts/`, `synthesis/`, `design-system/`
-- [ ] every `review.md` finding is either fixed-and-checked-off or explicitly deferred with a reason
+**Pass is done when** `wiki-check.sh` exits with zero findings and the log entry is appended.
 
-### 2. Consolidate — runs at every change archive (heavier)
+**Findings are fixed, never filed.** Nothing downstream reads a `review.md` any more.
 
-Per-task Ingest optimizes for freshness and accumulates small debts; Consolidate pays them when the change ships (build-loop Step 7 / the contract's PASS-archive branch, alongside `retrospect`):
-
-1. **Merge/dedupe** — pages that grew overlapping content during the change get folded; a synthesis page that superseded a concept page absorbs it (leave a one-line pointer, delete on the next Consolidate).
-2. **Fix orphans and gaps** — run `${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh`; repair everything it reports (orphan pages, index entries with missing files, unstamped pages).
-3. **Verify the change's claims** — re-read the pages touched during this change against the final merged code; re-stamp `last_verified` with the archive commit.
-4. **Update `overview.md`** for the shipped change.
-5. **Log it:** `## [YYYY-MM-DD] consolidate | {change-id}` with pages merged/repaired.
-
-**Consolidate is done when** `wiki-check.sh` exits with zero findings and the log entry is appended.
-
-### 3. Query — runs when the user asks a project-knowledge question
+### 2. Query — when the user asks a project-knowledge question
 
 Order of reads:
 
@@ -90,27 +84,17 @@ Order of reads:
 
 Don't grep raw source when the wiki has the answer. The wiki exists so you don't. (Exception: the page's `last_verified` stamp is older than the last commit touching that entity — then verify against source and re-stamp.)
 
-### 4. Lint — runs during every `/do-it:review`
-
-Dispatched as a fresh subagent with the brief at `${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-lint.md`. Deterministic checks (orphans, index gaps, missing stamps) come from `scripts/wiki-check.sh`; the subagent adds the judgment checks:
-
-- **Contradictions** — does any page claim X while another claims not-X?
-- **Stale claims** — does any entity page describe code that no longer exists? Prioritize oldest/missing `last_verified` stamps.
-- **Missing cross-refs** — does an entity page mention a concept without linking to its page?
-
-For each issue, **propose a fix in the review notes** (write to `.do-it/changes/<id>/review.md`). Don't fix during lint — the next Ingest's Step 0 reads that file and fixes them.
-
 ## The two critical files
 
 ### `docs/index.md` — read first, always
 
-A catalog of every page in the wiki. One line per page. Organized by category. Updated on every Ingest.
+A catalog of every page in the wiki. One line per page, organized by category. Updated on every Pass.
 
 See `references/index-format.md` for the exact format.
 
 ### `docs/log.md` — chronological, append-only
 
-Every ingest, consolidate, lint pass, and significant query gets a log entry. Prefix format `## [YYYY-MM-DD] <op> | <title>` so `grep "^## \[" docs/log.md | tail -10` shows the last 10 events.
+Every pass, retrospective, and significant query gets a log entry. Prefix format `## [YYYY-MM-DD] <op> | <title>` so `grep "^## \[" docs/log.md | tail -10` shows the last 10 events.
 
 See `references/log-format.md` for the exact format.
 
@@ -136,30 +120,31 @@ In Do-it terms:
 - **Curate sources** = write the PRD, propose changes, accept/reject reviews.
 - **Direct the analysis** = run commands, react to surfaced issues.
 - **Ask good questions** = use the wiki as a knowledge base in subsequent conversations.
-- **Everything else** = Do-it's job: maintain the wiki on every task, archive, review, and query.
+- **Everything else** = Do-it's job: maintain the wiki at every feature boundary, and on query.
 
-The user should **never** be asked to write docs/. If they want to, they can — but the LLM owns it, and on the next Ingest the LLM will reconcile.
+The user should **never** be asked to write docs/. If they want to, they can — but the LLM owns it, and on the next Pass the LLM will reconcile.
 
 ## Bootstrap
 
-**Greenfield** — when `/do-it:build` runs for the first time and `docs/` doesn't exist yet:
+**Greenfield** — when the first Pass runs and `docs/` doesn't exist yet:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/references/docs-template/index.md` to `docs/index.md`.
 2. Copy `references/docs-template/log.md` to `docs/log.md`.
 3. Copy `references/docs-template/overview.md` to `docs/overview.md`, filling in from the PRD's section 1.
 4. Create `docs/entities/`, `docs/concepts/`, and `docs/synthesis/` with their `README.md` placeholders from the template dir.
 5. If `.do-it/design/` exists, copy a mirror to `docs/design-system/`.
-6. **Stamp every copied page** with `last_verified: <date> @ <short-sha>` frontmatter (the templates ship without it). An unstamped page is a `wiki-check.sh` finding, so skipping this makes Consolidate's "zero findings" gate unsatisfiable from day one.
+6. **Stamp every copied page** with `last_verified: <date> @ <short-sha>` frontmatter (the templates ship without it). An unstamped page is a `wiki-check.sh` finding, so skipping this makes the Pass's "zero findings" gate unsatisfiable from day one.
 7. Append a log entry: `## [YYYY-MM-DD] bootstrap | docs/ initialized`.
 
-**Brownfield** — `/do-it:map` seeds `docs/` from `.do-it/codebase/` when no wiki exists (see map-codebase's "Seed the wiki" step); the first Ingest then builds on those stubs instead of an empty shell.
+**Brownfield** — `/do-it:map` seeds `docs/` from `.do-it/codebase/` when no wiki exists (see map-codebase's "Seed the wiki" step); the first Pass then builds on those stubs instead of an empty shell.
 
 ## Anti-patterns
 
 - ❌ Asking the user to write to `docs/`. The wiki is LLM-owned.
 - ❌ Rewriting an entity page when a surgical edit would do.
-- ❌ Skipping Ingest after a task, or Consolidate after an archive. The wiki must compound or it stops being useful.
-- ❌ Ignoring `review.md` findings at Ingest Step 0 — that silently breaks the Lint→Ingest loop.
+- ❌ Documenting what the tasks said instead of what the diff did.
+- ❌ Reporting a wiki finding instead of fixing it. There is no consumer for findings any more.
+- ❌ Skipping the Pass at a change archive. At per-feature cadence, that archive *is* the only scheduled write.
 - ❌ Touching a page without re-stamping `last_verified`.
 - ❌ Grepping source when `docs/` has a fresh answer.
 - ❌ Letting `docs/index.md` go stale. It's the entry point; if it's wrong, the whole wiki is wrong.

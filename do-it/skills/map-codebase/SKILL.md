@@ -151,7 +151,7 @@ If `docs/index.md` does NOT exist after mapping, bootstrap the LLM Wiki from the
 4. Stamp every seeded page's frontmatter `last_verified: {date} @ {last_mapped_commit}` and list them all in `docs/index.md`.
 5. Append `## [{date}] bootstrap-from-map | docs/ seeded from .do-it/codebase/` to `docs/log.md`.
 
-If `docs/index.md` already exists, skip — the wiki is live; Ingest/Consolidate own it.
+If `docs/index.md` already exists, skip — the wiki is live; the wiki pass owns it.
 
 **Done when:** every seeded page is indexed and stamped, and the log entry exists (`${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh` reports zero findings).
 

@@ -46,15 +46,16 @@ Check, in order:
 | Brownfield without prior state | Run `/do-it:map` first, then `/do-it:prd` against the map. |
 | Brownfield with GSD/Superpowers state | Run `/do-it:map --migrate` to convert prior state, then `/do-it:prd`. |
 | Do-it project, no design yet, project_type=software with UI | Run `/do-it:design`. |
-| Do-it project, has design, no in-flight change | Run `/do-it:build` to start the next change. |
+| Do-it project, has design, no in-flight change | Run `/do-it:build` to start the next change — or `/do-it:loop` to build the whole thing autonomously. |
 | Do-it project, in-flight change, not built yet | Run `/do-it:build` to advance the current change. |
-| Do-it project, change built but not reviewed | Run `/do-it:review`. |
-| Do-it project, review REVISE verdict | Run `/do-it:iterate`. |
+| Do-it project, change at the UI-first gate (all `ui-*` checked, no `<!-- gate-passed -->`) | Run `/do-it:build` — it runs the gate itself (self-check + UI verification). |
+| Do-it project, change with every task checked but no review block | Run `/do-it:review` — the feature review before archive. |
+| Do-it project, review REVISE verdict | Run `/do-it:iterate`, then `/do-it:review` again. |
 | Do-it project, every spec satisfied | Tell the user "All shipped — run `/do-it:prd` to add new scope." |
 
 ### Step 3: Argument override
 
-If `$1` is one of `prd | map | grill | design | build | review | iterate | ralph`, **respect the user's choice** instead of routing. They know what they want. Just confirm the prerequisites are met, then run that command.
+If `$1` is one of `prd | map | grill | design | build | review | iterate | loop | ralph`, **respect the user's choice** instead of routing. They know what they want. Just confirm the prerequisites are met, then run that command.
 
 ### Step 4: Present the routing
 
