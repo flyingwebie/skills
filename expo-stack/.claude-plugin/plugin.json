@@ -1,0 +1,30 @@
+{
+  "name": "expo-stack",
+  "version": "0.2.0",
+  "description": "Scaffolds a production-grade Expo app on one opinionated stack — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + react-i18next + onboarding, with an Expo-UI-first UI layer, react-native-ease/Reanimated/Skia motion split, a premium-UI audit, and post-scaffold commands for setup, rebranding, onboarding, monetization and languages. Always resolves the latest Expo SDK; bun/pnpm/yarn workspaces supported. Composes with the official expo, convex, better-auth, uniwind, revenuecat and mobbin skill packs instead of duplicating them.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://www.flyingweb.ie"
+  },
+  "keywords": [
+    "expo",
+    "expo-router",
+    "react-native",
+    "convex",
+    "self-hosted",
+    "better-auth",
+    "uniwind",
+    "tailwind",
+    "i18n",
+    "onboarding",
+    "revenuecat",
+    "reanimated",
+    "skia",
+    "flash-list",
+    "expo-ui",
+    "eas",
+    "scaffold",
+    "monorepo",
+    "bun"
+  ]
+}

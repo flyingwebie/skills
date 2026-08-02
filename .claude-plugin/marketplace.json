@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "fws-skills",
-  "version": "2.8.0",
-  "description": "Claude Code plugins and agent skills for product, development, and agency workflows \u2014 by Flying Web Solutions",
+  "version": "2.9.1",
+  "description": "Claude Code plugins and agent skills for product, development, and agency workflows — by Flying Web Solutions",
   "owner": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -17,14 +17,14 @@
     },
     {
       "name": "do-it",
-      "description": "Spec-driven MVP builder \u2014 PRD \u2192 Grill \u2192 Design \u2192 Build \u2192 Review \u2192 Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). In-session autonomous Ralph loop (Stop-hook driven \u2014 no external terminal) with subagent-per-task builds and decision checkpoints, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /do-it:status read-only dashboard. v0.10 MVP cadence: build fast, verify continuously, judge once \u2014 Iron Law tests, typecheck, lint and a deterministic credential scan on every task; LLM review and the docs pass once per FEATURE (12 subagent dispatches per 8-task feature instead of 40); UI-first gate proven by driving the real app via argent (mobile) or Playwright (web); new /do-it:loop runs on Claude Code's native loop with a deterministic stop condition (a guard script's exit code, not model judgment), with /do-it:ralph kept as the Stop-hook fallback. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
+      "description": "Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate. Designer-led UI-first workflow via the adapter pattern (real UI from day one, backend wired in behind it). In-session autonomous Ralph loop (Stop-hook driven — no external terminal) with subagent-per-task builds and decision checkpoints, brownfield mapping, psychology-driven UX, self-maintaining LLM Wiki docs, and a /do-it:status read-only dashboard. v0.10 MVP cadence: build fast, verify continuously, judge once — Iron Law tests, typecheck, lint and a deterministic credential scan on every task; LLM review and the docs pass once per FEATURE (12 subagent dispatches per 8-task feature instead of 40); UI-first gate proven by driving the real app via argent (mobile) or Playwright (web); new /do-it:loop runs on Claude Code's native loop with a deterministic stop condition (a guard script's exit code, not model judgment), with /do-it:ralph kept as the Stop-hook fallback. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, and Karpathy's LLM Wiki.",
       "version": "0.10.0",
       "source": "./do-it",
       "category": "productivity"
     },
     {
       "name": "fws-client-discovery",
-      "description": "Complete client discovery workflow \u2014 sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
+      "description": "Complete client discovery workflow — sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
       "version": "1.2.0",
       "source": "./fws-client-discovery",
       "category": "productivity"
@@ -38,23 +38,30 @@
     },
     {
       "name": "magic-ui-ux",
-      "description": "Psychology-driven UI/UX design plugin \u2014 combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
+      "description": "Psychology-driven UI/UX design plugin — combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
       "version": "1.2.0",
       "source": "./magic-ui-ux",
       "category": "design"
     },
     {
       "name": "etchwp",
-      "description": "Builds Etch components live via the Etch Connector or as paste-ready markup \u2014 BEM naming, enforced ACSS 4.x tokens when AutomaticCSS is detected.",
+      "description": "Builds Etch components live via the Etch Connector or as paste-ready markup — BEM naming, enforced ACSS 4.x tokens when AutomaticCSS is detected.",
       "version": "2.0.0",
       "source": "./etchwp",
       "category": "developer-tools"
     },
     {
       "name": "stack-agents",
-      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Expo, Convex, Supabase, and Clerk \u2014 with Context7 docs, Tailwind v4, shadcn/ui, NativeWind v5, and psychology-driven UX",
-      "version": "1.0.0",
+      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Convex, Supabase, and Clerk — with Context7 docs, Tailwind v4, shadcn/ui, and psychology-driven UX. Expo / React Native is owned by the expo-stack plugin.",
+      "version": "1.1.0",
       "source": "./stack-agents",
+      "category": "developer-tools"
+    },
+    {
+      "name": "expo-stack",
+      "description": "Scaffolds a production-grade Expo app on one opinionated stack — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + react-i18next + pre/post sign-in onboarding, with an Expo-UI-first UI layer (FlashList v2, TrueSheet, keyboard-controller, gifted-charts, calendars, pager-view), a react-native-ease / Reanimated / Skia motion split, a premium-UI audit that verifies on a real device via argent, and post-scaffold commands — /setup, /rebrand, /customize-onboarding, /configure-monetization, /add-language. Always resolves the latest Expo SDK — nothing is pinned except the mandatory better-auth version set, which is derived from the Convex component. bun/pnpm/yarn workspaces with the hoisting React Native actually needs. Composes with the official expo, convex, better-auth, uniwind, revenuecat, true-sheet, code-with-beto and mobbin skill packs instead of duplicating them. Distilled from Expo's engineering blog and Code with Beto.",
+      "version": "0.2.0",
+      "source": "./expo-stack",
       "category": "developer-tools"
     }
   ]

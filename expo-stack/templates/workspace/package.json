@@ -1,0 +1,16 @@
+{
+  "name": "{{SLUG}}-workspace",
+  "private": true,
+  "packageManager": "{{PM_FIELD}}",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "{{PM_FILTER}} start",
+    "ios": "{{PM_FILTER}} ios",
+    "android": "{{PM_FILTER}} android",
+    "typecheck": "{{PM_RUN_ALL}} typecheck",
+    "lint": "{{PM_RUN_ALL}} lint"
+  }
+}
