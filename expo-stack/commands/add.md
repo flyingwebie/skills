@@ -1,7 +1,7 @@
 ---
 description: "Layer one part of the expo-stack onto an existing Expo app"
 allowed-tools: Read, Write, Edit, Bash(node:*,npx:*,bunx:*,bun:*,pnpm:*,yarn:*,npm:*,ls:*,cat:*), Glob, Grep
-argument-hint: "<uniwind|convex-auth|i18n|ui-kit|motion|revenuecat|premium> [--dry-run]"
+argument-hint: "<uniwind|convex-auth|i18n|ui-kit|motion|revenuecat|deep-linking|premium> [--dry-run]"
 ---
 
 # /expo-stack:add
@@ -18,6 +18,7 @@ Add one layer to an app that already exists. Brownfield-safe: the script install
 | `ui-kit` | FlashList, TrueSheet, keyboard-controller, charts, calendars, pager, Expo UI |
 | `motion` | react-native-ease, Reanimated, Skia |
 | `revenuecat` | Purchases + paywall UI, entitlement helper |
+| `deep-linking` | `+native-intent.tsx` rewrite hook, link helpers, the Universal/App Links checklist |
 | `premium` | pressto + expo-haptics press feedback |
 
 ## Run it
@@ -42,6 +43,7 @@ So after the script runs, you make those edits yourself. Read the relevant skill
 | `ui-kit` | `expo-stack-ui-kit` | `KeyboardProvider` at the root |
 | `motion` | `expo-stack-motion` | `react-native-ease` needs a prebuild + recompile |
 | `revenuecat` | `expo-stack-monetization` | `configurePurchases()` at the root; needs a dev build |
+| `deep-linking` | `expo-stack-deep-linking` | Both platforms' link config, or it silently works on one; hold the link until every gate settles |
 | `premium` | `expo-stack-premium-ui` | `PressablesConfig` at the root so one setting governs the app |
 
 ## Existing conventions win

@@ -36,7 +36,7 @@ Scripts back the mechanical half of several of these: `scaffold.mjs`, `versions.
 ## Non-negotiables (all paths)
 
 1. **Never hardcode a package version in generated code.** Expo-aware packages go in via `expo install`; everything else resolves `latest` at scaffold time. `scripts/versions.mjs` owns resolution and writes `.expo-stack/resolved-versions.json` as the receipt. The single mandatory pin is `better-auth` ↔ `@better-auth/expo` ↔ `@convex-dev/better-auth` — derive it from the component's peer range, never guess. See `skills/expo-stack-versions`.
-2. **`src/app` holds routes only.** Every route file is a thin re-export of a `src/screens/*` component. No state, no fetching, no layout logic in a route file.
+2. **`src/app` holds routes only.** Every route file is a thin re-export of a `src/screens/*` component. No state, no fetching, no layout logic in a route file. Exactly two non-screen files are allowed there and both stay thin: `+api.ts` (logic in `src/server/`) and `+native-intent.tsx` (logic in `src/lib/`).
 3. **Platform extensions over `Platform.OS` branches** for anything more than a one-liner: `.ios.tsx`, `.android.tsx`, `.native.tsx`, `.web.tsx`. A default (extension-less) file must always exist.
 4. **`withUniwindConfig` is the outermost Metro wrapper.** Any other `with*Config` goes inside it.
 5. **Never mix Convex cloud and self-hosted env vars.** `CONVEX_DEPLOYMENT` and `CONVEX_SELF_HOSTED_URL` are mutually exclusive — Convex refuses to run with both, and that guard is a feature.
@@ -45,6 +45,7 @@ Scripts back the mechanical half of several of these: `scaffold.mjs`, `versions.
 8. **One lockfile.** Detect the package manager once (`--pm` → lockfile → `packageManager` field → `bun` → `npm`) and route every install through it.
 9. **Prefer native RN style props over a library**: `boxShadow`, `gap`, `filter`, `mixBlendMode`, experimental `backgroundImage` linear-gradient. See `skills/expo-stack-styling` — this is the single most common category of AI-generated mistake in React Native.
 10. **Restraint in motion.** Enter/exit and state transitions only, unless the user asks for more. Reproduce jank in a **release** build before optimizing anything.
+11. **No visual judgement without a screenshot.** Layout, balance and hierarchy cannot be assessed by reading JSX. Run the app, capture the screen, critique it by principle name — or state that the visual pass did not run. See `expo-stack-visual-design`.
 
 ## Compose, don't duplicate
 
@@ -59,6 +60,7 @@ The official packs own their own API surface. Install them (`/expo-stack:doctor`
 | RevenueCat paywalls, testing | `revenuecat/ai-toolkit` |
 | TrueSheet | `lodev09/react-native-true-sheet` |
 | Theming, app icon, local builds | `code-with-beto/skills` |
+| ASO audit, keyword research, metadata | `eronred/aso-skills` |
 | Design references (paid plan) | `mobbin/skills` + Mobbin MCP |
 
 Our skills own the **seams** (Convex ↔ Better Auth ↔ Router guards ↔ onboarding ↔ i18n), the **decision tables** where two libraries overlap, and the libraries nobody publishes a skill for.
@@ -74,9 +76,12 @@ Our skills own the **seams** (Convex ↔ Better Auth ↔ Router guards ↔ onboa
 | `expo-stack-onboarding` | Pre/post sign-in onboarding, gating, persistence |
 | `expo-stack-i18n` | react-i18next setup, device locale, user override |
 | `expo-stack-motion` | ease vs Reanimated vs Skia |
-| `expo-stack-ui-kit` | Sheets, charts, lists, pickers, calendars, keyboard, pager |
-| `expo-stack-premium-ui` | The "feels premium" checklist + audit mode |
-| `expo-stack-monetization` | RevenueCat, entitlement gating, paywall placement |
+| `expo-stack-ui-kit` | Sheets, charts, lists, pickers, calendars, keyboard, pager, icons |
+| `expo-stack-premium-ui` | How it **behaves** — the "feels premium" checklist + audit mode |
+| `expo-stack-visual-design` | How it **looks** — the eight principles + screenshot-critique loop |
+| `expo-stack-deep-linking` | Scheme, Universal/App Links, `+native-intent.tsx`, deferred links |
+| `expo-stack-monetization` | RevenueCat, entitlement gating, paywall as a product, trial/pricing decisions |
+| `expo-stack-aso` | Store metadata, keywords, screenshots, review prompts, listing localization |
 
 ## Verification is not optional
 

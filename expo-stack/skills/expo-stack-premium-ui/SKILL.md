@@ -11,6 +11,8 @@ Distilled from [Beto's "How I Make My Apps Feel Premium"](https://codewithbeto.d
 
 Two modes: **build** (apply while writing a screen) and **audit** (`/expo-stack:polish`).
 
+**Scope:** this is how an app *behaves*. How it *looks* — contrast, hierarchy, white space, and the screenshot-critique loop that lets an agent judge them — is `expo-stack-visual-design`. Both are needed and they fail independently: a beautifully composed screen with a flat button still feels cheap under a finger, and a screen that passes every check below can still look generated.
+
 ## 1. Press feedback
 
 **Nothing interactive may be a flat rectangle.** Between finger-down and the action firing there is ~100 ms in which a good app acknowledges the touch — a small scale-down that makes the control feel like a physical object. A cheap app does nothing until the action completes.
@@ -100,6 +102,12 @@ Treating `undefined` as empty means the empty state flashes on every load — su
 **Native platform colours.** For system-feeling surfaces use `Colors.ios.*` / `Colors.android.dynamic.*` rather than brand tokens. Dark mode becomes automatic and Android follows the user's wallpaper (Material You) — the app adapts to the device instead of imposing on it. Brand tokens for brand surfaces, platform colours for system surfaces. `code-with-beto/skills` → `theming` scaffolds a `useColors()` hook that unifies both.
 
 **Sheets, not modals.** `presentation: 'formSheet'` with detents over `Modal`. Liquid Glass on iOS 26, correct drag physics, and the screen behind stays visible so context is not lost. A full-screen `Modal` for what is really a picker is a web habit.
+
+## Beyond the app window
+
+Out of the scaffold's default scope, but increasingly what users read as "a real app": home-screen **widgets**, **Live Activities**, **App Intents** and **Spotlight** indexing on iOS. `expo-apple-targets` is the way into that native code from an Expo project without ejecting the rest of it.
+
+Worth raising when the product has a state a user would want glanceable — a countdown, a balance, a delivery, a streak. Not worth building speculatively: each is a separate native target with its own review surface, and a widget nobody asked for is cost with no signal.
 
 ## Audit mode
 

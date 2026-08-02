@@ -23,6 +23,7 @@ What it verifies — all of it detectable, none of it requiring judgement:
 - **Workspace** — pnpm has `node-linker=hoisted` and `pnpm-workspace.yaml`; Yarn ≥2 has `nodeLinker: node-modules`; exactly one lockfile.
 - **Better Auth** — `better-auth` and `@better-auth/expo` match exactly.
 - **Icons** — no mixed vector-icon packages; flags `@expo/vector-icons`.
+- **Linking** — a scheme is declared at all; `associatedDomains` and `intentFilters` are both present or both absent, never one; a hand-written `+native-intent.tsx` passes `/api/auth` through untouched.
 - **Convex** — `http.ts` exists and calls `registerRoutes`; `trustedOrigins` contains the app scheme from `app.json`.
 - **Source patterns** — `@react-navigation/*` imports, `KeyboardAvoidingView`, `TouchableOpacity`, legacy shadow props, `estimatedItemSize`, interpolation inside a class name. Comment lines are skipped.
 

@@ -158,4 +158,12 @@ Better still, wrap once with `pressto`, which bundles the press animation and ha
 - Never mix `@expo/vector-icons`, the old `react-native-vector-icons`, and the scoped packages. Mixed packages render glyphs as `?` or empty squares.
 - Payoff is real: around 4 MB of bundle and assets, because the wrapper tends to ship every icon font whether you use it or not.
 
+Install only the packs you use — that is the whole point:
+
+```bash
+npx expo install @react-native-vector-icons/lucide
+```
+
+Two things the scoped packages add beyond parity: sets that never existed in the wrapper (Lucide among them), and **type-checked icon names** for custom sets built with `createIconSetFromFontello` / `createIconSetFromIcoMoon`. A custom brand icon set is now a generator away rather than a manual font-map, so there is no longer a reason to reach for a generic pack when the design calls for specific marks.
+
 On iOS, `expo-symbols` (SF Symbols) is usually the better choice for system-looking icons.

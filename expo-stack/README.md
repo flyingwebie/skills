@@ -124,6 +124,7 @@ Brownfield-safe: installs, writes **new files only**, never overwrites, and repo
 | `ui-kit` | FlashList, TrueSheet, keyboard-controller, charts, calendars, pager, Expo UI |
 | `motion` | react-native-ease, Reanimated, Skia |
 | `revenuecat` | Purchases + paywall UI, entitlement helper |
+| `deep-linking` | `+native-intent.tsx` rewrite hook, link helpers, the Universal/App Links checklist |
 | `premium` | pressto + expo-haptics press feedback |
 
 It deliberately will not edit your `_layout.tsx` or `metro.config.js` — those are edits that must respect what is already there, so it tells you exactly what to change and leaves it to you.
@@ -137,6 +138,7 @@ Exits 1 on any error, so it works as a CI gate. Checks:
 - Workspace hoisting (`node-linker=hoisted` / `nodeLinker: node-modules`); exactly one lockfile
 - `better-auth` and `@better-auth/expo` match exactly
 - No mixed vector-icon packages
+- A URL scheme is declared; `associatedDomains` and `intentFilters` are both present or both absent; `+native-intent.tsx` passes auth callbacks through
 - `convex/http.ts` exists and calls `registerRoutes`; `trustedOrigins` contains the app scheme
 - Source patterns: `@react-navigation/*` imports, `KeyboardAvoidingView`, `TouchableOpacity`, legacy shadow props, `estimatedItemSize`, interpolation inside a class name
 
@@ -220,15 +222,18 @@ Loaded automatically when relevant; read them before changing generated code.
 | `expo-stack-onboarding` | Pre/post sign-in flows, gating, persistence |
 | `expo-stack-i18n` | react-i18next, device locale, user override |
 | `expo-stack-motion` | ease vs Reanimated vs Skia |
-| `expo-stack-ui-kit` | Sheets, charts, lists, pickers, calendars, keyboard, pager |
-| `expo-stack-premium-ui` | The "feels premium" checklist + audit mode |
-| `expo-stack-monetization` | RevenueCat, entitlement gating, paywall placement |
+| `expo-stack-ui-kit` | Sheets, charts, lists, pickers, calendars, keyboard, pager, icons |
+| `expo-stack-premium-ui` | How it **behaves** — the "feels premium" checklist + audit mode |
+| `expo-stack-visual-design` | How it **looks** — the eight principles + screenshot-critique loop |
+| `expo-stack-deep-linking` | Scheme, Universal/App Links, `+native-intent.tsx`, deferred links |
+| `expo-stack-monetization` | RevenueCat, entitlement gating, paywall as a product, trial/pricing decisions |
+| `expo-stack-aso` | Store metadata, keywords, screenshots, review prompts, listing localization |
 
 ## Composes with the official skill packs
 
 `/expo-stack:doctor --install-skills` installs these rather than re-documenting them:
 
-`expo/skills` · `get-convex/agent-skills` · `better-auth/skills` · `uni-stack/uniwind` · `revenuecat/ai-toolkit` · `lodev09/react-native-true-sheet` · `code-with-beto/skills` · `mobbin/skills`
+`expo/skills` · `get-convex/agent-skills` · `better-auth/skills` · `uni-stack/uniwind` · `revenuecat/ai-toolkit` · `lodev09/react-native-true-sheet` · `code-with-beto/skills` · `eronred/aso-skills` · `mobbin/skills`
 
 Ours own the integration seams, the decision tables, and the libraries nobody else covers.
 
@@ -256,10 +261,12 @@ Entirely optional. Without it the plugin works from its own checklist and says s
 | Purchases silently do nothing | Running in Expo Go — RevenueCat needs a development build |
 | Works in Expo Go, crashes in a dev build | Duplicate native deps — run `npx expo-doctor` |
 | Animation janky in development | Reproduce in a **release** build first; debug numbers are meaningless |
+| Deep link opens the browser, not the app | One platform's link config is missing, or the hosted AASA/assetlinks file is wrong — run `/expo-stack:doctor` |
+| Deep link opens the app but lands on the wrong screen | A root-layout gate replaced it. Hold the link until every gate settles, then `replace()` once |
 
 ## Credits
 
-Distilled from [Expo's engineering blog](https://expo.dev/blog) (folder structure, app variants, the App&Flow animation benchmark, Router v56 decoupling, OTA practices, vector-icon migration) and [Code with Beto](https://codewithbeto.dev) (Expo UI tips, native style props, keyboard avoidance, the premium-feel checklist, SDK breakdowns).
+Distilled from [Expo's engineering blog](https://expo.dev/blog) — folder structure, app variants, the App&Flow animation benchmark, Router v56 decoupling, OTA practices, vector-icon migration, deferred deep linking, the visual-design principles, the subscription-economics data, and ASO in an AI workflow — and [Code with Beto](https://codewithbeto.dev) (Expo UI tips, native style props, keyboard avoidance, the premium-feel checklist, SDK breakdowns).
 
 Beto also ships `@codewithbeto/ship`, which scaffolds his Platano template — that path needs a Code with Beto Pro subscription, so this plugin scaffolds its own.
 

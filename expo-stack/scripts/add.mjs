@@ -106,6 +106,19 @@ const FEATURES = {
       'App Review requires a visible restore-purchases action and links to terms + privacy on the paywall',
     ],
   },
+  'deep-linking': {
+    describe: 'Universal / App Links + the +native-intent rewrite hook',
+    expoManaged: ['expo-linking'],
+    resolved: [],
+    files: ['src/app/+native-intent.tsx', 'src/lib/linking.ts'],
+    manual: [
+      'app.config.ts — ios.associatedDomains ["applinks:<domain>"] AND android.intentFilters with autoVerify. Adding only one means the link opens the browser on the other platform',
+      'Host /.well-known/apple-app-site-association (no extension, application/json) and /.well-known/assetlinks.json over HTTPS with no redirects — assetlinks needs the SHA-256 of the cert that actually ships, i.e. the EAS one',
+      'Native config: rebuild. Associated domains and intent filters never take effect over OTA',
+      'Hold a resolved link until every root-layout gate settles (intro, session, onboarding), then router.replace() exactly once — otherwise the auth redirect swallows it',
+      'For deferred links (user installs BECAUSE of the link) add Detour or an attribution SDK — see src/lib/linking.ts',
+    ],
+  },
   premium: {
     describe: 'Press feedback + haptics (pressto)',
     expoManaged: ['expo-haptics', 'react-native-gesture-handler', 'react-native-reanimated', 'react-native-worklets'],
