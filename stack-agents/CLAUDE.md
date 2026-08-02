@@ -2,7 +2,9 @@
 
 ## What This Plugin Does
 
-stack-agents provides 6 opinionated subagents that auto-trigger when you work with specific tech stacks. Each agent enforces best practices, fetches current docs via Context7 MCP, and (for frontend agents) applies psychology-driven UI/UX principles.
+stack-agents provides 5 opinionated subagents that auto-trigger when you work with specific tech stacks. Each agent enforces best practices, fetches current docs via Context7 MCP, and (for frontend agents) applies psychology-driven UI/UX principles.
+
+**Expo / React Native is not here.** It moved to the `expo-stack` plugin, which scaffolds a whole opinionated mobile stack instead of advising on libraries. Route mobile work there.
 
 ## Agents
 
@@ -10,7 +12,6 @@ stack-agents provides 6 opinionated subagents that auto-trigger when you work wi
 |-------|-------|------|
 | `tanstack-start` | TanStack Start + Router + Query + shadcn/ui + Tailwind v4 | Frontend |
 | `nextjs` | Next.js 15 App Router + shadcn/ui + Tailwind v4 | Frontend |
-| `expo` | Expo + React Native + NativeWind v5 | Frontend |
 | `convex` | Convex backend (queries, mutations, actions, schema) | Backend |
 | `supabase` | Supabase platform (Postgres, RLS, Auth, Edge Functions) | Backend |
 | `clerk` | Clerk authentication (multi-framework) | Backend |
@@ -54,7 +55,6 @@ stack-agents/
 └── agents/
     ├── tanstack-start.md      # TanStack Start agent
     ├── nextjs.md              # Next.js 15 agent
-    ├── expo.md                # Expo agent
     ├── convex.md              # Convex agent
     ├── supabase.md            # Supabase agent
     └── clerk.md               # Clerk agent
@@ -68,4 +68,4 @@ stack-agents/
 - **5 psychology skills for frontend agents** — cognitive-load, hicks-law, progressive-disclosure, visual-cues-cta, trust-psychology
 - **`frontend-design` skill** — ensures generated UI avoids generic AI aesthetics
 - **Hardcoded Context7 library IDs** — skip resolve step for faster lookups
-- **Tailwind CSS v4** for web (CSS-first config), **NativeWind v5** for Expo (Tailwind on native)
+- **Tailwind CSS v4** for web (CSS-first config). For Tailwind on native, see the `expo-stack` plugin — that stack uses Uniwind, not NativeWind
