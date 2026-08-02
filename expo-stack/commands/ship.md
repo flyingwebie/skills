@@ -78,17 +78,29 @@ Run `/expo-stack:doctor` and `/expo-stack:polish` first, then:
 - **Sign in with Apple** is mandatory if you offer Google sign-in. This is a rejection, found late, costing a full review cycle.
 - **Restore purchases** must be visible if you sell subscriptions, with terms and privacy links on the paywall, and accurate price/period/renewal disclosure.
 - Privacy manifest / API declarations complete; no leftover SDKs you stopped using.
-- Screenshots for every required device size, and an **app preview video** — it is the first thing users see and it moves conversion more than the screenshots.
 - Test the purchase, cancel, restore and lapsed-subscription paths in sandbox.
-
-For App Store listing quality (keywords, subtitle, competitor positioning) there are dedicated ASO skill packs — `eronred/aso-skills` and Expo's own ASO post. Out of scope here.
+- **Deep links** verified in all four states — cold, warm, already-on-target, and not-installed (the deferred path, which needs a real TestFlight/store install). See `expo-stack-deep-linking`.
 
 ```bash
 eas submit --profile production --platform ios
 ```
+
+## The listing is half the launch
+
+Around 65–70% of installs come from store search, so a binary that passes review and a listing nobody finds is a half-finished ship. Load `expo-stack-aso` and do this **before** submitting, not after the numbers disappoint:
+
+- **Name (30), subtitle (30), keyword field (100)** on iOS; **title (30), short description (80), full description (4000)** on Play. The two stores want different copy — iOS concentrates ranking in three short fields, Play indexes the prose.
+- **Screenshots for every required device size**, captured from the real app with realistic data (argent: `launch-app` → `describe` → `gesture-tap` → `screenshot`). Their captions are indexed by Apple's semantic search, so they rank as well as convert — and users decide in about seven seconds.
+- An **app preview video** — first thing on the page, and it moves conversion more than the screenshots.
+- **A localized listing for every locale the app ships** (`expo-stack-i18n`). Shipping a language in-app without the matching store listing means users can run it in their language but not find it.
+- A **review prompt** wired to a success moment, not to launch — iOS allows three per user per year.
+
+Metadata submits on its own review path with no new binary, so listing iteration is cheaper than app iteration. Revisit monthly, change one variable at a time. `eronred/aso-skills` does the audit / keyword-research / metadata-generation loop against live store data.
 
 ## Do not
 
 - Ship an OTA to production without a preview pass.
 - Assume a dependency update is JS-only. Check the fingerprint.
 - Guess whether a variant resolved correctly. Run `npx expo config`.
+- Ship associated domains, intent filters, or a scheme change as an OTA. Native config, new build.
+- Submit with a listing written in the last ten minutes. It decides whether anyone sees the build you spent weeks on.

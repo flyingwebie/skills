@@ -8,7 +8,7 @@ argument-hint: "[path or screen name] [--fix]"
 
 Audit an app against the premium-UI checklist. Premium is not flashy — it is the pile of small decisions that individually take minutes and collectively decide whether an app feels built with care.
 
-Load the `expo-stack-premium-ui` skill first; it holds the checklist and the reasoning. This command is the procedure.
+Load `expo-stack-premium-ui` (how it behaves) and `expo-stack-visual-design` (how it looks) first; they hold the checklists and the reasoning. This command is the procedure. The two fail independently — a screen can pass every behavioural check and still look generated.
 
 ## Scope
 
@@ -28,6 +28,8 @@ Load the `expo-stack-premium-ui` skill first; it holds the checklist and the rea
 - More than ~3 independent animations on one screen, or any over 400ms.
 - Haptics on scroll or on every render (over-haptics reads as cheap as none).
 - Hardcoded colours on system surfaces where platform colours belong.
+- Raw hex values and one-off radii/spacing in screen files — the design system leaking.
+- More than one accent colour competing for the primary action.
 
 **2. Report, ranked by what a user would notice.**
 
@@ -50,6 +52,17 @@ Use argent: `list-devices` → `boot-device` → `launch-app` → `describe` →
 - Toggle dark mode and confirm the `dark:` variants apply.
 - Haptics need a **physical device** — the simulator reports success and does nothing. Say so rather than claiming they work.
 
+**5. Visual pass — on the screenshot, not the source.** While the app is up, screenshot each screen and critique it against the eight principles in `expo-stack-visual-design`, naming which one fails:
+
+```
+Hierarchy — section label and card titles read at the same weight → drop the labels a tier
+White space — hero and section share the cards' gap → double the section gap
+Repetition — three border radii on one screen → pick one for cards
+Contrast — three identically-styled CTAs → one accent-filled, the rest text
+```
+
+This step cannot be done from the code. If no device is available, say the visual pass did not run rather than inferring it from JSX. `argent-screenshot-diff` makes a before/after concrete once fixes land.
+
 ## With `--fix`
 
 Apply the mechanical ones: wrap a bare `Pressable` with `PressableScale`, add `ListEmptyComponent`, add the `undefined` branch, swap a legacy shadow for `boxShadow`, replace `SafeAreaView` with the inset behaviour.
@@ -69,3 +82,5 @@ No Mobbin connection: proceed from the checklist, mention once that Mobbin would
 - Add animation for its own sake. The common failure is too much motion, not too little.
 - Report a warning as a defect. `TouchableOpacity` in an older codebase is a migration item.
 - Claim something is verified when you only read the code.
+- Make a visual judgement without a screenshot. Reading JSX cannot tell you whether a layout is balanced.
+- Fill white space because it looks empty. That is the feature.

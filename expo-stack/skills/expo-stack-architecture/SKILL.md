@@ -13,6 +13,8 @@ Defer to `expo/skills` → `expo-project-structure` for the canonical Expo layou
 src/
 ├── app/                    # Expo Router. ROUTES ONLY.
 │   ├── _layout.tsx         #   providers + guards
+│   ├── _layout.web.tsx     #   platform extensions work on layouts too
+│   ├── +native-intent.tsx  #   URL rewrite hook — router config, not a route
 │   ├── (onboarding)/
 │   ├── (auth)/
 │   ├── (app)/(tabs)/
@@ -20,17 +22,28 @@ src/
 ├── screens/                # screen bodies — where the real UI lives
 │   └── home/
 │       ├── index.tsx       #   rendered by src/app/(app)/(tabs)/index.tsx
-│       └── header.tsx      #   used only by Home
+│       └── components/     #   used only by Home
+│           └── timeline.tsx
 ├── components/             # reusable UI
-├── hooks/
-├── lib/                    # auth-client, convex client, helpers
+│   ├── table/
+│   │   ├── index.tsx       #   the root component
+│   │   └── row.tsx         #   used only by Table
+│   ├── bar-chart.tsx
+│   ├── bar-chart.web.tsx
+│   └── button.tsx
+├── hooks/                  # reusable hooks — use-app-state.ts, use-theme.ts
+├── lib/                    # wired singletons — auth-client, convex client, stores
+├── utils/                  # pure standalone helpers — format-date.ts, pluralize.ts
 ├── i18n/
 ├── server/                 # server-only helpers used by app/api
-├── utils/
 ├── theme.ts
 └── global.css
 convex/                     # backend (or packages/backend in a workspace)
 ```
+
+`lib/` vs `utils/` is the one distinction worth holding: `lib/` holds things that are **configured or stateful** — a client instance, a store, a provider's setup. `utils/` holds pure functions that could be copied into any project unchanged. When a util grows a dependency on app config, it moves.
+
+A screen with one local subcomponent can keep it as a sibling file (`screens/home/header.tsx`); once there are several, the `components/` subfolder stops the folder becoming a list.
 
 `src/` over root-level `app/` — Expo Router supports both, and `src/` is what separates app code from the dozen config files at the root. The default template already aliases `@/*` → `./src/*`.
 
@@ -50,6 +63,10 @@ export { default } from '@/screens/home'
 Why this is worth the extra file: moving a screen to a different URL, presenting it as a sheet as well as a tab, or restructuring the navigation tree becomes a one-line change instead of an import-rewriting exercise. State, data fetching and layout live in `src/screens/*`, which the router does not care about.
 
 The same reason drives the `src/screens` folder at all: screen-local subcomponents have nowhere to live in `src/app`, and dumping them in `src/components` pollutes the shared namespace with things used exactly once.
+
+A second bonus: a screen rendered as a component can be mounted from more than one route without a shared-route group. Sometimes that is simply more readable than the routing gymnastics.
+
+**Two exceptions**, both router configuration rather than screens: `+api.ts` files (below) and `+native-intent.tsx` (`expo-stack-deep-linking`). Neither renders anything; both stay thin, with the real logic in `src/server/` and `src/lib/` respectively.
 
 ## Server code
 

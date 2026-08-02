@@ -15,6 +15,22 @@ Two distinct flows with different storage, different failure modes, and differen
 | Survives reinstall? | No — and that is fine | Yes, it is on the account |
 | Skippable? | Yes, always | Only if every step is genuinely optional |
 
+## The constraint: day 0
+
+55% of three-day-trial cancellations happen on the **day of install**, usually minutes after it — not on the day the trial would convert. Whatever the app's business model, the first session is the whole decision, and onboarding is the only screen standing in front of it.
+
+So the target is not "a nice intro". It is **something that is visibly the user's inside ~30 seconds**. For a utility that means their data on screen — a few bullets, authorize, then real content. For a product whose value accrues over time (health, learning, finance) it means committing to a goal they chose, because the thing being shown early is intent rather than data.
+
+That reframes every step as a cost:
+
+- Each field is friction. Collect it later, or infer it.
+- Each permission prompt is friction *and* a permanent risk — a denied iOS permission cannot be re-requested in-app. Ask in context (see below), never in an up-front row.
+- Sign-up itself is friction. Where the product allows it, show value before demanding an account; the gates in this stack make either order a one-line change.
+
+**Then iterate it, constantly.** Onboarding is the highest-leverage screen and it is pure JS, so it ships over the air: change the flow Monday, read the drop-off midweek, ship the next variant before Friday, no store review in the loop (`/expo-stack:ship`). Treat it like a landing page — instrument each step, find where people leave, A/B the step that leaks. The version six months out should be unrecognisable, because ~20 variants will have been shipped in between.
+
+Instrument before optimising. A funnel with no per-step events cannot tell you which step is the leak, and the leak is rarely the step you would guess.
+
 ## Route structure
 
 ```
@@ -125,7 +141,13 @@ const delays = [0, 80, 160, 240]
 
 ## Paywall placement
 
-If the app monetises, the paywall is an onboarding step, not a surprise later. Place it **after** the value has been shown and after sign-up (so the purchase attaches to an account and restores across devices). Gate it on a RevenueCat entitlement check, never on a local flag — see `expo-stack-monetization`.
+If the app monetises, the paywall is an onboarding step, not a surprise later. Default placement: **after** the value has been shown and after sign-up, so the purchase attaches to an account and restores across devices. Gate it on a RevenueCat entitlement check, never on a local flag.
+
+A **hard paywall** — subscribe before anything unlocks — converts several times better at install and is a legitimate choice for products whose value is obvious in the first minute. It is a positioning decision with real trade-offs, not a default; `expo-stack-monetization` has the numbers and the test to run. Even then it goes after the value proposition, never on the launch frame.
+
+## Deep links arrive mid-gate
+
+The three guards above will happily replace a deep link's destination with `(onboarding)` or `(auth)` and lose it — including a deferred link from a user who installed *because* of that link. Hold the intent until every gate has resolved, then `replace` once. Pattern in `expo-stack-deep-linking`.
 
 ## i18n
 

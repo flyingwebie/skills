@@ -25,6 +25,7 @@ export const UPSTREAM_SKILLS = [
   ['lodev09/react-native-true-sheet', 'TrueSheet'],
   ['revenuecat/ai-toolkit', 'RevenueCat paywalls, purchase flow, testing'],
   ['code-with-beto/skills', 'Theming, app icon, local builds, ship'],
+  ['eronred/aso-skills', 'ASO audit, keyword research, store metadata'],
   ['mobbin/skills', 'Design references (needs a paid Mobbin plan)'],
 ]
 
@@ -252,6 +253,59 @@ function checkIcons(root) {
   }
 }
 
+/**
+ * Linking config is native and half-configured constantly: teams add the iOS
+ * side, ship, and only notice Android opens the browser instead of the app.
+ * Both halves also live across app.json and app.config.ts, so read both as text.
+ */
+function checkLinking(root) {
+  const appJson = readJson(join(root, 'app.json'))
+  const configPath = join(root, 'app.config.ts')
+  const configText = existsSync(configPath) ? readFileSync(configPath, 'utf8') : ''
+  const jsonText = appJson ? JSON.stringify(appJson) : ''
+
+  if (!appJson) return
+
+  if (!appJson.expo?.scheme && !/\bscheme\s*:/.test(configText)) {
+    error(
+      'No URL scheme declared',
+      'Better Auth OAuth and magic-link callbacks return on the app scheme. Without one, sign-in fails with an error that blames the provider.',
+    )
+  }
+
+  const hasIos = /associatedDomains/.test(jsonText) || /associatedDomains/.test(configText)
+  const hasAndroid = /intentFilters/.test(jsonText) || /intentFilters/.test(configText)
+
+  if (hasIos && !hasAndroid) {
+    warn(
+      'associatedDomains set but no Android intentFilters',
+      'Universal Links work on iOS only; the same link opens the browser on Android. Add an intentFilter with autoVerify and host the assetlinks.json.',
+    )
+  } else if (hasAndroid && !hasIos) {
+    warn(
+      'intentFilters set but no iOS associatedDomains',
+      'App Links work on Android only; the same link opens Safari on iOS. Add applinks: to associatedDomains and host the apple-app-site-association file.',
+    )
+  } else if (hasIos && hasAndroid) {
+    ok('Universal / App Links', 'Both platforms declared.')
+  }
+
+  const intentPath = ['src/app/+native-intent.tsx', 'app/+native-intent.tsx']
+    .map((p) => join(root, p))
+    .find(existsSync)
+
+  if (intentPath) {
+    const text = readFileSync(intentPath, 'utf8')
+    // A hand-written handler that rewrites everything will eat the auth callback.
+    if (!/api\/auth/.test(text) && !/createDetourNativeIntentHandler/.test(text)) {
+      warn(
+        '+native-intent.tsx does not pass auth callbacks through',
+        'Rewriting /api/auth/* breaks OAuth in a way that looks like a provider outage. Return the path unchanged for it.',
+      )
+    }
+  }
+}
+
 function checkSourcePatterns(root) {
   const checks = [
     [
@@ -366,6 +420,7 @@ checkMetro(root)
 checkWorkspace(root, pm)
 checkAuthPins(root)
 checkIcons(root)
+checkLinking(root)
 checkConvexWiring(root)
 checkSourcePatterns(root)
 
