@@ -51,7 +51,6 @@ Every agent follows the same lifecycle:
 |-------|-------|-----------------|------|
 | `tanstack-start` | TanStack Start + Router + Query + Form + Table | shadcn-ui, tailwind-v4, frontend-design, 5 psychology skills | Frontend |
 | `nextjs` | Next.js 16 App Router | shadcn-ui, tailwind-v4, next-best-practices, frontend-design, 5 psychology skills | Frontend |
-| `expo` | Expo + React Native + NativeWind v5 | expo-tailwind-setup, building-native-ui, frontend-design, 5 psychology skills | Frontend |
 | `convex` | Convex backend | convex, convex-best-practices, convex-functions, convex-schema-validator | Backend |
 | `supabase` | Supabase platform | supabase-postgres-best-practices | Backend |
 | `clerk` | Clerk authentication | clerk | Backend |
@@ -111,7 +110,7 @@ agent will be spawned automatically:
 
 - **TanStack Start** → `stack-agents:tanstack-start` (includes shadcn/ui, Tailwind v4, psychology UX)
 - **Next.js** → `stack-agents:nextjs` (includes shadcn/ui, Tailwind v4, psychology UX)
-- **Expo** → `stack-agents:expo` (includes NativeWind v5, psychology UX)
+- **Expo / React Native** → not here. Use the `expo-stack` plugin (`/expo-stack:new`, `/expo-stack:doctor`)
 - **Convex** → `stack-agents:convex` (schema, functions, indexing, auth)
 - **Supabase** → `stack-agents:supabase` (RLS, migrations, Edge Functions)
 - **Clerk** → `stack-agents:clerk` (middleware, webhooks, JWT templates)
@@ -169,7 +168,6 @@ stack-agents/
 └── agents/
     ├── tanstack-start.md              # TanStack Start specialist
     ├── nextjs.md                      # Next.js specialist
-    ├── expo.md                        # Expo specialist
     ├── convex.md                      # Convex specialist
     ├── supabase.md                    # Supabase specialist
     └── clerk.md                       # Clerk specialist
@@ -231,4 +229,4 @@ To add support for a new tech stack:
 | 5 psychology skills | cognitive-load, hicks-law, progressive-disclosure, visual-cues-cta, trust — the most UI-relevant subset of 14 available |
 | Hardcoded Context7 IDs | Saves one resolve round-trip per doc lookup |
 | Tailwind v4 for web | CSS-first config with `@theme` — agents enforce this over v3 patterns |
-| NativeWind v5 for Expo | Tailwind on native — agents enforce this over `StyleSheet.create` |
+| Tailwind on native | Out of scope — the `expo-stack` plugin owns mobile, and uses Uniwind rather than NativeWind |

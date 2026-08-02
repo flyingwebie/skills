@@ -1,7 +1,19 @@
 {
   "name": "stack-agents",
-  "version": "1.0.0",
-  "description": "Tech stack subagents with Context7 docs, psychology-driven UX, and best practices for TanStack Start, Next.js, Expo, Convex, Supabase, and Clerk.",
-  "author": { "name": "Flying Web Solutions", "url": "https://www.flyingweb.ie" },
-  "keywords": ["tanstack", "nextjs", "expo", "convex", "supabase", "clerk", "react", "react-native", "tailwind", "shadcn"]
+  "version": "1.1.0",
+  "description": "Tech stack subagents with Context7 docs, psychology-driven UX, and best practices for TanStack Start, Next.js, Convex, Supabase, and Clerk. Expo / React Native is owned by the separate expo-stack plugin.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://www.flyingweb.ie"
+  },
+  "keywords": [
+    "tanstack",
+    "nextjs",
+    "convex",
+    "supabase",
+    "clerk",
+    "react",
+    "tailwind",
+    "shadcn"
+  ]
 }

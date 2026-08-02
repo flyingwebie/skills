@@ -1,0 +1,17 @@
+# --- expo-stack additions (appended to the generated .gitignore) ---
+
+# Uniwind generates these from Metro. TypeScript errors until the bundler has
+# run once on a fresh clone — that is expected, not a broken checkout.
+src/uniwind-types.d.ts
+
+# Version-resolution receipt. Commit this if you want the scaffold run to be
+# auditable; ignore it if you would rather not see the churn.
+# .expo-stack/
+
+# Convex
+.convex/
+
+# Env — commit only the .example files
+.env
+.env.local
+.env.*.local
