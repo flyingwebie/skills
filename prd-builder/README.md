@@ -1,6 +1,19 @@
-# PRD Builder
+# 📄 PRD Builder
 
 Generate comprehensive Product Requirements Documents by analyzing existing online products and planning a modern clone.
+
+[![Version](https://img.shields.io/badge/version-1.0.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
+[![Command](https://img.shields.io/badge/command-%2Fprd-16A34A?style=flat-square)](#usage)
+[![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
+
+```mermaid
+flowchart LR
+    A["🔗 product URL + new name"] --> B["🔍 analyze — features, flows, UI, data model"]
+    B --> C["🧱 recommend a modern stack"]
+    C --> D["✅ you approve or swap choices"]
+    D --> E["📄 PRD.md — vision, stories, features, architecture, roadmap"]
+```
 
 ## What it does
 

@@ -1,10 +1,28 @@
-# FWS Client Discovery Plugin
+# 🔍 FWS Client Discovery Plugin
 
 Discovery & Research workflow for Flying Web Solutions client projects.
+
+[![Version](https://img.shields.io/badge/version-1.2.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
+[![Commands](https://img.shields.io/badge/commands-8-16A34A?style=flat-square)](#commands)
+[![Deliverables](https://img.shields.io/badge/deliverables-8-EA580C?style=flat-square)](#what-it-does)
+[![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
 ## What It Does
 
 Takes a client website URL (optional) + meeting transcription and produces a complete discovery package with 8 deliverables covering sitemap analysis, competitor research, buyer personas, keywords, UX/UI design system, FAQs, and a 90-day content plan.
+
+```mermaid
+flowchart LR
+    A["🔗 client URL + 📝 meeting transcript"] --> B["🗺️ sitemap"]
+    B --> C["🥊 competitors"]
+    C --> D["👤 personas"]
+    D --> E["🔑 keywords"]
+    E --> F["🎨 UX/UI + design system"]
+    F --> G["❓ FAQs"]
+    G --> H["🗓️ 90-day content plan"]
+    H --> I["📦 discovery package"]
+```
 
 ## Commands
 

@@ -1,22 +1,47 @@
-# FWS Skills & Plugins
+# 🧰 FWS Skills & Plugins
 
 Claude Code plugins and agent skills for product, development, and agency workflows — by [Flying Web Solutions](https://flyingweb.ie).
+
+[![Marketplace](https://img.shields.io/badge/marketplace-fws--skills-3F7EE0?style=flat-square)](./.claude-plugin/marketplace.json)
+[![Version](https://img.shields.io/badge/version-2.10.0-8A4FFF?style=flat-square)](./.claude-plugin/marketplace.json)
+[![Plugins](https://img.shields.io/badge/plugins-8-16A34A?style=flat-square)](#contents)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-EA580C?style=flat-square)](https://claude.ai/code)
+[![Gemini CLI](https://img.shields.io/badge/Gemini%20CLI-skills%20only-F59E0B?style=flat-square)](https://github.com/google-gemini/gemini-cli)
+[![Codex CLI](https://img.shields.io/badge/Codex%20CLI-skills%20only-0EA5E9?style=flat-square)](https://github.com/openai/codex)
 
 ## Contents
 
 | Name                                              | Type   | Description                                                                                         |
 | ------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
-| [`prd-builder`](./prd-builder/)                   | Plugin | Generate full PRDs by analyzing existing products and recommending a modern tech stack               |
-| [`do-it`](./do-it/)                               | Plugin | Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate. Designer-led UI-first via the adapter pattern, autonomous Ralph loop, brownfield mapping, psychology-driven UX, LLM Wiki docs, and a `/doit:status` dashboard |
-| [`fws-client-discovery`](./fws-client-discovery/) | Plugin | Complete client discovery — sitemap, competitors, personas, keywords, copy, and 90-day content plan  |
-| [`git-master`](./git-master/)                     | Plugin | Best-practice git workflow with Gitmoji + Conventional Commits, PR creation, and release management  |
-| [`magic-ui-ux`](./magic-ui-ux/)                   | Plugin | Psychology-driven UI/UX design — combines cognitive psychology skills with Google Stitch MCP         |
-| [`etchwp`](./etchwp/)                             | Plugin | Generate production-ready Etch + AutomaticCSS components with BEM naming, ACSS tokens, and vanilla JS |
-| [`stack-agents`](./stack-agents/)                 | Plugin | Auto-triggering tech stack subagents for TanStack Start, Next.js, Convex, Supabase, and Clerk         |
-| [`expo-stack`](./expo-stack/)                     | Plugin | Scaffold a production Expo app — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + i18n + onboarding, Expo-UI-first, always the latest SDK, bun/pnpm/yarn workspaces |
+| 📄 [`prd-builder`](./prd-builder/)                | Plugin | Generate full PRDs by analyzing existing products and recommending a modern tech stack               |
+| 🛠️ [`do-it`](./do-it/)                            | Plugin | Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate. Designer-led UI-first via the adapter pattern, autonomous Ralph loop, brownfield mapping, psychology-driven UX, LLM Wiki docs, and a `/doit:status` dashboard |
+| 🔍 [`fws-client-discovery`](./fws-client-discovery/) | Plugin | Complete client discovery — sitemap, competitors, personas, keywords, copy, and 90-day content plan  |
+| 🌿 [`git-master`](./git-master/)                  | Plugin | Best-practice git workflow with Gitmoji + Conventional Commits, PR creation, and release management  |
+| 🎨 [`magic-ui-ux`](./magic-ui-ux/)                | Plugin | Psychology-driven UI/UX design — combines cognitive psychology skills with Google Stitch MCP         |
+| 🧱 [`etchwp`](./etchwp/)                          | Plugin | Generate production-ready Etch + AutomaticCSS components with BEM naming, ACSS tokens, and vanilla JS |
+| 🧩 [`stack-agents`](./stack-agents/)              | Plugin | Auto-triggering tech stack subagents for TanStack Start, Next.js, Convex, Supabase, and Clerk         |
+| 📱 [`expo-stack`](./expo-stack/)                  | Plugin | Scaffold a production Expo app — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + i18n + onboarding, Expo-UI-first, always the latest SDK, bun/pnpm/yarn workspaces |
 
 > **Plugins** add slash commands, hooks, and bundled skills — they are Claude Code-specific.
 > **Skills** (`SKILL.md` files) are cross-tool — they work in Claude Code, Gemini CLI, and OpenAI Codex CLI without modification.
+
+---
+
+## Which one do I need?
+
+```mermaid
+flowchart TD
+    A["🧰 What are you doing?"] --> B{"Stage"}
+    B -->|"Idea, no spec"| C["📄 prd-builder — analyze a product, produce a PRD"]
+    B -->|"Spec to shipped MVP"| D["🛠️ do-it — PRD → Build → Review → Iterate"]
+    B -->|"New client project"| E["🔍 fws-client-discovery — sitemap, personas, keywords, content plan"]
+    B -->|"Designing screens"| F["🎨 magic-ui-ux — psychology-driven UX + Stitch UI"]
+    B -->|"Writing code"| G{"Platform"}
+    G -->|"Web app"| H["🧩 stack-agents — TanStack, Next.js, Convex, Supabase, Clerk"]
+    G -->|"Mobile app"| I["📱 expo-stack — opinionated Expo scaffold"]
+    G -->|"WordPress + Etch"| J["🧱 etchwp — Etch + ACSS components"]
+    B -->|"Committing, PRs, releases"| K["🌿 git-master — gitmoji commits, PRs, semver"]
+```
 
 ---
 

@@ -1,8 +1,27 @@
-# expo-stack
+# 📱 expo-stack
 
 Scaffolds a production-grade Expo app on one opinionated stack, and keeps it honest afterwards.
 
+[![Version](https://img.shields.io/badge/version-0.3.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
+[![Expo SDK](https://img.shields.io/badge/Expo%20SDK-always%20latest-000020?style=flat-square)](https://docs.expo.dev)
+[![Backend](https://img.shields.io/badge/Convex-cloud%20or%20self--hosted-16A34A?style=flat-square)](https://convex.dev)
+[![Auth](https://img.shields.io/badge/auth-Better%20Auth-EA580C?style=flat-square)](https://better-auth.com)
+[![Styling](https://img.shields.io/badge/Uniwind-Tailwind%20v4-38BDF8?style=flat-square)](https://tailwindcss.com)
+[![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
+
 Not a package list — a set of decisions. Everywhere two libraries in this stack overlap, the plugin has already picked one and can tell you why.
+
+```mermaid
+flowchart LR
+    A["⚡ /expo-stack:new"] --> B{"Convex: cloud or self-hosted?"}
+    B --> C{"standalone or workspace?"}
+    C --> D["📋 plan shown"]
+    D --> E["🏗️ scaffold — Router, Convex, Better Auth, Uniwind, i18n, onboarding"]
+    E --> F["🔧 /setup · 🎨 /rebrand · 🚪 /customize-onboarding"]
+    F --> G["💰 /configure-monetization · 🌍 /add-language"]
+    G --> H["🚀 /ship — premium-UI audit on a real device, then ASO"]
+```
 
 ## The stack
 
