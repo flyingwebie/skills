@@ -1,10 +1,27 @@
-# stack-agents
+# 🧩 stack-agents
 
 Tech stack subagents that auto-trigger when you work with **TanStack Start**, **Next.js**, **Expo**, **Convex**, **Supabase**, or **Clerk**. Each agent enforces opinionated best practices, fetches current docs via Context7 MCP, and — for frontend stacks — applies psychology-driven UX principles.
+
+[![Version](https://img.shields.io/badge/version-1.1.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
+[![Trigger](https://img.shields.io/badge/trigger-automatic-16A34A?style=flat-square)](#how-it-works)
+[![Docs](https://img.shields.io/badge/docs-Context7%20MCP-EA580C?style=flat-square)](https://context7.com)
+[![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
 ---
 
 ## How It Works
+
+```mermaid
+flowchart TD
+    A["💬 your message"] --> B["1️⃣ SKILL.md keywords match — plugin loads"]
+    B --> C["2️⃣ Claude reads agent descriptions, picks the best match"]
+    C --> D["3️⃣ agent spawns automatically — no explicit ask"]
+    D --> E["🔎 pre-flight — package.json, co-present stacks, config files"]
+    E --> F["📚 Context7 fetches current docs"]
+    F --> G["🧠 psychology-driven UX for frontend stacks"]
+    G --> H["✅ opinionated implementation"]
+```
 
 ### Three-Layer Auto-Trigger System
 

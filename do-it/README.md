@@ -1,9 +1,33 @@
-# Do-it
+# 🛠️ Do-it
 
 > Spec-driven MVP builder for Claude Code.
 > **PRD → Grill → Design → Build → Review → Iterate**, with an in-session autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs.
 
+[![Version](https://img.shields.io/badge/version-0.10.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
+[![Cadence](https://img.shields.io/badge/judgment-once%20per%20feature-16A34A?style=flat-square)](#build-fast-verify-continuously-judge-once-v010)
+[![Loop](https://img.shields.io/badge/autonomous-%2Fdo--it%3Aloop-EA580C?style=flat-square)](#)
+[![Distilled from](https://img.shields.io/badge/distilled%20from-7%20systems-F59E0B?style=flat-square)](#whats-distilled-from-where)
+[![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
+
 A productivity plugin that takes you from "I have an idea" to "I have a deployed MVP" without losing the plot in the middle. Distilled from seven reference systems and welded into one disciplined workflow.
+
+```mermaid
+flowchart LR
+    A["📄 /prd"] --> B["🔥 /grill"]
+    B --> C["🎨 /design"]
+    C --> D["🔨 /build"]
+    D --> E{"gates green?"}
+    E -->|no| F["♻️ /iterate — root cause only"]
+    F --> D
+    E -->|"feature done"| G["🔍 /review — spec + quality, in parallel"]
+    G -->|REVISE| F
+    G -->|PASS| H["📚 docs wiki pass + 🧠 /retrospect"]
+    H --> I["📦 archive change"]
+    I --> D
+    J["🗺️ /map — brownfield"] -.-> A
+    K["🔁 /loop — autonomous"] -.-> D
+```
 
 ## What's distilled from where
 
