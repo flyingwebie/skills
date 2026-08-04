@@ -6,7 +6,7 @@
       "hooks": [
         {
           "type": "command",
-          "command": "cat \"${PLUGIN_ROOT}/templates/session-context.md\"",
+          "command": "cat \"${CLAUDE_PLUGIN_ROOT}/templates/session-context.md\"",
           "timeout": 5
         }
       ]
@@ -18,7 +18,7 @@
       "hooks": [
         {
           "type": "command",
-          "command": "sh \"${PLUGIN_ROOT}/hooks/pre-tool-use-context.sh\"",
+          "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use-context.sh\"",
           "timeout": 10,
           "additionalContextLimit": 256
         }

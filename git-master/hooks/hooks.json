@@ -4,7 +4,7 @@
     "matcher": "",
     "hooks": [{
       "type": "command",
-      "command": "cat \"${PLUGIN_ROOT}/templates/session-context.md\"",
+      "command": "cat \"${CLAUDE_PLUGIN_ROOT}/templates/session-context.md\"",
       "timeout": 5
     }]
   }],
@@ -12,7 +12,7 @@
     "matcher": "Bash",
     "hooks": [{
       "type": "command",
-      "command": "bash \"${PLUGIN_ROOT}/hooks/pre-tool-use-guard.sh\"",
+      "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use-guard.sh\"",
       "timeout": 5
     }]
   }],
@@ -20,7 +20,7 @@
     "matcher": "Bash",
     "hooks": [{
       "type": "command",
-      "command": "bash \"${PLUGIN_ROOT}/hooks/post-tool-use-commit-check.sh\"",
+      "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/post-tool-use-commit-check.sh\"",
       "timeout": 5
     }]
   }]

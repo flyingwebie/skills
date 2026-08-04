@@ -9,7 +9,7 @@
 | Field    | Value                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------- |
 | name     | `do-it`                                                                                     |
-| version  | **0.11.0** (source of truth: `.claude-plugin/plugin.json`)                                  |
+| version  | **0.11.1** (source of truth: `.claude-plugin/plugin.json`)                                  |
 | author   | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | license  | MIT                                                                                          |
 | keywords | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, parallel, subagents, worktrees, ux, ui-first, first-paint, preview, adapter-pattern, design-system, llm-wiki, caveman, token-efficiency, brownfield, migration, react-native, expo, retrospective, memory, self-improving |

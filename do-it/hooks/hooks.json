@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${PLUGIN_ROOT}/hooks/stop-hook.sh\""
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-hook.sh\""
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${PLUGIN_ROOT}/hooks/pre-commit-branch-guard.sh\""
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-commit-branch-guard.sh\""
           }
         ]
       }

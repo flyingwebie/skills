@@ -1,6 +1,6 @@
 {
   "name": "git-master",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Guide safe Git and GitHub workflows with conventional commits, pull requests, releases, rebases, and branch hygiene.",
   "author": {
     "name": "Flying Web Solutions",

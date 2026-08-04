@@ -1,6 +1,6 @@
 {
   "name": "do-it",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Spec-driven MVP delivery from PRD through design, implementation, verification, iteration, and documentation. First paint in build iteration 1, parallel subagent bands, caveman-terse artifacts.",
   "author": {
     "name": "Flying Web Solutions",
