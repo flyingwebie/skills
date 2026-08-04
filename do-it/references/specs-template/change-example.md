@@ -1,6 +1,6 @@
 # Change Folder Template
 
-This is the canonical structure for `.do-it/changes/<YYYY-MM-DD-change-id>/`. `/do-it:build` creates this on the first iteration of a new change and updates it each iteration.
+Canonical structure for `.do-it/changes/<YYYY-MM-DD-change-id>/`. `/do-it:build` creates it on a change's first iteration and updates it each iteration after.
 
 ```
 .do-it/changes/2026-05-26-add-oauth/
@@ -40,7 +40,7 @@ This is the canonical structure for `.do-it/changes/<YYYY-MM-DD-change-id>/`. `/
 
 ## design.md — optional (full spec only)
 
-Only include for changes where the implementation approach itself needs to be reviewed: cross-team work, public API/contract changes, migrations, security-relevant code.
+Only when the implementation approach itself needs review: cross-team work, public API/contract changes, migrations, security-relevant code.
 
 ```markdown
 # Design: {Change title}
@@ -71,17 +71,26 @@ Only include for changes where the implementation approach itself needs to be re
 ```markdown
 # Tasks: {Change title}
 
-Each task is a vertical slice. Each maps to one failing test (software) or one acceptance criterion (generic). Each is **one commit** when complete.
+Each task is a vertical slice: one failing test (software) or one acceptance criterion (generic), and **one commit**.
 
-- [ ] T1: {imperative — "Add X to Y"}. Acceptance: {one testable line}.
-- [ ] T2: …
-- [ ] T3: …
+- [ ] T1 ui-types      {imperative — "Add X to Y"}. Acceptance: {one testable line}.
+- [ ] T2 ui-fixtures   fixtures.ts with 12 sample games
+- [ ] T3 ui-component  <BoardGameList>
+- [ ] T4 ui-component  <BoardGameCard>   <!-- par -->
 
 ## Notes for the loop
-{Anything the next iteration needs to know — discovered constraints, decisions, gotchas.}
+{≤5 lines: discovered constraints, gotchas, state the next iteration needs.}
 ```
 
-As each task completes, `/do-it:build` checks its box and appends a brief outcome.
+`<!-- par -->` marks a task the loop MAY build in parallel with the unchecked task above it. Declared by whoever wrote the task list, never inferred — see `${CLAUDE_PLUGIN_ROOT}/references/parallel-loop.md`.
+
+`## Notes for the loop` is scratch space, capped at **5 lines**. Anything durable — a convention, a repo fact, a decision that outlives this change — goes to `AGENTS.md` instead, subject to its admission threshold (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`).
+
+As each task completes, `/do-it:build` checks the box and appends an outcome fragment of **≤6 words**. Fragments only, no sentences:
+
+```markdown
+- [x] T4 ui-component — 3f, a1b2c3d, 12 tests
+```
 
 ## specs/<domain>/spec.md — required on archive
 

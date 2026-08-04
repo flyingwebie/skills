@@ -1,10 +1,10 @@
 # Page Types
 
-Four primary types in `docs/`. Each has a template. Stay close to the template for consistency.
+Four types in `docs/`. Stay close to the template. Caps: entity ≤120 lines, concept ≤150.
 
 ## Overview — `docs/overview.md`
 
-Singular file. One paragraph + links.
+Singular. One paragraph + links.
 
 ```markdown
 # {Project Name} — Overview
@@ -15,7 +15,7 @@ Singular file. One paragraph + links.
 {From PRD §1.1 + §1.2}
 
 ## Who it's for
-{From PRD §1.3. Link: `entities/personas.md` if it exists.}
+{From PRD §1.3. Link `entities/personas.md` if it exists.}
 
 ## Where to start reading
 - [Architecture](concepts/architecture.md) — the high-level shape
@@ -25,133 +25,89 @@ Singular file. One paragraph + links.
 
 ## Entity — `docs/entities/<name>.md`
 
-One per significant module, service, table, abstraction. Singular, kebab-case filename.
+One per significant module, service, table, abstraction. Five sections, this order.
 
 ```markdown
+---
+last_verified: {YYYY-MM-DD} @ {short-sha}
+---
 # {Entity Name}
 
-> One-line description.
-
 ## Purpose
-{Why this entity exists. What it's responsible for. What it is NOT responsible for.}
+{One line: what it is responsible for, and what it is NOT.}
 
-## Interface
-
-### Public API
-{The methods, endpoints, fields, props that other parts of the system use.}
+## API
+{Methods, endpoints, fields, props, columns other parts of the system use.}
 
 | Name | Type | Description |
 |---|---|---|
-| ... | ... | ... |
-
-### Events / signals (if applicable)
-{Emitted events; observable state changes.}
-
-## Schema / data model (if applicable)
-{Fields, types, relations. Mermaid ER diagram if useful.}
-
-## Behavior
-
-{Key behaviors in prose or as bullet points. Link to relevant spec scenarios in `.do-it/specs/`.}
-
-## Dependencies
-- {Other entities this depends on; one-line why}
-
-## Used by
-- {Entities that depend on this; one-line how}
 
 ## Files
 - `path/to/main` — primary implementation
 - `path/to/tests` — test suite
-- {relevant files}
 
 ## Gotchas
-- {Anything non-obvious. Migrations, performance footguns, security caveats.}
+- {Non-obvious behavior, migration, performance footgun, security caveat — or "none".}
 
-## Related concepts
-- [{Concept}](../concepts/{concept}.md)
+## Links
+- [{Concept}](../concepts/{concept}.md) — how this entity uses it
+- [{Entity}](./{entity}.md) — depends on / used by
 ```
 
 ## Concept — `docs/concepts/<name>.md`
 
-One per cross-cutting topic. Concepts are about *how things work*; entities are about *what things are*.
+One per cross-cutting topic. Concepts are about *how things work*; entities about *what things are*.
 
 ```markdown
+---
+last_verified: {YYYY-MM-DD} @ {short-sha}
+---
 # {Concept Name}
 
 > One-line description.
 
 ## What it is
-{Plain-English explanation, 1-3 paragraphs.}
+{Plain English, 1-3 paragraphs.}
 
 ## How it works in this project
-
-{Concrete description specific to this codebase. Step-by-step if it's a flow.}
-
-```mermaid
-sequenceDiagram
-    User->>App: action
-    App->>API: ...
-```
+{Concrete to this codebase. Step-by-step if it's a flow. Mermaid if a diagram earns it.}
 
 ## Where it shows up
 - [{Entity}](../entities/{entity}.md) — how this entity uses the concept
-- [{Entity}](../entities/{entity}.md) — ...
-
-## Trade-offs
-{Why this approach was chosen; what was rejected.}
-
-## Open questions
-{If any; otherwise omit.}
-
-## References
-{External docs, RFCs, papers — if this concept came from somewhere specific.}
 ```
 
 ## Synthesis — `docs/synthesis/<topic>.md`
 
-Created on demand. When a query required combining multiple pages and the synthesis itself is useful for future readers, file it as a page.
+Created on demand, when a Query had to combine pages and the result is worth preserving.
 
 ```markdown
+---
+last_verified: {YYYY-MM-DD} @ {short-sha}
+---
 # {Synthesis Topic}
 
-> One-line description. Linked from index.md.
-
-> Filed on {date} from a query: "{the original question}".
-
-## Question
-{Restate the question.}
+> Filed {date} from a query: "{the original question}".
 
 ## Answer
-
-{Synthesized answer drawing on multiple pages. Cite the source pages liberally.}
+{Synthesized answer. Cite the source pages liberally.}
 
 ## Source pages
-- [{Page 1}](../entities/page-1.md) — what was drawn from it
-- [{Page 2}](../concepts/page-2.md) — ...
+- [{Page}](../entities/page.md) — what was drawn from it
 
 ## Stayed unanswered
-{Anything the synthesis couldn't fully resolve; flag for future ingest.}
+{Anything unresolved; flag for the next pass.}
 ```
 
-## Naming conventions
+## Naming
 
-- **Filename**: kebab-case, lowercase, descriptive. `user-service.md`, not `User_Service.md` or `userservice.md`.
-- **Title (`# heading`)**: title-case, human-readable. "User Service", not "user-service".
-- **Avoid suffix/prefix noise**: `auth.md` not `auth-page.md`, `oauth-flow.md` not `oauth-flow-concept.md`.
-- **Plural vs singular**: prefer singular unless the entity is intrinsically a collection. `user.md` (the entity), `permissions.md` (intrinsically plural).
+- **Filename**: kebab-case, lowercase, singular unless intrinsically plural. `user-service.md`, `permissions.md`.
+- **Title**: title-case, human-readable. "User Service".
+- **No suffix noise**: `auth.md` not `auth-page.md`; `oauth-flow.md` not `oauth-flow-concept.md`.
 
-## What does NOT go in a page
+## Not in a page
 
-- ❌ Code blocks longer than 30 lines. Link to the source file instead.
+- ❌ Code blocks over 30 lines. Link the source file.
 - ❌ Conversational tone. The wiki is a reference, not a tutorial.
-- ❌ "TODO: write this later" stubs. Either write it or don't create the page.
-- ❌ External documentation duplicated. Link, don't copy.
-- ❌ Marketing/positioning. Save for README.
-
-## Maintenance rules
-
-- **Surgical edits, not rewrites.** When code changes, update the affected section of the entity page, not the whole page.
-- **Link liberally.** Every entity mentions its concepts; every concept lists entities that use it.
-- **Diagrams in Mermaid.** Renders in GitHub and most LLM viewers.
-- **Examples close to code.** When you include an example, paste from the actual codebase (not a fabricated snippet).
+- ❌ "TODO: write later" stubs. Write it or don't create the page.
+- ❌ External docs duplicated. Link, don't copy.
+- ❌ Fabricated examples. Paste from the actual codebase.

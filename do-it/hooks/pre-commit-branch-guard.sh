@@ -82,4 +82,4 @@ DENY "do-it: refusing to commit feature work on base branch '$CUR' (branch_per_c
 
     git checkout -b ${BR}
 
-It branches off the current HEAD (features stack). To turn this guard off, set \"branch_per_change\": false in .do-it/specs/_meta.json."
+A serial build branches off the current HEAD (features stack). A parallel band branches off \$(git merge-base <base> HEAD) instead — bands start together, so they cannot stack. Do not bypass this guard with --no-verify; branch and retry. To turn it off, set \"branch_per_change\": false in .do-it/specs/_meta.json."

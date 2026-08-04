@@ -1,33 +1,38 @@
 # AGENTS.md template — owned, capped, structured
 
-`AGENTS.md` (project root) is the project's cumulative tribal knowledge. Before v0.9.0 it had no owner, format, or size limit — so it was referenced everywhere and maintained nowhere. Now:
+Re-read every iteration; every line is permanent rent.
 
-- **Owners:** the `retrospect` skill (bulk promotion, consolidation, eviction) and build-loop Step 6 (single-entry additions when a build surfaces something that meets the threshold).
-- **Cap: 150 lines** (`wc -l`). Over cap → consolidate overlapping entries, then evict the least load-bearing one. Never grow past the cap "just this once".
-- **Admission threshold** (replaces "generally reusable"): an entry gets in only if it **(a)** cost more than one attempt to discover, or **(b)** applies to ≥2 future tasks. **Format:** ≤2 lines, dated.
-- Fixed sections, in this order. Don't invent new sections; the catch-all is "Assumptions & decisions".
+- **Owners:** `retrospect` (promotion, consolidation, eviction) and build-loop Step 6 (single entries). Nobody else writes it.
+- **Cap: 60 lines** (`wc -l`). Over → merge overlapping entries, then evict the least load-bearing. Never "just this once".
+- **Admission threshold:** an entry gets in only if it **(a)** cost more than one attempt to discover, or **(b)** applies to ≥2 future tasks. ≤2 lines, dated. Everything else dies unwritten.
+- **Tags:** fixed, in the order below. Do not invent tags; `ASSUME` is the catch-all.
+
+| Tag | Holds |
+|---|---|
+| `CMD` | non-obvious invocations, env quirks, ports, credential *locations* (never values) |
+| `CONV` | patterns the codebase follows that specs and the codebase map do not state |
+| `FAIL` | "tried this, it burned us" — terser mirror of `docs/concepts/lessons.md` |
+| `REVIEW` | what review keeps flagging; fix pre-emptively |
+| `ASSUME` | assumptions made under `autonomy_level: autonomous`; decisions the grill resolved |
+
+Emit exactly this — no HTML comments, no added prose:
 
 ```markdown
-# AGENTS.md — {project name} tribal knowledge
+# AGENTS.md — {project}
 
-> Owned by /do-it:retrospect + build-loop. Cap 150 lines. Entries: ≤2 lines, dated,
-> admitted only if they cost >1 attempt to discover or apply to ≥2 future tasks.
+> Owned by /do-it:retrospect + build-loop. Cap 60 lines. Entries ≤2 lines, dated,
+> admitted only if they cost >1 attempt or apply to ≥2 future tasks.
 
-## Commands & environment
-<!-- non-obvious invocations, env quirks, ports, credentials *locations* (never values) -->
+## CMD
 - (2026-07-25) `npm test -- --runInBand` — parallel runs deadlock the test DB.
 
-## Conventions discovered
-<!-- patterns the codebase follows that specs/codebase-map don't state -->
+## CONV
 
-## Failure patterns — do NOT repeat
-<!-- the "we tried this and it burned us" list; mirror of docs/concepts/lessons.md, terser -->
+## FAIL
 
-## Recurring review feedback
-<!-- things Stage 2 keeps flagging — fix them pre-emptively -->
+## REVIEW
 
-## Assumptions & decisions
-<!-- assumptions made under autonomy_level: autonomous, and decisions grill resolved -->
+## ASSUME
 ```
 
-Migration note: an existing free-form `AGENTS.md` is reshaped into these sections by the first `/do-it:retrospect` run — content preserved, then the threshold applies to everything new.
+A free-form `AGENTS.md` is reshaped into these tags by the first `/do-it:retrospect` run — content preserved, cap and threshold apply after.

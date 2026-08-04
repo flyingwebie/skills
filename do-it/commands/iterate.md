@@ -6,30 +6,27 @@ allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, AskUserQuestion, TodoW
 
 # /do-it:iterate — Apply review fixes
 
-Run after a review returns **REVISE**, or after a task's mechanical gate goes red (tests, typecheck, lint, or the credential scan). Reads the review notes from `.do-it/progress.md` — or the failing command's real output — and fixes the cause under root‑cause discipline (lifted from superpowers `systematic-debugging`).
+Run after a review returns **REVISE**, or after a task's mechanical gate goes red (tests, typecheck, lint, credential scan). Reads the review block in `.do-it/progress.md` — or the failing command's real output — and fixes the cause.
 
-A feature-scope REVISE names **Blocking tasks**. Fix only those; touching the rest of the feature invalidates the parts of the review that passed.
+Verdict actions (PASS / REVISE / REJECT): `${CLAUDE_PLUGIN_ROOT}/skills/review-work/SKILL.md` Step 3. This command covers REVISE and red gates only.
 
-For **REJECT** verdicts, don't use `/do-it:iterate` — the blocking tasks are already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` beside them), so the next `/do-it:build` redoes them cleanly with that context. `/do-it:iterate` is specifically for the "good enough but needs these specific fixes" case.
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/iterate-fix/SKILL.md`.
 
-## Process
-
-Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/iterate-fix/SKILL.md` and follow the protocol.
-
-**Argument**: `$1` (optional) — `change-id/task-id`. If omitted, iterates on the most recent **REVISE**‑verdict task.
+**Argument**: `$1` (optional) — `change-id/task-id`. Omitted → the most recent REVISE-verdict task.
 
 ## Discipline
 
-- **No fixes without root cause** — investigate → hypothesize → fix → verify. Patching symptoms is failure.
-- **No mocks for tests that caught the bug** — if a test caught the issue, fix the code, don't soften the test.
-- **One fix per commit (software)** — keeps `git log` honest.
+- No fixes without root cause — investigate → hypothesize → fix → verify.
+- A feature-scope REVISE names **Blocking tasks**; fix only those.
+- Test caught the bug → fix the code, never soften the test.
+- One root cause per commit (software).
 
 ## Outcome
 
-- Code changes committed (software) as `fix: [{change-id}/{task-id}] {short description}` (per `_meta.json.commit_convention`).
-- `progress.md` updated with an `### Iteration — {change-id}/{task-id}` block explaining root cause and fix.
-- If a *different* task or change turns out to be blocking, iteration stops: the dependency is recorded as a follow-up task in the relevant `tasks.md` (or a new change folder) and noted in that change's `proposal.md`.
+- Fixes committed as `fix: [{change-id}/{task-id}] {short description}` (per `_meta.json.commit_convention`).
+- `### Iteration — {change-id}/{task-id}` block appended to `progress.md`.
+- A blocker in a *different* task/change stops iteration: recorded as a follow-up in that change's `tasks.md` and `proposal.md`.
 
-## Next step
+## Next
 
-Tell the user: "Iteration complete. Run `/do-it:review {change-id}` to re‑verify the feature, then `/do-it:build` for the next task." (After a red-gate fix rather than a REVISE, the re-verification is just the gates re-running green — say that instead.)
+After a REVISE: "Run `/do-it:review {change-id}` to re-verify, then `/do-it:build`." After a red gate: the re-verification is the gates re-running green — say that instead.

@@ -1,190 +1,113 @@
 ---
 name: status
 description: >
-  Render a read-only briefing of the current Do-it project state — features,
-  current change, gates, spec coverage, recent activity, suggested next move.
-  Triggered by /do-it:status. Never writes anything.
-version: 0.1.0
+  Read-only briefing of the current Do-it project — features, current change,
+  gates, live preview, spec coverage, recent activity, suggested next move.
+  Run by /do-it:status. Never writes anything.
+version: 0.2.0
 ---
 
 # Status — the read-only dashboard
 
-The cheapest skill in the plugin. Walks the `.do-it/` artifacts and prints a briefing. Modeled on GSD's `--query status` mode and on the LLM Wiki principle that "read first, write second".
+Walks `.do-it/` and prints one briefing. **Never write anything during `/do-it:status`** — hard rule; the scripts below are read-only too. Cheapest command in the plugin; keep it that way.
 
-## Process
+## Step 1 — Read
 
-### Step 1: Read the world (read-only)
+| Source | For |
+|---|---|
+| `.do-it/specs/_meta.json` | name, platforms, cadences |
+| `.do-it/specs/prd.md` | §7 features · §10 open questions |
+| `.do-it/changes/` (excl. `archive/`) + each `tasks.md` | open work |
+| `.do-it/changes/archive/` | completed work |
+| `.do-it/specs/<domain>/spec.md` | coverage |
+| `.do-it/preview.json` | live UI url/device — stale if its pid is dead |
+| newest `*.png` under `.do-it/preview/` | last screenshot |
+| `.do-it/design/audit.md`, `.do-it/loop-memo.md` | if present |
 
-1. `.do-it/specs/_meta.json` — project metadata.
-2. `.do-it/specs/prd.md` §7 — the features list.
-3. `.do-it/changes/` directory listing (excluding `archive/`) — open changes.
-4. `.do-it/changes/archive/` directory listing — completed changes.
-5. For each open change: `proposal.md` + `tasks.md`.
-6. `.do-it/specs/<domain>/spec.md` files — for coverage computation.
-7. `.do-it/progress.md` — last 5 entries (grep `^## \[` head -5 from the bottom).
-8. `.do-it/design/audit.md` if exists — design system status.
-9. `.do-it/loop-memo.md` if exists — the loop's "Now" and "Open questions" sections.
-
-**Never write anything during /do-it:status.** This is a hard rule (the scripts below are read-only too).
-
-### Step 1b: Run the deterministic counters (scripts, not prose)
+Recent activity is a fixed-cost read — never the whole file:
 
 ```bash
-${CLAUDE_PLUGIN_ROOT}/scripts/loop-metrics.sh    # tasks/pass-rate/revise/reject/stalls/iterations
-${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh      # wiki orphans / index gaps / unstamped pages
+grep -nE '^### (Review|Gate|Iteration|Retrospective|Decision needed|Needs grill)|^- \[?[0-9]' \
+  .do-it/progress.md | tail -8
 ```
 
-Use their output verbatim in the briefing ("Loop metrics" and "Wiki health" lines). Do not recount verdicts or wiki files by hand — the scripts are the source of these numbers.
+Then run the counters and quote their output verbatim — never recount verdicts or wiki files by hand:
 
-### Step 2: Compute derived values
+```bash
+${CLAUDE_PLUGIN_ROOT}/scripts/loop-metrics.sh
+${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh
+```
 
-For each feature in PRD §7:
+## Step 2 — Derive
 
-- Match to a change folder by ID prefix (e.g. `F2` matches `2026-05-26-F2-*`).
-- If matching change is in `archive/` → status = ✓ archived.
-- If matching change is in `changes/` (not archive) → status = → in flight.
-- If no matching change exists yet → status = ⋯ pending.
-- Progress: count `[x]` vs total tasks in the change's `tasks.md`.
+**Features.** Match each PRD §7 feature to a change folder by ID prefix (`F2` → `2026-05-26-F2-*`). In `archive/` → `✓`. In `changes/` → `→`. No folder → `⋯`. Progress = `[x]` count vs total in that change's `tasks.md`.
 
-For the current change (the most recently dated open one):
+**Current change** = most recently dated open one. List its tasks with state + layer tag, mark the next unchecked one, and report the UI-first gate: PASS if `tasks.md` carries `<!-- gate-passed: YYYY-MM-DD -->`, PENDING otherwise. Layer tags and gate position: `${CLAUDE_PLUGIN_ROOT}/references/layer-ordering.md`.
 
-- List all tasks with state + layer tag + the next unchecked task highlighted.
-- Identify the UI-first gate position: the first `data-*` or `wire-*` task after the last `ui-*` task.
-- Determine gate state: PASS if `tasks.md` shows the gate has been crossed (a comment `<!-- gate-passed: YYYY-MM-DD -->` exists), PENDING otherwise.
+**Coverage** per domain = delivered / declared. Declared: `### Requirement:` headings in `.do-it/specs/<domain>/spec.md`. Delivered: `## ADDED Requirements` blocks in archived deltas at `.do-it/changes/archive/*/specs/<domain>/spec.md`.
 
-For spec coverage:
-
-- For each `.do-it/specs/<domain>/spec.md`, count `### Requirement:` headings.
-- For each archived change with a delta in `.do-it/changes/archive/*/specs/<domain>/spec.md`, count `## ADDED Requirements` blocks.
-- Coverage = archived_requirements / declared_requirements per domain.
-
-For recent activity:
-
-- Last 3 `## [YYYY-MM-DD]` entries from `.do-it/progress.md`, with their one-line title.
-
-For suggested next command:
+**Suggested next:**
 
 | Condition | Suggested |
 |---|---|
 | No `.do-it/specs/prd.md` | `/do-it:prd` |
-| PRD exists but §1.0 metadata missing | `/do-it:grill` |
-| PRD ready, no `.do-it/design/` | `/do-it:design` (if UI in scope) |
-| No change folders exist | `/do-it:build` (will bootstrap from PRD §7) |
-| Open change with unchecked UI-first task | `/do-it:build` |
-| Open change at UI-first gate, gate PENDING | `/do-it:build` — it runs the gate itself (self-check + `ui_verify` driver). Say which driver will be used. |
-| Open change past gate, more tasks left | `/do-it:build` (or `/do-it:loop` for autopilot) |
-| Open change with every task checked, no `### Review —` block for it | `/do-it:review` (the feature review, before archive) |
+| PRD exists, §1.0 metadata missing | `/do-it:grill` |
+| PRD ready, no `.do-it/design/`, UI in scope | `/do-it:design` |
+| No change folders | `/do-it:build` — bootstraps from PRD §7 |
+| Open change, unchecked UI-first task | `/do-it:build` |
+| Open change at the gate, PENDING | `/do-it:build` — it runs the gate; name the `ui_verify` driver |
+| Open change past the gate, tasks left | `/do-it:build`, or `/do-it:loop` for autopilot |
+| Fully checked, no `### Review —` block | `/do-it:review` |
 | REVISE verdict pending iteration | `/do-it:iterate`, then `/do-it:review` again |
-| Every change archived, every spec implemented | "Project complete. Run `/do-it:prd` to add scope." |
+| Everything archived and implemented | "Project complete. Run `/do-it:prd` to add scope." |
 
-### Step 3: Render the dashboard
+## Step 3 — Render
 
-Use the full-briefing template (below) by default. For sub-views, render only the relevant section.
-
-Use plain text + a couple of Unicode characters (`→ ⋯ ✓ 🔒`). No tables that exceed 80 chars wide — Claude Code renders monospace, wide tables wrap badly.
-
-## Full briefing template
+Plain text, ≤80 chars wide — Claude Code renders monospace and wider tables wrap badly. Icons: `→ ⋯ ✓ 🔒`. This is the one canonical template; every `───` below renders as a full-width `─` rule.
 
 ```
-── Do-it Status ─────────────────────────────────────────────────
+── Do-it Status ───
 Project       {project_name}          Platforms  {platforms}
 Spec version  {spec_version}          UI-first   {yes|no}
 Cadence       review {review_cadence} · wiki {wiki_cadence} · ui {ui_verify}
-─────────────────────────────────────────────────────────────────
-
+───
 Features                                  Status         Progress
-─────────────────────────────────────────────────────────────────
-{for each feature in PRD §7:}
-{F-id}  {feature title}                    {state-icon}   {N}/{M} tasks
+───
+{F-id}  {title}                           {✓|→|⋯}        {N}/{M} tasks
 
 Current change: {change-id}
-─────────────────────────────────────────────────────────────────
-{for each task in tasks.md:}
- [{x or space}] {Tn} {layer-tag}   {task title}     {← NEXT or 🔒 gated if applicable}
+───
+ [{x| }] {Tn} {layer-tag}  {title}        {← NEXT | 🔒 gated}
 
 Gates & blockers
-─────────────────────────────────────────────────────────────────
-{UI-first gate state}   {explanation + remediation if pending}
-{open questions count} open questions in PRD §10 {list if any block current change}
+───
+UI-first gate  {PASS|PENDING}   {remediation if PENDING}
+Open questions {N} in PRD §10   {list any blocking the current change}
+Waiting on     {change-id} waits on {dep-id}   {one line per open change whose
+               proposal.md declares an unarchived depends_on, or "—"}
+Live UI    {url or device from .do-it/preview.json, or "not running — /do-it:preview"}
+Last shot  {newest path under .do-it/preview/} ({date})
 
 Specs coverage (.do-it/specs/)
-─────────────────────────────────────────────────────────────────
-{for each domain:}
-{domain}    {implemented}/{declared} requirements   {✓ if 100%, → if partial, ⋯ if 0%}
+───
+{domain}    {delivered}/{declared} requirements       {✓|→|⋯}
 
-Recent activity (last 3 entries)
-─────────────────────────────────────────────────────────────────
-{date}  {one-line title from progress.md entry}
+Recent activity
+───
+{one line per grep hit, oldest first}
+
+Loop  {loop-metrics.sh output, verbatim}
+Wiki  {wiki-check.sh output, verbatim}
 
 Suggested next: {command}
-─────────────────────────────────────────────────────────────────
+───
 ```
 
-## Sub-view: `next`
-
-One-liner only:
-
-```
-Next: /do-it:build → builds {change-id}/{task-id}: {task title}
-```
-
-Or if a gate blocks:
-
-```
-Next: /do-it:review → UI-first gate on {change-id} (after task {Tn})
-```
-
-## Sub-view: `changes`
-
-```
-── Changes ──────────────────────────────────────────────────────
-
-Open
-─────────────────────────────────────────────────────────────────
-{change-id}    {N}/{M} tasks    started {age}
-{change-id}    {N}/{M} tasks    started {age}
-
-Archived ({count} total, showing last 5)
-─────────────────────────────────────────────────────────────────
-{change-id}    archived {age}    feat: {summary from git log}
-```
-
-## Sub-view: `specs`
-
-```
-── Specs Coverage ───────────────────────────────────────────────
-.do-it/specs/
-
-{domain}
-─────────────────────────────────────────────────────────────────
-Declared:    {N} requirements
-Implemented: {M} requirements ({percent}%)
-Outstanding: {list of `### Requirement:` titles not yet archived}
-```
-
-## Sub-view: `gates`
-
-```
-── Gates & Blockers ─────────────────────────────────────────────
-{current change-id}
-
-UI-first gate    {PASS|PENDING}
-{if PENDING:}    Unchecked UI tasks: {Tn}, {Tn}
-                 After completing, run /do-it:review.
-
-Open questions (PRD §10)
-─────────────────────────────────────────────────────────────────
-{for each Q:} #{N}  {question}    blocks: {tasks or changes}
-
-Dependency waits
-─────────────────────────────────────────────────────────────────
-{for each open change waiting on depends_on:} {change-id} waits on {dep-id}
-```
+Sub-views `changes`, `specs`, `gates` render only the matching section of that template. `next` renders the `Suggested next:` line alone, naming the change and task it would act on.
 
 ## Anti-patterns
 
-- ❌ Writing to disk. Status is read-only.
 - ❌ Calling subagents. Cheap and direct.
-- ❌ Re-deriving facts that already live in artifacts. If progress.md says it, don't recompute it.
-- ❌ Pretty tables wider than 80 chars. Wraps badly in terminal renders.
-- ❌ Running tests or builds as part of status. Status reports state, doesn't verify.
+- ❌ Reading all of `progress.md` instead of the tail grep above.
+- ❌ Re-deriving what an artifact already states.
+- ❌ Running tests or builds. Status reports state; it does not verify it.

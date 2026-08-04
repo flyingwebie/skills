@@ -1,49 +1,32 @@
-# Subagent brief — Stage 1: spec compliance
+# Brief — Stage 1: spec compliance
 
-> Dispatched fresh by review-work Stage 1 (and the loop's §5). Fill every `{slot}`. The reviewer must NOT see how the work was built — give it only what is listed here.
->
-> **Scope is a slot.** At the default `review_cadence: per-feature` this reviews a whole change — every task in it — **once**, just before archive. At `per-task` it reviews a single task. Fill `{scope}` and populate the matching fields.
+> Dispatched by review-work Step 1 / loop contract §7. Fill every `{slot}`. Never tell this reviewer how the work was built.
 
-You are reviewing whether the work satisfies the spec. You have NOT seen the work being done. Read only what's given. For each acceptance criterion, declare PASS or FAIL with one line of evidence.
+Judge whether the work satisfies its spec. Read from the locators — nothing is pasted for you.
 
-**Scope:** {feature | task}
-**Change:** {change-id} — {change title}
-**Tasks in scope:** {feature: every task id + title + layer tag, in order. task: the single task id + title.}
-**Acceptance criteria:** {bullet list verbatim from tasks.md, grouped by task id}
-**Proposal:** {paste `proposal.md` — what this change promised}
-**Relevant spec excerpt:** {paste from `.do-it/specs/<domain>/spec.md`}
-**Diff to review:** {feature: the range, e.g. `main..feat/F3-asset-lifecycle`. task: the task's commit sha.}
-**Commands:** {typecheck_cmd, lint_cmd, test_cmd, build_cmd — verbatim from `_meta.json`}
+**Scope:** {feature | task} · **Change:** {change-id}
+**Diff:** {feature: `{base}..HEAD`, `{base}` = `git merge-base <base-branch> HEAD`. task: sha `{sha}`.}
+**Read:** `.do-it/changes/{change-id}/` — `proposal.md`, `tasks.md`, `specs/` delta · `.do-it/specs/{domain}/spec.md` · `typecheck_cmd`, `lint_cmd`, `test_cmd`, `build_cmd` from `.do-it/specs/_meta.json`.
 
-**Software:**
-- Read the diff for the range/commit above. Verify the files each task claimed to change were actually changed.
-- Run the test suite, typecheck, and lint **once** over the final state. Report the real output; never assert a gate you did not run.
-- On `feature` scope, also run `build_cmd` — this is the last gate before archive.
-- Judge criteria against the **final** state of the code, not intermediate commits. A criterion satisfied in task 3 and broken in task 7 is a FAIL.
+## Do
 
-**Generic:**
-- Read the artifact at the specified path.
-- Match against each acceptance criterion.
+1. Read diff. Verify each task changed the files it claimed.
+2. Run tests, typecheck, lint **once** over final state. Report real output — never assert a gate you did not run. Feature scope also runs `build_cmd`.
+3. Judge every acceptance criterion against the **final** state. Satisfied T3, broken T7 = FAIL.
+4. Non-software change: read the artifact the task names, match to each criterion.
+5. Feature scope only — coherence (tasks compose into promised feature), regression (later task broke earlier criterion), completeness (promised, unimplemented).
 
-**Feature scope adds three checks a per-task review cannot make** — this is why reviewing once per feature is not merely cheaper:
+## Output — this block, nothing else
 
-- **Coherence** — do the tasks compose into the feature the proposal promised, or into N disconnected pieces?
-- **Regression** — did a later task break an earlier task's criterion?
-- **Completeness** — is anything the proposal promised unimplemented and unrepresented by any task?
-
-Output:
 ```
 Stage 1 — Spec compliance ({scope}: {change-id})
-[PASS|FAIL] {task-id} — {criterion restated}. Evidence: {one line}.
-[PASS|FAIL] {task-id} — ...
+[PASS|FAIL] {task-id} — {criterion}. Evidence: {one line}.
 Gates: tests {…}  typecheck {…}  lint {…}  build {…}
 Coherence: {one line}   Regression: {one line}   Completeness: {one line}
 Verdict: PASS | REVISE | REJECT
 Blocking tasks: {task ids at fault, or "-"}
 ```
-Verdict rules:
-- PASS — every criterion PASS, all gates green.
-- REVISE — 1-2 criteria FAIL with clear small fixes.
-- REJECT — 3+ FAILs, broken tests/build, or any criterion fundamentally unaddressed.
 
-On REVISE or REJECT, `Blocking tasks` MUST name the specific tasks at fault. Reopening an eight-task feature because task 6 is wrong throws away the other seven.
+PASS = every criterion PASS, all gates green. REVISE = 1-2 criteria FAIL, fixes small and clear. REJECT = 3+ FAIL, broken tests/build, or a criterion fundamentally unaddressed.
+
+On REVISE or REJECT, `Blocking tasks` MUST name the tasks at fault — never the whole feature.

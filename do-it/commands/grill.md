@@ -1,44 +1,27 @@
 ---
 description: Adversarially challenge whatever's in front — PRD, change proposal, or design spec. Hunts gaps, contradictions, scope creep before code is written.
-argument-hint: [target: prd|change-id|design] [focus-area-optional]
+argument-hint: [target: prd|change-id|design] [--deep] [focus-area-optional]
 allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, AskUserQuestion, TodoWrite
 ---
 
 # /do-it:grill — Challenge it before you build it
 
-The grill step exists because **specs always look fine until someone tries to build from them**. Cheap to fix at the spec layer, expensive after code is written.
+Cheap to fix at the spec layer, expensive after code exists. Adversarial by design — the user invoked this for pushback, not validation.
 
-Adversarial by design. The user invoked this because they want pushback, not validation.
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md`.
 
-## Process
+## Arguments
 
-Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/grill/SKILL.md` and follow the protocol.
+- `$1` (optional) — target: `prd` (default) | `change-id` (e.g. `2026-05-26-add-oauth`) | `design`.
+- `--deep` — run all six attacks. Without it, the first PRD grill runs the fast path: right-sizing + acceptance sharpness on F1 only (skill § Fast path).
+- `$2` (optional) — focus area within the target (`auth`, `data model`, `MVP scope`). Naming one implies the full attack set.
 
-**Arguments:**
-- `$1` (optional) — what to grill. Options:
-  - `prd` (default) → grill `.do-it/specs/prd.md`
-  - `change-id` (e.g. `2026-05-26-add-oauth`) → grill that change's proposal + design + tasks
-  - `design` → grill `.do-it/design/system.md` + tokens
-- `$2` (optional) — focus area within the target (e.g. `auth`, `data model`, `MVP scope`).
-
-If no arguments, default to grilling the PRD.
-
-## Prerequisites
-
-The target artifact must exist. If it doesn't, tell the user which command to run first.
+Target artifact missing → say which command creates it.
 
 ## Outcome
 
-The target artifact is updated in place. Resolved questions become content; unresolved ones become tracked Open Questions that block dependent work until answered.
+The artifact is updated in place. Resolved questions become content; unresolved ones become tracked Open Questions blocking dependent work. No code is written.
 
-This step does NOT write code. It only updates spec-layer artifacts.
+## Next
 
-## Next step
-
-After grilling:
-
-- PRD → run `/do-it:design` (if UI) or `/do-it:build` (no UI).
-- Change → run `/do-it:build` on the change.
-- Design → run `/do-it:build` to apply the design system.
-
-Or run `/do-it:ralph` to hand off to the autonomous loop.
+PRD → `/do-it:design` (UI) or `/do-it:build`. Change → `/do-it:build`. Design → `/do-it:build`. Or hand off with `/do-it:ralph`.

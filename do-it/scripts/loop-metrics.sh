@@ -33,8 +33,13 @@ if [[ -f "$PROGRESS" ]]; then
   PASS=$(grep -c '^\*\*Verdict:\*\* PASS' "$PROGRESS" 2>/dev/null || true)
   REVISE=$(grep -c '^\*\*Verdict:\*\* REVISE' "$PROGRESS" 2>/dev/null || true)
   REJECT=$(grep -c '^\*\*Verdict:\*\* REJECT' "$PROGRESS" 2>/dev/null || true)
-  # v0.10 one-line task entries: "- [YYYY-MM-DD] <change-id>/<task-id> <title> — ..."
-  TASK_LINES=$(grep -cE '^- \[[0-9]{4}-[0-9]{2}-[0-9]{2}\] [^ /]+/[A-Za-z0-9]+ ' "$PROGRESS" 2>/dev/null || true)
+  # One-line task entries. Three date forms are accepted so this keeps parsing
+  # across format changes: "[2026-05-29]" (v0.10), "2026-05-29" and "05-29" (v0.11
+  # caveman voice). Widening here rather than mandating brackets keeps existing
+  # projects' progress.md readable — a silently-zero TASK_LINES falls through to
+  # the verdict-derived estimate below, which at per-feature cadence counts
+  # FEATURES, not tasks, and every metric downstream reads wrong.
+  TASK_LINES=$(grep -cE '^- (\[[0-9]{4}-[0-9]{2}-[0-9]{2}\]|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}-[0-9]{2}) [^ /]+/[A-Za-z0-9]+' "$PROGRESS" 2>/dev/null || true)
   GATES=$(grep -c '^### Gate passed' "$PROGRESS" 2>/dev/null || true)
 fi
 

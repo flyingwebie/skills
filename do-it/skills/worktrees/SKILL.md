@@ -2,76 +2,46 @@
 name: worktrees
 description: >
   Run each open Do-it change in an isolated git worktree under .worktrees/.
-  Enabled by `use_worktrees: true` in `_meta.json`. Lets the autonomous Ralph
-  loop work without disturbing your main checkout, and supports parallel
-  feature development. Borrowed from obra/superpowers' using-git-worktrees.
-version: 0.1.0
+  Substrate for parallel features — required whenever the loop fans out
+  (subagent_concurrency > 1), also usable serially via _meta.json use_worktrees.
+version: 0.2.0
 ---
 
 # Worktrees — isolated change directories
 
-When `_meta.json.use_worktrees` is `true`, every open change lives in its own git worktree at `.worktrees/<change-id>/`. The build-loop `cd`s into the worktree before running tasks for that change.
+Each open change lives at `.worktrees/<change-id>/` on its own branch. Two build subagents committing in one working tree corrupt each other's index and each other's gate results, so **`subagent_concurrency > 1` implies `use_worktrees: true`** — the loop enables it and says so once. Serially, it keeps `/do-it:ralph` off your main checkout.
 
-This skill is **opt-in** — most projects don't need it. Enable when:
+## `.do-it/` is NOT shared across worktrees
 
-- You want to run `/do-it:ralph` overnight without your main working tree being touched.
-- You want to review an in-flight change at HEAD without checking out its branch.
-- You're developing multiple features in parallel and want to avoid file contention.
-
-## How it works
-
-### Lifecycle per change
-
-1. **Create** (on first build for a new change): `git worktree add .worktrees/<change-id> -b "$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"` — the **same per-change branch name** the non-worktree path uses (from `_meta.json.branch_template`, default `feat/{feature}-{slug}`), branched off the current HEAD (or check out the existing branch).
-2. **Operate**: build-loop `cd`s in. All tests/commits happen inside.
-3. **Sync**: `_meta.json` always lives in `.do-it/specs/` of the **main** worktree (the source of truth). Each worktree's `.do-it/changes/<change-id>/` is shared because `.do-it/` is at the repo root and shared across worktrees.
-4. **Archive** (on PASS + all tasks done): remove the worktree (`git worktree remove .worktrees/<change-id>`) and move the change folder to `.do-it/changes/archive/`. **Leave the feature branch for the user** — only rebase/merge into `production_branch` when `_meta.json.auto_merge` is `true`.
-5. **Cleanup** (orphan detection): `git worktree prune` is run by `/do-it:status gates` to catch stale worktrees.
-
-### Layout
+`git worktree add` shares the **repository** (`.git`), not the **working tree**. `.do-it/` is working-tree state, so each worktree holds a separate, diverging copy of `specs/`, `changes/`, `progress.md`, and the memo — a worker ticking a box in "the same" `tasks.md` ticks a different file, and one branch's copy silently wins at merge.
 
 ```
-project-root/
-├── .git/                          # main repo
-├── .do-it/
-│   ├── specs/                      # shared across worktrees
-│   ├── changes/                    # shared across worktrees
-│   └── …
-├── .worktrees/
-│   ├── 2026-05-28-F1-auth/         # worktree for F1
-│   ├── 2026-05-28-F2-listing/      # worktree for F2
-│   └── …
-├── src/                            # main working copy
-└── …
+ALL .do-it/ reads and writes happen in the MAIN worktree, by the loop thread only.
+Workers cd into their worktree for source edits and commits.
+
+Single exception: a build worker writes its own
+.do-it/preview/<change-id>/<task-id>.png screenshot to the MAIN repo root.
 ```
 
-## Build-loop integration
+## Lifecycle per change
 
-When `use_worktrees: true`:
+1. **Create** (first build): `git worktree add .worktrees/<change-id> -b "$("${CLAUDE_PLUGIN_ROOT}/scripts/branch-name.sh" <change-id>)"` — same branch name the non-worktree path uses (`_meta.json.branch_template`). Branch exists → check it out instead.
+2. **Operate**: worker `cd`s in; every shell command runs with `cwd` there; tests and commits inside.
+3. **Book-keep**: main tree only (above).
+4. **Archive** (PASS + all tasks done): `git worktree remove .worktrees/<change-id>`, then move the change folder to `.do-it/changes/archive/` in the main tree. **Leave the feature branch** — merge into `production_branch` only when `_meta.json.auto_merge` is `true`.
+5. **Prune**: `/do-it:status gates` runs `git worktree prune` for orphans.
 
-- Before Step 5 (Execute the task), build-loop ensures `.worktrees/<current-change-id>/` exists. Creates it if missing.
-- All shell commands run with `cwd` set to the worktree.
-- Commits land on the per-change branch in the worktree.
-- After the change is archived, build-loop runs `git worktree remove` and **leaves the branch** for you (merges into `production_branch` only when `auto_merge: true`).
+`use_worktrees: false` → main checkout, `branch_name` checked out once, serial by construction.
 
-When `use_worktrees: false`:
+## Parallel dispatch
 
-- Build-loop works in the main checkout. Branch handling is the simpler "checkout `branch_name` once".
+Band width, eligibility, branch bases, barriers, shared-file hazards: `${CLAUDE_PLUGIN_ROOT}/references/parallel-loop.md`. Read it before dispatching more than one build subagent.
+
+Isolation is also what makes gates honest: `security-check.sh --worktree`, `typecheck_cmd`, `lint_cmd`, `test_cmd` scan the whole tree, so in a shared tree a worker's green includes its siblings' half-finished edits.
 
 ## Anti-patterns
 
-- ❌ Editing files in a worktree by hand while the loop is running. Race condition with build-loop's commits.
-- ❌ Worktrees on filesystems that don't support symlinks well (some Windows setups). Disable if you hit weirdness.
-- ❌ More than 5 active worktrees at once. Disk + index management gets messy. Archive completed changes promptly.
-- ❌ Setting `use_worktrees: true` mid-project without migrating existing in-flight changes. Either set it at PRD time, or pause the loop, manually create worktrees for active changes, then resume.
-
-## Disable / migrate away
-
-If you set `use_worktrees: true` and decide it's overkill:
-
-1. Run `/do-it:status gates` — confirm no worktrees are mid-task.
-2. Set `use_worktrees: false` in `_meta.json`.
-3. `git worktree list` to see existing worktrees; `git worktree remove` each.
-4. Next `/do-it:build` resumes in the main checkout on `branch_name`.
-
-No state loss — `.do-it/` is shared regardless.
+- ❌ Reading or writing `.do-it/**` from inside a worktree.
+- ❌ Hand-editing worktree files while the loop runs — races build-loop's commits.
+- ❌ More than 5 active worktrees; archive completed changes promptly.
+- ❌ Fanning out when worktrees are unavailable (symlink-hostile filesystems). Drop to width 1.

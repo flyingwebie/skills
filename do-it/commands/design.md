@@ -1,82 +1,62 @@
 ---
-description: Generate a persona-driven design system. Runs once between PRD and Build for projects with UI.
-argument-hint: [--quick] [--refresh]
-allowed-tools: Read, Write, WebFetch, WebSearch, AskUserQuestion, TodoWrite, Bash
+description: Emit tokens.json + per-entity data contracts so the first UI can render. Runs once between PRD and Build.
+argument-hint: [--full] [--refresh]
+allowed-tools: Read, Write, WebFetch, WebSearch, AskUserQuestion, TodoWrite, Bash, Task
 ---
 
 # /do-it:design — psychology-driven UX/UI
 
-Generate a design system grounded in **user psychology**, not Tailwind defaults. Produces a curated set of artifacts at `.do-it/design/` that `/do-it:build` consumes when implementing UI.
+Generate a design system grounded in user psychology, not framework defaults. Distilled from [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills): behavioral personas (Cooper), Hicks's and Fitts's laws, visual hierarchy, accessible color, typography and spacing scales.
 
-Distilled from [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills): behavioral personas (Cooper), visual hierarchy laws (Hicks's, Fitts's, von Restorff, common region), color systems with accessibility built in, typography scales, spacing systems.
-
-This command runs **once per project**, between PRD and the first Build. It's not a per-iteration step. `/do-it:build` reads the artifacts on every iteration but doesn't regenerate them.
+Runs **once per project**, between PRD and the first Build. `/do-it:build` reads the artifacts every iteration but never regenerates them.
 
 ## Flags
 
 | Flag | What it does |
 |---|---|
-| (default) | Full design system: personas + visual hierarchy + colors + typography + spacing + components + accessibility audit |
-| `--quick` | Brand compatibility check only — verify the proposed colors/typography work for the audience and accessibility baseline |
-| `--refresh` | Re-run after the PRD changed. Preserves manual edits to `.do-it/design/` files where possible. |
+| (default) | **Fast path.** `tokens.json` (color + typography + spacing) and per-entity data contracts. Nothing else — these two are what the build loop reads and what unblocks the first rendered pixel. |
+| `--full` | Deferred polish, run **after F1 renders**: personas, component specs, accessibility audit, `system.md`, and the `docs/design-system/` mirror. |
+| `--refresh` | Re-run after the PRD changed. Diffs existing files, preserves manual edits, surfaces conflicts. |
 
 ## Prerequisites
 
 - `.do-it/specs/prd.md` exists (run `/do-it:prd` first).
-- The PRD declares `project_type: software` AND has at least one UI-touching feature, OR `project_type: generic` with a visual deliverable.
+- The PRD declares `project_type: software` with at least one UI-touching feature, or `project_type: generic` with a visual deliverable.
 
-For pure backend/API projects, you don't need `/do-it:design`. Skip it and go straight to `/do-it:build`.
+Pure backend / API / library / CLI projects skip this command.
 
 ## Process
 
-Read the skill file at `${CLAUDE_PLUGIN_ROOT}/skills/design/SKILL.md` and follow the workflow. The skill is a **composer** — it reads the PRD, then calls the right reference skills for each layer:
+Read `${CLAUDE_PLUGIN_ROOT}/skills/design/SKILL.md` and follow it. Budgets and rules live in one file: `${CLAUDE_PLUGIN_ROOT}/skills/design/references/design-rules.md`. The WCAG checklist (`--full` only) is `references/accessibility-audit.md`.
 
-1. **Personas** (behavioral, Cooper-style) — `references/persona.md`
-2. **Visual hierarchy** (squint-test, primary action per view) — `references/visual-hierarchy.md`
-3. **Color system** (semantic mapping, contrast ratios, dark mode) — `references/color-system.md`
-4. **Typography scale** (readable measure, hierarchy) — `references/typography-scale.md`
-5. **Spacing system** (rhythm, grid) — `references/spacing-system.md`
-6. **Accessibility audit** (WCAG AA baseline) — `references/accessibility-audit.md`
-7. **Decision-load laws** — `references/hicks-law.md`, `references/fitts-law.md`
+The three token sections are independent — dispatch color, typography, and spacing as parallel subagents in one message, then merge.
 
 ## Output
 
 ```
-.do-it/design/
-├── personas.md          2-4 personas; primary persona marked
-├── tokens.json          Tokens — colors, typography, spacing, radii
-├── components.md        Component specs (button, input, card, nav, modal — sized to the PRD's needs)
-├── system.md            Full design system overview for humans
-└── audit.md             Accessibility + heuristic audit results
+.do-it/design/tokens.json                 colors, typography, spacing, radii (+ darkMode)
+<mock_data_dir>/contracts/<entity>.ts     one file per entity
+<mock_data_dir>/contracts/index.ts        barrel
 ```
 
-A mirror also goes into `docs/design-system/` (LLM Wiki) so the design is human-readable.
+Before the app is scaffolded, contracts stage at `.do-it/design/data/contracts.ts`; the first `ui-types` task splits them per entity.
+
+`--full` adds `personas.md`, `components.md`, `audit.md`, `system.md`, and the `docs/design-system/` mirror.
 
 ## Quality bar
 
-Every output must satisfy the **squint test**:
+**Squint test** — blur your eyes: is the hierarchy still clear, is there exactly one primary action per view?
 
-> Blur your eyes. Is the visual hierarchy still clear? Is there exactly one primary action per view?
-
-And the accessibility baseline:
-
-- Text 4.5:1 contrast (AA), large text 3:1, UI components 3:1.
-- Don't rely on color alone.
-- Designed for color blindness.
-- Dark mode tokens defined.
-- Keyboard navigation works.
-- Focus indicators visible.
+**Accessibility baseline** — 4.5:1 text contrast (AA), 3:1 large text and UI components, never color alone, dark-mode tokens defined, keyboard navigable, focus indicators visible.
 
 ## Anti-patterns
 
-- ❌ Demographic personas ("25-34 year old urban professional"). Personas are **behavioral** — what users do, not what they look like. (Cooper, *About Face*.)
-- ❌ More than ~5 brand colors, ~3 typeface weights, ~6 spacing values. Decision load (Hicks's law) compounds.
-- ❌ Generic Material/Tailwind defaults without rationale. Every token choice should serve the primary persona.
-- ❌ Designing screens before personas. Personas define what "good" means; without them you optimize for nobody.
-- ❌ Skipping the accessibility audit. The audit is part of the design, not a polish step.
+- ❌ Personas, components, or docs on the default run. They delay the first pixel and unblock nothing.
+- ❌ One shared `contracts.ts` — a write-conflict between parallel features.
+- ❌ Demographic personas ("25-34 urban professional"). Behavioral only.
+- ❌ Framework defaults with no rationale. Every token choice serves the primary persona.
+- ❌ Treating the accessibility audit as polish.
 
 ## Next step
 
-After `/do-it:design`:
-
-> Design system saved to `.do-it/design/`. Mirrored to `docs/design-system/`. Next: `/do-it:build` to ship the first change.
+> Tokens + contracts saved. Next: `/do-it:build` to ship the first change. Run `/do-it:design --full` once the first screen renders.

@@ -1,18 +1,14 @@
 ---
 description: Do-it entry point. Routes to the right next step based on current project state.
-argument-hint: [optional-action: prd|map|build|review|...]
+argument-hint: [optional-action: prd|map|build|preview|review|...]
 allowed-tools: Read, Bash, Glob, AskUserQuestion, TodoWrite
 ---
 
 # /do-it:do — the smart router
 
-You don't need to remember the workflow. Run this first; it figures out where you are and tells you exactly what to do next.
+Run this first; it works out where you are and what to do next.
 
-## Process
-
-### Step 0: Offer the live status line (first run only)
-
-Before routing, check whether the Do-it status line is already wired up:
+## Step 0 — Offer the status line (first run only)
 
 ```bash
 inst=no
@@ -22,65 +18,58 @@ done
 echo "statusline_installed=$inst"
 ```
 
-If `statusline_installed=no`, use `AskUserQuestion` to offer it (once — don't nag if they decline):
+`no` → offer it once with `AskUserQuestion` (don't nag if declined):
 
-> Want the live Do-it status line? It shows context %, time, cost, and — during a Ralph loop — a liveness dot so you can see whether the loop is actually running.
+> Want the live Do-it status line? Shows context %, time, cost, and — during a loop — a liveness dot so you can see whether it's actually running.
 > Options: **Install (recommended)** · Not now
 
-If they accept, run `/do-it:statusline` (user scope — the default, which is what actually works) by following `${CLAUDE_PLUGIN_ROOT}/commands/statusline.md`, then continue to Step 1. If `statusline_installed=yes` or they decline, skip straight to Step 1.
+Accepted → follow `${CLAUDE_PLUGIN_ROOT}/commands/statusline.md` (user scope), then continue.
 
-### Step 1: Detect project state
+## Step 1 — Detect state
 
-Check, in order:
+1. `.do-it/` exists? → existing Do-it project.
+2. `.planning/codebase/` (GSD) or `docs/superpowers/`? → brownfield with prior state.
+3. Code but no Do-it (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, …)? → brownfield.
+4. Empty or near-empty? → greenfield.
 
-1. Is there a `.do-it/` directory? → existing Do-it project.
-2. Is there a `.planning/codebase/` (GSD) or `docs/superpowers/` (Superpowers) directory? → brownfield with prior state.
-3. Is there code in the repo (any `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, etc.) but no Do-it? → brownfield without prior state.
-4. Empty or near-empty repo? → greenfield.
+Also check: does the project have a **runnable app** and is a preview live (`.do-it/preview.json`)?
 
-### Step 2: Route to the right command
+## Step 2 — Route
 
 | State | Recommendation |
 |---|---|
-| Greenfield | Run `/do-it:prd` first. If user provided an argument, pass it through. |
-| Brownfield without prior state | Run `/do-it:map` first, then `/do-it:prd` against the map. |
-| Brownfield with GSD/Superpowers state | Run `/do-it:map --migrate` to convert prior state, then `/do-it:prd`. |
-| Do-it project, no design yet, project_type=software with UI | Run `/do-it:design`. |
-| Do-it project, has design, no in-flight change | Run `/do-it:build` to start the next change — or `/do-it:loop` to build the whole thing autonomously. |
-| Do-it project, in-flight change, not built yet | Run `/do-it:build` to advance the current change. |
-| Do-it project, change at the UI-first gate (all `ui-*` checked, no `<!-- gate-passed -->`) | Run `/do-it:build` — it runs the gate itself (self-check + UI verification). |
-| Do-it project, change with every task checked but no review block | Run `/do-it:review` — the feature review before archive. |
-| Do-it project, review REVISE verdict | Run `/do-it:iterate`, then `/do-it:review` again. |
-| Do-it project, every spec satisfied | Tell the user "All shipped — run `/do-it:prd` to add new scope." |
+| Greenfield | `/do-it:prd` (pass any argument through). |
+| Brownfield, no prior state | `/do-it:map`, then `/do-it:prd` against the map. |
+| Brownfield with GSD/Superpowers state | `/do-it:map --migrate`, then `/do-it:prd`. |
+| Do-it project, no design, software with UI | `/do-it:design` — the fast path emits tokens + contracts only, so the build can start immediately. |
+| Do-it project, has design, no in-flight change | `/do-it:build` to start the next change — or `/do-it:loop` to build the whole thing autonomously. |
+| Do-it project, no runnable app yet | `/do-it:build` — it creates the `F0-shell` change and puts the app on screen first. |
+| Do-it project, app exists but you want to see it | `/do-it:preview`. |
+| Do-it project, in-flight change | `/do-it:build` to advance it. |
+| Change at the UI-first gate (all `ui-*` checked, no marker) | `/do-it:build` — it runs the gate itself. |
+| Change fully checked, no review block | `/do-it:review`. |
+| Review returned REVISE | `/do-it:iterate`, then `/do-it:review` again. |
+| Open `### Decision needed` / `### Needs grill` | Answer it, then append `### Resolved — …` to `progress.md`. The loop stays stopped until you do. |
+| Every spec satisfied | "All shipped — `/do-it:prd` to add new scope." |
 
-### Step 3: Argument override
+## Step 3 — Argument override
 
-If `$1` is one of `prd | map | grill | design | build | review | iterate | loop | ralph`, **respect the user's choice** instead of routing. They know what they want. Just confirm the prerequisites are met, then run that command.
+`$1` in `prd | map | grill | design | build | preview | review | iterate | loop | ralph` → **respect the user's choice** instead of routing. Confirm prerequisites, then run it.
 
-### Step 4: Present the routing
+## Step 4 — Confirm
 
-Use `AskUserQuestion` to confirm before running:
+Use `AskUserQuestion`:
 
-> Project state: {state}.
-> Recommended next: `/do-it:{command}`.
-> Run it now, or pick a different one?
+> Project state: {state}. Recommended next: `/do-it:{command}`.
 
-Options: the recommendation (default) + 2-3 alternatives that make sense for the state. Don't list all 9 commands.
+Offer the recommendation plus 2–3 sensible alternatives. Don't list all commands.
 
-### Step 5: Execute
+## Step 5 — Execute
 
-Once confirmed, invoke the chosen command. (In Claude Code, this means reading and following the target command's instructions, since slash commands are markdown not shell.)
-
-## When NOT to use this
-
-If the user already knows what they want and typed `/do-it:build` directly, they don't need the router. This command is for the moments when:
-
-- They're starting fresh and don't know which command to run first.
-- They've stepped away for a week and forgot where they were.
-- They've inherited a project mid-flight.
+Read and follow the chosen command's instructions (slash commands are markdown, not shell).
 
 ## Anti-patterns
 
-- ❌ Running `/do-it:do` if `/do-it:build` was already explicitly requested. Just do what was asked.
-- ❌ Bypassing the routing decision because "I think I know best". Use the state detection.
-- ❌ Trying to run multiple commands at once. Pick one. Iteration is the whole point.
+- ❌ Running this when `/do-it:build` was already requested explicitly. Just do what was asked.
+- ❌ Bypassing the state detection because you think you know best.
+- ❌ Running multiple commands at once. Pick one.

@@ -6,8 +6,8 @@ allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Task
 
 # /do-it:retrospect
 
-Run the retrospective over everything since the last `### Retrospective` marker in `.do-it/progress.md`.
+Covers everything since the last `### Retrospective` marker in `.do-it/progress.md`.
 
-Dispatch a **fresh subagent** via `Task` that follows the `retrospect` skill at `@${CLAUDE_PLUGIN_ROOT}/skills/retrospect/SKILL.md` end to end (the maker must not grade its own lessons — even in a manual run, the retro happens in a cold context). Relay its Step 5 report back to the user verbatim.
+Dispatch a **fresh subagent** via `Task` following `@${CLAUDE_PLUGIN_ROOT}/skills/retrospect/SKILL.md` end to end — the maker does not grade its own lessons. Pass the resolved absolute plugin root in the prompt; `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent. Relay its Step 5 report verbatim.
 
-If there is no `.do-it/` directory, say so and suggest `/do-it:do`.
+No `.do-it/` → say so, suggest `/do-it:do`.

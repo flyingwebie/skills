@@ -44,6 +44,48 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   exit 0
 fi
 
+# ── untracked files ─────────────────────────────────────────────────────────
+# `git diff` only ever reports TRACKED changes. Build subagents run this scan
+# BEFORE committing, so on any task that creates new files the diff is empty and
+# the scan silently passes on zero bytes. The worst case is the `ui-shell`
+# scaffold task, which generates an entire application — every file of it
+# untracked — and then commits it. Without this, that commit is never scanned.
+#
+# --exclude-standard honours .gitignore/.git/info/exclude, so node_modules,
+# build output and ignored .env files stay out. Binaries and oversized files are
+# skipped; anything skipped is reported, never silently dropped.
+UNTRACKED_MAX_BYTES=${SECURITY_CHECK_MAX_FILE_BYTES:-524288}
+UNTRACKED_MAX_FILES=${SECURITY_CHECK_MAX_FILES:-2000}
+UNTRACKED_SKIPPED=0
+
+untracked_list() {
+  git ls-files --others --exclude-standard 2>/dev/null | head -n "$UNTRACKED_MAX_FILES"
+}
+
+untracked_diff() {
+  local f size
+  untracked_list | while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    # grep -I succeeds only on text files — the binary filter.
+    LC_ALL=C grep -qI . -- "$f" 2>/dev/null || continue
+    size=$(wc -c < "$f" 2>/dev/null || echo 0)
+    [ "$size" -le "$UNTRACKED_MAX_BYTES" ] || continue
+    # Exits 1 when files differ (always, vs /dev/null) — that is not an error.
+    git diff --no-index --unified=0 --no-color -- /dev/null "$f" 2>/dev/null || true
+  done
+}
+
+add_untracked() {
+  local u_names u_diff
+  u_names=$(untracked_list)
+  [ -n "$u_names" ] || return 0
+  u_diff=$(untracked_diff)
+  NAMES=$(printf '%s\n%s' "$NAMES" "$u_names" | sed '/^$/d')
+  DIFF=$(printf '%s\n%s' "$DIFF" "$u_diff" | sed '/^$/d')
+  UNTRACKED_SKIPPED=$(printf '%s\n' "$u_names" | wc -l | tr -d ' ')
+  SCOPE="$SCOPE + $UNTRACKED_SKIPPED untracked"
+}
+
 case "$MODE" in
   staged)
     DIFF=$(git diff --cached -U0 --no-color --diff-filter=ACMR 2>/dev/null)
@@ -52,6 +94,7 @@ case "$MODE" in
       DIFF=$(git diff -U0 --no-color --diff-filter=ACMR 2>/dev/null)
       NAMES=$(git diff --name-only --diff-filter=ACMR 2>/dev/null)
       SCOPE="working tree (nothing staged)"
+      add_untracked
     else
       SCOPE="staged changes"
     fi
@@ -60,6 +103,7 @@ case "$MODE" in
     DIFF=$(git diff -U0 --no-color --diff-filter=ACMR 2>/dev/null)
     NAMES=$(git diff --name-only --diff-filter=ACMR 2>/dev/null)
     SCOPE="working tree"
+    add_untracked
     ;;
   range)
     DIFF=$(git diff -U0 --no-color --diff-filter=ACMR "$RANGE" 2>/dev/null)

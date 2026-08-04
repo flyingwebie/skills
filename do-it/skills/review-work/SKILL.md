@@ -2,140 +2,72 @@
 name: review-work
 description: >
   Adversarial review of a completed FEATURE (default) or a single task — spec
-  compliance and quality+security, run as two fresh subagents in parallel with
-  no memory of how the work got built, dispatched with the shared briefs in
-  references/briefs/. Triggered by /do-it:review, and by build-loop Step 7
+  compliance and quality+security as two fresh subagents in parallel, dispatched
+  with the briefs in references/briefs/. Used by /do-it:review, and by build-loop
   before a change is archived.
-version: 0.5.0
+version: 0.6.0
 ---
 
 # Review Work — two stages, in parallel, once per feature
 
-A reviewer who watched the work get built is compromised — they defend choices instead of catching mistakes. So every review runs as a **fresh subagent** that only sees the result.
+Both stages run as **fresh subagents** seeing only the result — a reviewer who watched the build defends choices. Default scope is the **feature**, reviewed once right before archive: the only scope that catches coherence, regression, and cross-task duplication.
 
-**Scope defaults to the feature** (v0.10). The whole change is reviewed once, right before archive, instead of every task being reviewed as it lands. This is not only cheaper — a feature-scoped reviewer sees three things a task-scoped one structurally cannot:
-
-- **Coherence** — do the tasks add up to the feature the proposal promised?
-- **Regression** — did task 7 break what task 3 satisfied?
-- **Emergent duplication** — three tasks that each solved the same problem their own way.
-
-The trade is latency of judgment: a design mistake in task 2 surfaces at task 8. Keep tasks small, and use the manual per-task escape hatch below when a task is genuinely risky.
-
-## Scope resolution
+## Scope
 
 | Invocation | Scope |
 | --- | --- |
-| `/do-it:review` (no args) | The most recent **open change** if all its tasks are checked; otherwise the most recent open change at its current state, reviewed as a feature-so-far. |
-| `/do-it:review <change-id>` | That whole change. |
-| `/do-it:review <change-id>/<task-id>` | That single task. The escape hatch — always available, whatever `review_cadence` says. |
-| build-loop Step 7 | The change being archived, feature scope. |
-| build-loop Step 6, when `review_cadence: per-task` | The task just built. |
+| `/do-it:review [<change-id>]` | that change, whole (default: latest open) |
+| `/do-it:review <change-id>/<task-id>` | one task — escape hatch, always available |
+| build-loop Step 7 | the change being archived |
+| build-loop Step 6 under `review_cadence: per-task` | the task just built |
 
-`review_cadence: off` disables the automatic call from build-loop. `/do-it:review` invoked by hand still works — the command is never disabled by a setting.
+`review_cadence: off` disables the automatic call only.
 
-## Process
+## Step 0 — resolve locators, do not pre-read the evidence
 
-### Step 0: Assemble the evidence
+Each subagent reads what it needs itself. Resolve only `{change-id}`, `{scope}`, `{base}` (`git merge-base <base-branch> HEAD`, or the task's commit sha), `{domain}` (subdir under `.do-it/specs/`), `{PLUGIN_ROOT}` (absolute — subagents cannot expand it).
 
-Read once, in this thread, and paste into the briefs' slots (the subagents must not have to hunt):
+Never paste `tasks.md`, `proposal.md`, spec text, or diffs into a brief.
 
-- `tasks.md` — every task in scope, with acceptance criteria verbatim.
-- `proposal.md` — what the change promised.
-- The relevant spec excerpt from `.do-it/specs/<domain>/spec.md`, plus the change's own spec delta if written.
-- The diff range. Feature scope: `{base}..HEAD` where `{base}` is the commit the change's branch was created from (`git merge-base <base-branch> HEAD`). Task scope: the task's commit sha.
-- `design.md` / `.do-it/design/audit.md` if the change touched UI.
-- The `[WARN]` security lines each build subagent reported (they're in `progress.md` / the memo).
-- The resolved absolute plugin root, for `{PLUGIN_ROOT}`.
+## Step 1 — dispatch both stages in ONE message
 
-### Step 1: Dispatch both stages — in parallel, one message
+`${CLAUDE_PLUGIN_ROOT}/references/briefs/` → `review-spec-compliance.md` (Stage 1) and `review-quality.md` (Stage 2). Independent: Stage 2 never needs Stage 1's verdict. No wiki stage — the archive wiki pass finds *and* fixes in one dispatch.
 
-Two `Task` calls **in a single message** so they run concurrently:
+## Step 2 — combine
 
-- **Stage 1 — spec compliance:** `${CLAUDE_PLUGIN_ROOT}/references/briefs/review-spec-compliance.md`
-- **Stage 2 — quality & security:** `${CLAUDE_PLUGIN_ROOT}/references/briefs/review-quality.md`
+Final verdict = **the worse of the two**. REJECT > REVISE > PASS. Blocking tasks = union of what both stages named; only those reopen.
 
-Fill **every** `{slot}` in both, including `{PLUGIN_ROOT}` — subagents cannot expand it, and an unfilled path makes `security-check.sh` inside the quality brief silently do nothing.
+## Step 3 — record
 
-They are independent: Stage 2 does not need Stage 1's verdict to judge whether the code is good and safe. (Pre-0.10 Stage 2 waited on Stage 1 and was skipped on REJECT — that saved one dispatch at the cost of serializing every review, and it hid quality problems behind spec problems on exactly the changes that most needed both.)
+Apply the findings, then **discard the reviewer output** — never paste it into `progress.md`, which is re-read every iteration forever.
 
-There is no separate wiki-lint stage. Wiki freshness is handled by the **wiki pass** at archive (`references/briefs/wiki-pass.md`), which finds *and fixes* in one go instead of writing findings to a file for a later task to read.
-
-### Step 2: Combine verdicts
-
-| Stage 1 | Stage 2 | Final  |
-| ------- | ------- | ------ |
-| PASS    | PASS    | **PASS**   |
-| PASS    | REVISE  | **REVISE** |
-| PASS    | REJECT  | **REJECT** |
-| REVISE  | PASS    | **REVISE** |
-| REVISE  | REVISE  | **REVISE** |
-| REVISE  | REJECT  | **REJECT** |
-| REJECT  | (any)   | **REJECT** |
-
-**Blocking tasks** = the union of what both stages named. This is what gets reopened or iterated — never the whole feature because one task was wrong.
-
-### Step 3: Record the verdict
-
-Append to `.do-it/progress.md`. **`**Verdict:** X` must start its own line** — `scripts/loop-metrics.sh` greps it anchored at line start, so putting anything before it on that line makes every metric read zero:
+Append exactly this. `**Verdict:** X` MUST start its own line: `scripts/loop-metrics.sh` greps it anchored at line start, so anything before it makes every metric read zero.
 
 ```markdown
-### Review — {change-id}{/task-id if task scope}: {title}
-**Scope:** {feature | task}
+### Review — {change-id}{/task-id}: {title}
 **Verdict:** {PASS | REVISE | REJECT}
 **Blocking tasks:** {ids or "-"}
-
-**Stage 1 — Spec compliance**
-{paste subagent output}
-
-**Stage 2 — Quality & security**
-{paste subagent output}
-
-**Action**
-- PASS  → archive the change (build-loop Step 7b)
-- REVISE → /do-it:iterate, then re-review
-- REJECT → blocking tasks uncheck'd; /do-it:grill before rebuilding
+{scope} · spec {N}/{M} criteria · quality {B} blockers, {J} major, {I} minor · security {clean | N findings}
 ```
 
-For **REJECT**: uncheck only the blocking tasks in `tasks.md`, each with `<!-- last_reject_reason: top 3 issues -->`.
-For **REVISE**: boxes stay checked; `/do-it:iterate` reads this block. After iterating, **re-run this review** — a fix nobody reviewed is not done. Two consecutive REVISE verdicts on one feature → stop and escalate to `/do-it:grill`.
-For **PASS**: no task state change; the change is clear to archive.
+- **PASS** — no task state change; archive (build-loop Step 7b).
+- **REVISE** — boxes stay checked; `/do-it:iterate`, then **re-review**. Two consecutive REVISEs on one feature → stop, `/do-it:grill`.
+- **REJECT** — uncheck the blocking tasks only, each with `<!-- last_reject_reason: top 3 issues -->`; `/do-it:grill` before rebuilding.
 
-### Step 3b: UI-first gate marker
+**Gate marker.** Only when invoked directly at a `─── UI-first review gate ───` whose `ui-*` tasks are all checked and whose marker is missing: on PASS write `<!-- gate-passed: {YYYY-MM-DD} -->` below the gate line, never on REVISE/REJECT. Normal path is build-loop Step 4 (`references/ui-verification.md`).
 
-Only relevant when reviewing a change whose `tasks.md` has a `─── UI-first review gate ───` line, every `ui-*` task is checked, and the marker is missing — i.e. someone ran `/do-it:review` at the gate instead of letting build-loop Step 4 run it.
-
-On a **PASS**, add the marker immediately below the gate line:
-
-```markdown
-─── UI-first review gate ───
-<!-- gate-passed: {YYYY-MM-DD} -->
-[ ] T6 data-schema    ...
-```
-
-On REVISE or REJECT, do not write it. Note that the normal path is build-loop Step 4's mechanical + visual gate (`references/ui-verification.md`); this skill writes the marker only when it was invoked at a gate directly.
-
-### Step 4: Report
+## Step 4 — report
 
 ```
-Review {change-id}{/task-id}: {VERDICT}  ({scope} scope, {N} tasks, {M} files)
-Stage 1: {pass/revise/reject} — {N} criteria checked, {F} failed
-Stage 2: {pass/revise/reject} — {B} blockers, {MA} major, {MI} minor; security {clean|N findings}
-Blocking tasks: {ids or none}
-
-Next: {archive | /do-it:iterate then re-review | /do-it:grill}
+{change-id}{/task-id}: {VERDICT} ({scope}, {N} tasks, {M} files)
+S1 {verdict} {F}/{N} criteria failed · S2 {verdict} {B}bl {J}maj {I}min · security {clean|N}
+Blocking: {ids or none}   Next: {archive | /do-it:iterate then re-review | /do-it:grill}
 ```
-
-## Why fresh subagents
-
-Lifted from obra/superpowers `subagent-driven-development`. The main agent's context is poisoned by "the reasoning for why this was built this way". Subagents that open cold and read only the spec + result catch what the main agent rationalizes past.
 
 ## Anti-patterns
 
-- ❌ Reviewing without dispatching subagents. The main session's context biases review.
-- ❌ Dispatching the two stages in separate messages. They're independent; serializing them doubles the wall clock for nothing.
-- ❌ Reviewing per task at the default cadence. That's the cost this version removed — use the manual `<change-id>/<task-id>` form when a specific task needs it.
-- ❌ Soft verdicts ("mostly passes", "looks fine"). PASS/REVISE/REJECT only.
-- ❌ Reopening a whole feature over one bad task. Reopen the blocking tasks.
-- ❌ Archiving on a REVISE, or re-reviewing nothing after an iterate.
-- ❌ Letting the builder rationalize past the verdict. The reviewer's verdict stands.
-- ❌ Skipping review "because the build went smoothly". At per-feature cadence this is the *only* judgment pass the code gets.
+- ❌ Reviewing inline instead of dispatching subagents.
+- ❌ The two stages in separate messages.
+- ❌ Pasting reviewer output, or pre-read evidence, into `progress.md` or a brief.
+- ❌ Soft verdicts. PASS/REVISE/REJECT only.
+- ❌ Reopening a whole feature over one bad task, or archiving on a REVISE.
