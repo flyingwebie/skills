@@ -1,7 +1,7 @@
 # Index
 
 > Catalog of every page in this wiki. Read this first.
-> Maintained by Do-it's `llm-wiki` skill on every successful build/review.
+> Maintained by Do-it's `llm-wiki` skill — one pass per feature, at each change archive.
 
 ## Overview
 
@@ -29,7 +29,7 @@ _(Cross-page reasoning preserved as a page when a query benefits from it. See `s
 
 ## Log
 
-- [Chronological log](log.md) — append-only history of ingests, lints, queries.
+- [Chronological log](log.md) — append-only history of wiki passes, queries, design and map runs.
 
 ---
 

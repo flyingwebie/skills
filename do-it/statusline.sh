@@ -3,7 +3,9 @@
 # Auto-installs via the plugin's .claude-plugin/settings.json (statusLine).
 #
 # Lines rendered:
-#   1 (identity)  ◆ {project} ▸ {current change} ▸ {done}/{total}   🌿 {branch}{±dirty}
+#   1 (identity)  ◆ {project} ▸ {current change} ▸ {done}/{total}   🌿 {branch}{±dirty}  👁 {preview}
+#                 👁 = the warm preview from .do-it/preview.json (v0.11): host:port or
+#                 device when its pid is alive, 'down' when the file is stale.
 #   2 (vitals)    [{model}] {ctx-bar} {ctx%} · 🕐{clock} · ⏱{session} · 💰${cost}[ · 5h {rl}%]
 #   3 (LOOP)      🔄 LOOP|RALPH {●liveness} iter {N}/{MAX} {bar} · {activity} · ⏳{loop elapsed} · auto:{level}
 #                 LOOP  = /do-it:loop  (state: .do-it/loop-state)
@@ -135,6 +137,25 @@ fi
 # ---- line 1: identity ----
 git_seg=""
 [[ -n "$c_branch" ]] && git_seg="  ${GREEN}🌿 ${c_branch}${RESET}${c_dirty:+ ${YELLOW}${c_dirty}${RESET}}"
+
+# ---- warm preview (v0.11): is the app actually up, and where? ----
+# .do-it/preview.json is written by references/first-paint.md and cleared by
+# /do-it:preview stop. A live pid is the only claim worth showing — a stale file
+# from a killed dev server must read as "down", not as a URL that 404s.
+prev_seg=""
+if [[ -n "$DOIT" && -f "$DOIT/preview.json" ]]; then
+  p_pid=$(jq -r '.pid // empty'    "$DOIT/preview.json" 2>/dev/null)
+  p_url=$(jq -r '.url // empty'    "$DOIT/preview.json" 2>/dev/null)
+  p_dev=$(jq -r '.device // empty' "$DOIT/preview.json" 2>/dev/null)
+  if [[ -n "$p_pid" ]] && kill -0 "$p_pid" 2>/dev/null; then
+    p_label="${p_url##*/}"; [[ -z "$p_label" || "$p_label" == "$p_url" ]] && p_label="$p_url"
+    [[ -z "$p_url" || "$p_url" == "-" ]] && p_label="$p_dev"
+    prev_seg="  ${GREEN}👁 ${p_label}${RESET}"
+  else
+    prev_seg="  ${DIM}👁 down${RESET}"
+  fi
+fi
+git_seg="${git_seg}${prev_seg}"
 if [[ -n "$DOIT" ]]; then
   printf '%b\n' "${CYAN}◆ ${BOLD}${c_proj}${RESET} ${DIM}▸${RESET} ${c_change} ${DIM}▸${RESET} ${c_done}/${c_total}${git_seg}"
 else

@@ -4,141 +4,68 @@ description: >
   Apply fixes after a REVISE verdict, or after a task's mechanical gate goes
   red. Root-cause discipline only — no symptom fixes, no test-softening.
   Triggered by /iterate, or by the Ralph loop on a red gate or a REVISE.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Iterate-Fix — root cause only
 
-Two entry points:
-
-| Trigger | Source of the issue list | Scope |
+| Trigger | Issue list | Scope |
 | --- | --- | --- |
-| **Mechanical gate red** (build-loop Step 6 / contract §5) — a task's tests, typecheck, lint, or `security-check.sh` failed | the build subagent's summary block and the real command output | the one task that just failed |
-| **REVISE verdict** (feature review, or a per-task review) | the `### Review —` block in `.do-it/progress.md` | the **Blocking tasks** the reviewers named — not the whole feature |
+| **Gate red** (build-loop Step 6 / contract §5): tests, typecheck, lint, or `security-check.sh` failed | build subagent's summary block + the real command output | the one task that failed |
+| **REVISE verdict** | latest `### Review —` block in `.do-it/progress.md` | only the **Blocking tasks** the reviewers named |
 
-The mechanical path matters more than it used to. At the default `review_cadence: per-feature` no LLM reviews an individual task, so a red gate is the *only* per-task signal there is. Fixing it properly is what makes the cheap cadence safe.
+At `review_cadence: per-feature` nothing reviews an individual task, so a red gate is the only per-task signal there is.
 
-For **REJECT** verdicts, don't use this skill — the blocking tasks are already unchecked in `tasks.md` (with `<!-- last_reject_reason -->` nearby), so the next build will redo them cleanly with that context. This skill is for the "good enough but these specific things need fixing" case.
-
-Adapted from obra/superpowers `systematic-debugging`. The discipline:
+Verdict actions (PASS / REVISE / REJECT): `skills/review-work/SKILL.md` Step 3. This skill handles REVISE and red gates only.
 
 ```
 NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
 ```
 
-Symptom fixes are failure. If a test caught the bug, **fix the code, not the test**.
+If a test caught the bug, fix the code, not the test.
 
-## Process
+## Step 1 — Issue list
 
-### Step 1: Assemble the issue list
+**Review:** the `### Review —` block for the `change-id` / `change-id/task-id` argument, else the most recent. Its **Blocking tasks** line is the scope; work its Issues BLOCKER → MAJOR → MINOR. Touch only those tasks' files — editing the rest because you are "already in there" invalidates the review that just passed them.
 
-**From a review:** find the most recent `### Review —` block in `.do-it/progress.md` (or the one for the `change-id`/`change-id/task-id` passed as argument). Take its **Blocking tasks** line as your scope, and list each Issue (BLOCKER, MAJOR, MINOR) as a checklist. Work through them in that order.
+**Red gate:** the failing command's real output — test names, type errors, lint rules, `security-check.sh` findings. No review block exists; do not invent one.
 
-A feature-scope review produces issues tagged with the task that introduced them. **Fix only the blocking tasks' code.** Touching the other six tasks' files because you're "already in there" invalidates the review that just passed them.
+A `[BLOCK]` security finding means a credential is in the diff. Remove it, move the value to the env or secret store, and tell the user clearly that the credential **must be rotated** — deleting it from the working tree does not un-leak a value that was ever committed or pushed.
 
-**From a red gate:** the issue list is the failing command's real output — the failing test names, the type errors, the lint rules, the `security-check.sh` findings. There is no review block to read; do not invent one. `[BLOCK]` security findings mean a credential is in the diff: remove it, move it to the env/secret store, and say clearly that it needs **rotating** — deleting it from the working tree does not un-leak a value that was ever committed or pushed.
+## Step 2 — Per issue, four phases in order
 
-### Step 2: For each issue — investigate before fixing
+1. **Investigate** — read the code, reproduce it (run the failing test, view the UI, quote the offending sentence), find what is actually wrong.
+2. **Hypothesize** — state the root cause as a mechanism. "The test is flaky" is a symptom. No hypothesis → investigate more; do not fix yet.
+3. **Fix** — smallest change addressing that cause. Second bug uncovered → stop, add to the list, one at a time. Software: commit `fix: [{change-id}/{task-id}] {root cause}` per `_meta.json.commit_convention`. Generic: edit the artifact; surface structural changes beyond the listed issues first.
+4. **Verify** — re-run the failing test (or re-read the artifact), then the full suite for regressions, then the other issues; one fix often resolves several.
 
-Per superpowers' four phases:
+Test caught the bug → the fix goes in production code. Refuse `.skip`, refuse editing the expectation to match the code, refuse mocking the failing dependency. A test that asserts the wrong thing is a separate fix, separate commit, user told first.
 
-#### Phase 1 — Investigate
+## Step 3 — A different blocker surfaces
 
-- Read the relevant code/artifact.
-- Reproduce the issue (run the failing test, read the offending paragraph, view the broken UI).
-- Identify exactly what's wrong, not just what looks wrong.
+Real problem lives in another task or change → stop iterating; add a follow-up task to that change's `tasks.md` (or propose a new change folder), note the dependency in its `proposal.md`, append the discovery to `progress.md`, then tell the user: "Iteration on {change-id}/{task-id} surfaced a dependency on {other}. Recorded in {where}. Run /do-it:build for it first."
 
-If the issue is "test fails" — reproduce the failure. Read the stack trace. Read the test. Read the code under test. Know what's happening before you touch anything.
-
-If the issue is "vague writing" — quote the offending sentence. Identify what's vague (missing subject, hedge words, unclear referent).
-
-#### Phase 2 — Hypothesize the root cause
-
-Write down (in your working notes, not yet in code) a hypothesis for WHY the issue exists. Examples:
-
-- ✅ "The race condition exists because `updateUser` doesn't transactionally read+write the version field — two concurrent calls can both see version=N and both write version=N+1."
-- ❌ "The test is flaky." (Not a root cause — that's the symptom.)
-- ✅ "The paragraph is vague because it mixes feature description with implementation detail; the reader can't tell what they'll experience."
-- ❌ "It just reads weirdly." (Not a root cause.)
-
-If you can't hypothesize a root cause, **investigate more**. Don't fix until you can.
-
-#### Phase 3 — Fix
-
-Apply the **smallest change** that addresses the root cause.
-
-Software:
-- If the fix changes behavior covered by an existing test, the test should pass without modification. If it doesn't, the test was wrong — but fix the test as a *separate* change.
-- If the fix uncovers a different bug, **stop** and add it to the issue list. Don't try to fix both at once.
-- Commit: `fix: [{change-id}/{task-id}] {short root-cause description}` (per `_meta.json.commit_convention`).
-
-Generic:
-- Edit the artifact directly.
-- If the fix requires structural changes beyond the listed issues, surface this to the user before proceeding.
-
-#### Phase 4 — Verify
-
-- Re-run the failing test (software) or re-read the artifact (generic).
-- Confirm the issue is gone.
-- Re-run the full test suite (software) to catch regressions.
-- Re-check the *other* issues from the review — sometimes one fix resolves several.
-
-### Step 3: Special handling — "test caught a bug"
-
-If `/review` Stage 1 said "test X fails", the test caught a real bug. **The fix goes in production code, not the test.** Anti-patterns to refuse:
-
-- ❌ "I'll add a `.skip` to the test." — refuses to fix the bug.
-- ❌ "I'll change the expected value to match what the code returns." — gaslights the test.
-- ❌ "I'll mock the failing dependency." — hides the bug.
-
-If the test itself is wrong (asserts the wrong thing), that's a separate fix and a separate commit. Surface the discrepancy to the user before changing the test.
-
-### Step 4: Special handling — discovering a different blocker
-
-While iterating, you may discover the real problem is in a different task or change. If so:
-
-1. **Stop iterating** the current task.
-2. Record the dependency: add a follow-up task to the relevant change's `tasks.md` (or propose a new change folder if it belongs to no open change), and note the dependency in that change's `proposal.md`.
-3. Append a note to `progress.md` explaining the discovery.
-4. Tell the user: "Iteration on {change-id}/{task-id} surfaced a dependency on {other task/change}. Recorded in {where}. Run /do-it:build for it first."
-
-### Step 5: Append to `progress.md`
+## Step 4 — Append to `progress.md`
 
 ```markdown
 ### Iteration — {change-id}/{task-id}
-**Issues addressed:** {list from review}
-
-**Root causes**
-- Issue 1: {root cause description}
-- Issue 2: ...
-
-**Fixes**
-- {short description}, commit {hash if software}
-- ...
-
-**Verification**
-- {what you ran / re-read to confirm}
-
-**New discoveries** (if any — promoted to tasks.md follow-ups or new changes)
-- ...
+**Issues:** {from review or gate}
+**Root causes:** {one line each}
+**Fixes:** {one line each} — {commit}
+**Verified:** {what you ran}
+**Discoveries:** {promoted to tasks.md / new change — omit if none}
 ```
 
-### Step 6: Re-verify
+## Step 5 — Re-verify
 
-**After a red gate:** re-run the failing command *and* the rest of the mechanical gates (`typecheck_cmd`, `lint_cmd`, `test_cmd`, `security-check.sh`). All green → the task's box may now be checked and the loop continues. Still red after this second honest attempt → stop and PAUSE; don't grind.
+**Red gate:** re-run the failing command *and* the other gates (`typecheck_cmd`, `lint_cmd`, `test_cmd`, `security-check.sh`). All green → box may be checked, loop continues. Still red after this second honest attempt → PAUSE, don't grind.
 
-**After a REVISE:** the fix itself has not been reviewed, so the review must run again — a fix nobody reviewed is not done.
-
-- Inside the Ralph loop: re-run the feature review (contract §8a) in the same turn. Two consecutive REVISE verdicts on one feature → PAUSE for `/do-it:grill`.
-- Interactively: tell the user "Iteration complete. Run `/do-it:review {change-id}` to verify the fixes."
+**REVISE:** the fix is itself unreviewed, so the review runs again. In the loop: re-run the feature review (contract §7) that turn; two consecutive REVISE on one feature → PAUSE for `/do-it:grill`. Interactively: tell the user to run `/do-it:review {change-id}`.
 
 ## Anti-patterns
 
-- ❌ Fixing without a root-cause hypothesis. → "It works now" without understanding why is not a fix.
-- ❌ Fixing files outside the blocking tasks' scope on a feature-scope REVISE. → You invalidate the parts of the review that passed.
-- ❌ Adding `// eslint-disable`, `# nosec`, `@ts-ignore`, or `do-it:allow-secret` to make a gate go green. → That's a symptom fix with extra steps.
-- ❌ Softening the test that caught the bug. → The test was right.
-- ❌ Fixing multiple unrelated issues in one commit. → One root cause per commit (software).
-- ❌ Claiming "fixed" without verifying. → Run it. Re-read it. Look at it.
-- ❌ Apologizing for the original code. → The review verdict stands; just fix it.
-- ❌ Adding `// TODO: fix this properly later` comments. → If it's not the proper fix, keep investigating.
+- ❌ Fixing without a stated root cause.
+- ❌ Touching files outside the blocking tasks on a feature-scope REVISE.
+- ❌ `// eslint-disable`, `# nosec`, `@ts-ignore`, `do-it:allow-secret` to turn a gate green.
+- ❌ Claiming "fixed" without re-running it.
+- ❌ `// TODO: fix this properly later` — if it isn't the proper fix, keep investigating.

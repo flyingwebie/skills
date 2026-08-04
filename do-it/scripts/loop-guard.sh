@@ -149,10 +149,27 @@ PROGRESS="$DOIT/progress.md"
 if [ -f "$PROGRESS" ]; then
   V=$(grep -E '^\*\*Verdict:\*\* (PASS|REVISE|REJECT)' "$PROGRESS" 2>/dev/null | tail -1 | sed -E 's/^\*\*Verdict:\*\* //')
   [ -n "$V" ] && LAST_VERDICT="$V"
-  # An unresolved human checkpoint after the last review block blocks the loop.
-  TAIL=$(tail -60 "$PROGRESS" 2>/dev/null)
-  if printf '%s' "$TAIL" | grep -q '^### Decision needed'; then BLOCKED_REASON="a '### Decision needed' block is open in progress.md"; fi
-  if printf '%s' "$TAIL" | grep -q '^### Needs grill';     then BLOCKED_REASON="a '### Needs grill' block is open in progress.md — run /do-it:grill"; fi
+
+  # An unresolved human checkpoint blocks the loop.
+  #
+  # This scan is deliberately WINDOW-INDEPENDENT. It used to read `tail -60`, which
+  # made the safety property depend on how verbose the preceding entries were: a long
+  # review block appended after a checkpoint pushed that checkpoint out of the window,
+  # the guard reported state=working, and the loop raced past a decision a human owed.
+  # Whole-file scan + an explicit resolution marker fails SAFE instead (an unmarked
+  # checkpoint keeps the loop stopped, which is the recoverable direction).
+  #
+  # A checkpoint is OPEN iff it appears after the last '### Resolved' marker.
+  # Clearing one means appending: '### Resolved — <one line on what was decided>'.
+  CP_LINE=$(grep -nE '^### (Decision needed|Needs grill)' "$PROGRESS" 2>/dev/null | tail -1 | cut -d: -f1)
+  RS_LINE=$(grep -nE '^### Resolved' "$PROGRESS" 2>/dev/null | tail -1 | cut -d: -f1)
+  if [ -n "$CP_LINE" ] && [ "$CP_LINE" -gt "${RS_LINE:-0}" ]; then
+    CP_KIND=$(sed -n "${CP_LINE}p" "$PROGRESS" 2>/dev/null)
+    case "$CP_KIND" in
+      *'Needs grill'*) BLOCKED_REASON="a '### Needs grill' block is open in progress.md (line $CP_LINE) — run /do-it:grill, then append '### Resolved — …'" ;;
+      *)               BLOCKED_REASON="a '### Decision needed' block is open in progress.md (line $CP_LINE) — decide, then append '### Resolved — …'" ;;
+    esac
+  fi
 fi
 
 # ── no-progress hash (content-sensitive; loop bookkeeping excluded) ──────────

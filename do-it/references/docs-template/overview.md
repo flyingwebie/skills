@@ -2,7 +2,7 @@
 
 > One paragraph: what this project does, who it's for, what's interesting about it.
 
-_(This page is auto-generated from the PRD's section 1 on the first build. Update it via `/do-it:prd` and re-ingest, don't edit by hand — the wiki is LLM-owned.)_
+_(Auto-generated from the PRD's section 1 on the first build. Update it via `/do-it:prd`; the next wiki pass reconciles. Don't edit by hand — the wiki is LLM-owned.)_
 
 ## What this project does
 

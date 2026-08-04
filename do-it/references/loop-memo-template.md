@@ -1,37 +1,39 @@
-# Loop memo template — `.do-it/loop-memo.md`
+# Loop memo — `.do-it/loop-memo.md`
 
-The loop's working memory: run N reads what runs 1..N-1 did, tried, and ruled out — without re-deriving it from the whole disk. This file is a **rolling overwrite with a hard cap of 80 lines** (one screen); `progress.md` stays the append-only history.
+The loop's working memory: run N reads what runs 1..N-1 did, tried, and ruled out, without re-deriving it from disk. **Rolling overwrite, hard cap 25 lines.** `progress.md` stays the append-only history.
 
-Rules (enforced by the contract and build-loop Step 6):
+This file is read first every iteration *and* rewritten every task cycle — it is paid twice per task. Caveman register (`references/voice.md`): fragments, no articles, no prose.
 
-- Written by the **loop thread only** — never by build subagents.
-- Updated at the end of **every task cycle**, and immediately before any turn end or PAUSE.
-- Read **first** each iteration — before `docs/index.md` and everything else.
-- Sections keep their caps by pruning the oldest bullets; durable "Tried & failed" lessons get promoted to `AGENTS.md` by `/do-it:retrospect`, then deleted here.
-- If the file is missing, create it from this template on the first update.
+Rules:
+
+- Written by the **loop thread only**; build subagents never touch it. The retrospect subagent is the one exception — it runs at an archive barrier, alone, and deletes the `failed:` bullets it promoted to `AGENTS.md`.
+- Rewritten at the end of every task cycle, and immediately before any turn end or PAUSE. A turn ending without a current memo is incomplete.
+- Read **first**, before anything else.
+- Keep caps by pruning oldest. Durable `failed:` lessons get promoted to `AGENTS.md` by `/do-it:retrospect`, then deleted here.
+- Missing → create from this template on the first update.
 
 ```markdown
 ---
 updated: <UTC ISO-8601>
-iteration: <n>
-head: <short sha, or "-">
-current: <change-id>/<task-id, or "-">
+iter: <n>
+head: <short sha>
+current: <change-id>/<task-id>
 ---
 
-## Now
-<!-- 1-3 lines: what I'm doing and why -->
+now: <1 line — what I'm doing, why>
 
-## Recently done
-<!-- max 10 bullets, one per task, newest first:
-     "F2/T3 ui-component PASS (1 revise: <5-word cause>)" — prune oldest -->
+done:            # max 6, newest first, one line each
+- F2/T3 ui-component List — a1b2c3d, shot ok
+- F2/T2 ui-fixtures — b2c3d4e
 
-## Tried & failed
-<!-- max 8 bullets: approach → why it failed → do instead.
-     Promoted to AGENTS.md at retrospect, then deleted here. -->
+failed:          # max 5. approach → why → do instead
+- vitest jsdom for RN — no native mocks → use jest-expo
 
-## Open questions / blocked
-<!-- awaiting grill/decision; empty when none -->
-
-## Next up
-<!-- 1-3 bullets -->
+open:            # blocked / awaiting decision. empty when none
+next:
+- F2/T4 ui-wire /games
 ```
+
+Anything longer than one line belongs in `progress.md` or `AGENTS.md`, not here.
+
+`scripts/doc-budget.sh` enforces the cap.

@@ -2,215 +2,69 @@
 name: grill
 description: >
   Adversarially challenge a spec-layer artifact — PRD, change proposal, or
-  design system — before any code is written. Hunts gaps, contradictions,
-  ambiguity, and scope creep. Triggered by /do-it:grill, or natural-language
-  requests like "challenge the PRD", "poke holes", "is this ready".
-version: 0.2.0
+  design system — before code exists. Hunts gaps, contradictions, ambiguity,
+  scope creep. Triggered by /do-it:grill or "challenge the PRD", "poke holes".
+version: 0.3.0
 ---
 
 # Grill — adversarial spec review
 
-Specs look fine until someone tries to build from them. This skill catches gaps **at the spec layer**, where fixes are cheap. Every ambiguity that survives the grill becomes 3-5x more expensive to fix once code exists.
-
-This skill does **not** write code. It only updates spec-layer artifacts.
+Catches gaps where fixes are cheap. Spec-layer only — never writes code.
 
 ## <HARD-GATE>
 
-Do not skip to other work. Do not summarize the artifact. Do not say "looks good" without running the full grill. The whole point is adversarial — being agreeable here is failure.
+Do not skip to other work. Do not summarize the artifact. Do not say "looks good" without running the attacks. Being agreeable here is failure.
 
-## Targets
+## Fast path — pre-pixel grill
 
-The grill works on three artifact types. Behavior adapts per target:
+The **first** grill on a PRD runs **attacks 5-6 only**, scoped to **F1** alone. F1 is all that stands between the user and a running screen; grilling F7 spends blocking round-trips on a spec that changes once pixels exist. Attacks 1-4 and features F2+ defer to `/do-it:grill --deep`, after F1 archives.
 
-| Target | What gets updated | Key attacks |
+All six run immediately for a Change or Design target, on `--deep`, or when the user names a focus area.
+
+## Step 1 — Read, in full
+
+| Target | Read | Update |
 |---|---|---|
-| **PRD** (`.do-it/specs/prd.md`) | PRD itself, §10 Open Questions | Audience clarity, MVP scope, feature acceptance, requirement testability |
-| **Change** (`.do-it/changes/<id>/`) | proposal.md, design.md (if present), tasks.md | Scope tightness, task atomicity, dependency completeness, delta correctness |
-| **Design** (`.do-it/design/system.md` + `tokens.json`) | system.md, tokens.json, audit.md | Persona alignment, accessibility, decision-load (Hicks), targets (Fitts) |
+| **PRD** | `.do-it/specs/prd.md`, `_meta.json`; `progress.md` + `.do-it/codebase/` if present | prd.md, §10 Open Questions |
+| **Change** | `.do-it/changes/<id>/{proposal,design,tasks}.md`, `.do-it/specs/`, `docs/index.md` | those three |
+| **Design** | `.do-it/design/{personas.md,tokens.json,components.md,audit.md}`, the PRD | system.md, tokens.json, audit.md |
 
-## Process
+## Step 2 — Attacks
 
-### Step 1: Read everything
+| # | Attack | Hunt | Per-target |
+|---|---|---|---|
+| 1 | Ambiguity | Words with no measurable target: fast, modern, intuitive, scalable, real-time. Each → a number + how we know we hit it ("fast" → "load < 1.5s on 4G"). | Design: minimalist/bold → a token or a rejected alternative. |
+| 2 | Contradictions | Cross-reference sections; the user picks which side wins. | PRD: §4 stack vs §3 feature; §6 MVP vs a §2.2 Could Have; §7 dep order; acceptance vs a Won't Have. Change: proposal vs tasks.md; design.md vs a criterion; delta vs unknown domain. Design: persona clash; undeclared token; contrast FAIL. |
+| 3 | Edge cases | Per capability: empty/huge/malformed input, auth or network failure, partial save, loading/error/empty states, existing-data migration. | Software: races, idempotency, pagination at scale, observability. Generic: citations, brand assets, source language. Design: min vs max content, RTL, dark mode. |
+| 4 | Scope creep | Everything surfaced moves to an explicit Out of Scope section. | PRD: which Must Haves survive as Should Haves; smallest thing proving the hypothesis. Change: scope beyond the ask; a task that is its own change. Design: unused tokens; personas not in personas.md. |
+| 5 | Right-sizing | PRD §7.1 stories / Change tasks.md: one vertical slice, one context window, one commit. Too big → split; too small → fold in; "X and Y" → two. Failing test writable in 5 min? Delivers value alone? Deps explicit? | Same both. |
+| 6 | Acceptance sharpness | Each criterion becomes `/do-it:review`'s checklist literally. "Works correctly" / "has tests" / "looks good" are not criteria. Rewrite anything not unambiguously pass/fail. | Design: "feels modern" → "≥3 of the 2026 trend list: variable fonts, soft shadows, micro-animations". |
 
-For PRD target:
-- `.do-it/specs/prd.md` in full
-- `.do-it/specs/_meta.json`
-- `.do-it/progress.md` if exists (for re-grilling context)
-- `.do-it/codebase/` if exists (for brownfield reality-check)
+Ask adversarially, no hedging — "proposal says OAuth, `_meta.json` lists no auth provider; which wins?", not "small clarification if that's okay". Pushback is what was asked for.
 
-For Change target:
-- `.do-it/changes/<id>/proposal.md`
-- `.do-it/changes/<id>/design.md` if exists
-- `.do-it/changes/<id>/tasks.md`
-- `.do-it/specs/` (to know what the system already does)
-- `docs/index.md` (to know what's already documented)
+Batch with `AskUserQuestion`: up to 4 per call, ideally one call for the whole run. Never batch across a dependency — if answer A rewrites question B, ask A first.
 
-For Design target:
-- `.do-it/design/personas.md`
-- `.do-it/design/tokens.json`
-- `.do-it/design/components.md`
-- `.do-it/design/audit.md`
-- The PRD (to align design against product requirements)
+## Step 3 — Update the artifact in place
 
-### Step 2: Run the six attacks (in order)
+Resolved answers land in the target file; the artifact is the source of truth. Unresolved ("let me think") → PRD: §10 row; Change: `Blocked by:` in proposal.md; Design: `TO-VERIFY` in audit.md. The loop refuses any task depending on an unresolved question.
 
-For each finding, ask the user **one question at a time** until resolved. Don't batch.
+## Step 4 — Sanity check (fast path: F1 only)
 
-#### Attack 1 — Ambiguity
+Artifact structure is owned elsewhere: PRD `skills/prd-generator/references/prd-template.md`, Change `references/openspec-model.md`, Design `skills/design/references/design-rules.md`. The grill verifies only — `project_type` set in §1.0; every Must Have and every task carries an acceptance criterion; ≥1 story in §7.1; full spec → design.md exists; audit.md has no unaddressed FAILs; Open Questions block specific stories, not the project.
 
-Hunt vague words with no measurable target: "fast", "modern", "intuitive", "scalable", "user-friendly", "real-time", "AI-powered", "elegant", "clean".
-
-For each ambiguity:
-- What is the measurable target? (e.g. "fast" → "page load < 1.5s on 4G")
-- How will we know we hit it?
-
-For Design target, ambiguity also covers: "minimalist", "bold", "approachable" — pin to specific tokens or rejected alternatives.
-
-#### Attack 2 — Contradictions
-
-Cross-reference sections. Common contradictions:
-
-**PRD:**
-- Tech stack §4 doesn't support a feature in §3.
-- MVP scope §6 includes features marked "Could Have" in §2.2.
-- Roadmap dependencies in §7 are out of order.
-- Acceptance criteria require a feature listed "Won't Have (v1)".
-
-**Change:**
-- proposal.md scope contradicts tasks.md list.
-- design.md approach doesn't address an acceptance criterion.
-- specs/ delta references a domain not in `.do-it/specs/`.
-
-**Design:**
-- A persona's "design implications" contradict another's.
-- Component spec uses tokens not in tokens.json.
-- Color choices fail the contrast check in audit.md.
-
-Ask the user which side wins.
-
-#### Attack 3 — Missing edge cases
-
-For each capability:
-- Empty / huge / malformed input?
-- Auth failure / network failure / partial save?
-- Loading state? Error state? Empty state?
-- Schema migration: what happens to existing data?
-
-**Software-specific:** race conditions, idempotency, pagination at scale, observability.
-**Generic-specific:** missing citations, missing brand assets, mismatched source languages.
-**Design-specific:** screen at minimum vs maximum content, RTL layout, dark mode permutation.
-
-#### Attack 4 — Scope creep
-
-For PRD:
-- Which Must Haves could be Should Haves without invalidating the product hypothesis?
-- "We'll need this eventually" vs "v1 fails without it"?
-- What's the smallest thing that proves the core hypothesis?
-
-For Change:
-- Does the proposal scope expand beyond what the user asked?
-- Is there a task that's really a separate change?
-
-For Design:
-- Are there components/tokens here that no current screen uses?
-- Are we designing for personas not in personas.md?
-
-Move surfaced creep to explicit Out of Scope sections.
-
-#### Attack 5 — Atomicity (Change target) / Story right-sizing (PRD target)
-
-For PRD §7.1: each story must fit in one context window and one commit. Same rules as the Change variant below.
-
-For Change tasks.md: each task must be a vertical slice. Bad tasks:
-- "Build the dashboard" — too big, split.
-- "Add a button" — too small, fold in.
-- "Refactor X and add Y" — two tasks.
-
-Good tasks:
-- Could you write the failing test in 5 minutes? (If not, split.)
-- Does the task deliver value alone? (Half-features are bad tasks.)
-- Are dependencies on prior tasks explicit?
-
-#### Attack 6 — Acceptance criteria sharpness
-
-Each acceptance criterion becomes `/do-it:review`'s checklist literally. Bad criteria:
-- "Works correctly" → meaningless
-- "Has tests" → which? what coverage?
-- "Looks good" → whose standard?
-
-Good criteria are testable, specific, unambiguously pass/fail. **Rewrite anything that isn't.**
-
-For Design: criteria like "feels modern" become "uses ≥3 of the 2026 trend list: variable fonts, soft shadows, micro-animations" — quantifiable.
-
-### Step 3: Update the artifact in place
-
-Apply all resolved questions directly to the target file(s). Don't write notes elsewhere — the artifact is the single source of truth.
-
-For each question that **couldn't** be resolved (user said "let me think"):
-- PRD target → add row to §10 Open Questions
-- Change target → add a note to `proposal.md` under "Blocked by:" section
-- Design target → add note to `audit.md` under "TO-VERIFY"
-
-The loop will refuse to build any task that depends on an unresolved question.
-
-### Step 4: Final sanity check
-
-PRD:
-- §1.0 metadata parseable, `project_type` set
-- Every Must Have has acceptance criteria
-- §7.1 has at least one story
-- §10 Open Questions are scoped (block specific stories, not the whole project)
-
-Change:
-- proposal.md has Why, Scope, Out of scope, Acceptance
-- tasks.md has at least one task
-- Every task has acceptance criterion
-- If full spec: design.md exists
-
-Design:
-- One persona is PRIMARY
-- tokens.json has color/typography/spacing
-- audit.md has been run, no unaddressed FAILs
-- Every component spec uses only declared tokens
-
-### Step 5: Report
+## Step 5 — Report
 
 ```
-Grill complete on {target}.
-
-Findings:
-- {N} ambiguities resolved
-- {M} contradictions reconciled
-- {K} edge cases added
-- {J} scope items moved out of v1
-- {L} task/story splits applied
-- {P} acceptance criteria sharpened
-
-Open Questions remaining: {Q} (each blocks specific work, not project-wide)
-
-Updated:
-- {file paths}
-
-Next: {/do-it:design | /do-it:build | /do-it:ralph}.
+Grill {fast|deep} on {target}.
+{N} ambiguity, {M} contradiction, {K} edge case, {J} scope, {L} split, {P} criteria.
+Open Questions: {Q}. Updated: {paths}.
+Next: {/do-it:design | /do-it:build | /do-it:ralph}
 ```
-
-## Tone
-
-Be direct. Be adversarial.
-
-> "I notice the proposal says auth is via OAuth, but `_meta.json` lists no auth provider — which one wins?"
-
-Not:
-
-> "I have a small clarification question if that's okay…"
-
-The user invoked `/do-it:grill` precisely because they want pushback.
 
 ## Anti-patterns
 
-- ❌ Asking 8 questions in one message. Ask one. Wait.
-- ❌ "The PRD looks comprehensive" without running all six attacks.
-- ❌ Updating notes instead of the artifact itself.
-- ❌ Guessing what the user probably meant. If unclear, ask.
-- ❌ Touching code. This skill is spec-layer only.
-- ❌ Skipping the grill because "the PRD is clearly good". The whole point is adversarial.
+- ❌ Six attacks over a whole PRD before the first pixel exists.
+- ❌ One question per message when `AskUserQuestion` takes four.
+- ❌ "The PRD looks comprehensive" without running the attacks.
+- ❌ Recording findings anywhere but the artifact.
+- ❌ Touching code.
