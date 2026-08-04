@@ -7,6 +7,8 @@ Generate comprehensive Product Requirements Documents by analyzing existing onli
 [![Command](https://img.shields.io/badge/command-%2Fprd-16A34A?style=flat-square)](#usage)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
+> **Codex CLI:** invoke `$prd-builder <product-url> <new-product-name>`. Claude Code keeps `/prd <product-url> <new-product-name>`.
+
 ```mermaid
 flowchart LR
     A["🔗 product URL + new name"] --> B["🔍 analyze — features, flows, UI, data model"]

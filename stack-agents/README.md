@@ -1,12 +1,14 @@
 # 🧩 stack-agents
 
-Tech stack subagents that auto-trigger when you work with **TanStack Start**, **Next.js**, **Expo**, **Convex**, **Supabase**, or **Clerk**. Each agent enforces opinionated best practices, fetches current docs via Context7 MCP, and — for frontend stacks — applies psychology-driven UX principles.
+Tech stack specialists for **TanStack Start**, **Next.js**, **Convex**, **Supabase**, and **Clerk**. Each specialist enforces opinionated best practices, fetches current docs when needed, and — for frontend stacks — applies psychology-driven UX principles. Expo and React Native are handled by the separate `expo-stack` plugin.
 
 [![Version](https://img.shields.io/badge/version-1.1.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
 [![Type](https://img.shields.io/badge/type-plugin-8A4FFF?style=flat-square)](https://docs.claude.com/en/docs/claude-code/plugins)
 [![Trigger](https://img.shields.io/badge/trigger-automatic-16A34A?style=flat-square)](#how-it-works)
 [![Docs](https://img.shields.io/badge/docs-Context7%20MCP-EA580C?style=flat-square)](https://context7.com)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
+
+> **Codex CLI:** ask naturally or invoke `$stack-agents`; focused skills such as `$nextjs-specialist` and `$convex-specialist` are also available. Claude Code keeps its proactive subagents.
 
 ---
 
@@ -15,8 +17,8 @@ Tech stack subagents that auto-trigger when you work with **TanStack Start**, **
 ```mermaid
 flowchart TD
     A["💬 your message"] --> B["1️⃣ SKILL.md keywords match — plugin loads"]
-    B --> C["2️⃣ Claude reads agent descriptions, picks the best match"]
-    C --> D["3️⃣ agent spawns automatically — no explicit ask"]
+    B --> C["2️⃣ Host selects the matching specialist"]
+    C --> D["3️⃣ Claude subagent or Codex specialist skill"]
     D --> E["🔎 pre-flight — package.json, co-present stacks, config files"]
     E --> F["📚 Context7 fetches current docs"]
     F --> G["🧠 psychology-driven UX for frontend stacks"]

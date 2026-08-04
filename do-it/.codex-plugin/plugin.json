@@ -1,0 +1,27 @@
+{
+  "name": "do-it",
+  "version": "0.10.0",
+  "description": "Spec-driven MVP delivery from PRD through design, implementation, verification, iteration, and documentation.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/do-it",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["mvp", "spec-driven", "tdd", "autonomous", "ui-first"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Do-it",
+    "shortDescription": "Spec-driven MVP delivery",
+    "longDescription": "Turn a product idea or existing codebase into a verified MVP through a disciplined PRD, design, build, review, iterate, and documentation workflow.",
+    "developerName": "Flying Web Solutions",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Bash", "Subagents"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/do-it",
+    "defaultPrompt": [
+      "Use Do-it to choose and run the next step for this project.",
+      "Use Do-it to build the next open feature and verify it."
+    ]
+  }
+}

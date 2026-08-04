@@ -1,0 +1,27 @@
+{
+  "name": "fws-client-discovery",
+  "version": "1.2.0",
+  "description": "Run client discovery from sitemap and competitor research through personas, keywords, website copy, and a content plan.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/fws-client-discovery",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["discovery", "seo", "personas", "content-strategy"],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "FWS Client Discovery",
+    "shortDescription": "Client discovery workflow",
+    "longDescription": "Produce a complete client discovery package with sitemap analysis, competitor research, buyer personas, keyword strategy, UX research, FAQs, website copy, and a 90-day content plan.",
+    "developerName": "Flying Web Solutions",
+    "category": "Business & Operations",
+    "capabilities": ["Read", "Write", "Web research"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/fws-client-discovery",
+    "defaultPrompt": [
+      "Use FWS Client Discovery to run a complete discovery for this client.",
+      "Use FWS Client Discovery to research this client's audience and competitors."
+    ]
+  }
+}

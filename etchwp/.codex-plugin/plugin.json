@@ -1,0 +1,26 @@
+{
+  "name": "etchwp",
+  "version": "2.0.0",
+  "description": "Build accessible Etch and AutomaticCSS components live through the connector or as paste-ready markup and files.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/etchwp",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["wordpress", "etch", "automaticcss", "components", "accessibility"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "etchwp",
+    "shortDescription": "Etch and ACSS components",
+    "longDescription": "Generate semantic, accessible Etch components with BEM naming and verified AutomaticCSS tokens, either live in a connected builder or as reusable markup and files.",
+    "developerName": "Flying Web Solutions",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Browser automation"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/etchwp",
+    "defaultPrompt": [
+      "Use etchwp to build this component in my connected Etch site.",
+      "Use etchwp to generate an accessible Etch section with ACSS tokens."
+    ]
+  }
+}

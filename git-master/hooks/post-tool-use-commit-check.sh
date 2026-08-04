@@ -12,16 +12,16 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INPUT=$(cat)
 
 # Extract the command field from JSON
-COMMAND=$(echo "$INPUT" | grep -oP '"command"\s*:\s*"[^"]*"' | head -1 | sed 's/"command"\s*:\s*"//;s/"$//' || true)
+COMMAND=$(printf '%s' "$INPUT" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1 || true)
 
 # Only care about git commit commands
-if ! echo "$COMMAND" | grep -qP 'git\s+commit'; then
+if ! echo "$COMMAND" | grep -Eq 'git[[:space:]]+commit'; then
     exit 0
 fi
 
 # Try to extract the commit message from -m flag
 # Handles both single and double quotes
-MSG=$(echo "$COMMAND" | grep -oP '(?<=-m\s)["\x27].*?["\x27]' | head -1 | sed "s/^[\"']//;s/[\"']$//" || true)
+MSG=$(printf '%s\n' "$COMMAND" | sed -n "s/.*-m[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" | head -1 || true)
 
 # If no -m message found (could be heredoc or --amend), try to get from last commit
 if [ -z "$MSG" ]; then

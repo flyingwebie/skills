@@ -1,0 +1,26 @@
+{
+  "name": "prd-builder",
+  "version": "1.0.0",
+  "description": "Generate comprehensive product requirements by analyzing an existing product and planning a modern implementation.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/prd-builder",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["prd", "product-requirements", "product-specification"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "PRD Builder",
+    "shortDescription": "Product requirements, faster",
+    "longDescription": "Analyze an existing product, recommend a modern stack, and produce a structured product requirements document with user stories, architecture, scope, and roadmap.",
+    "developerName": "Flying Web Solutions",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write", "Web research"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/prd-builder",
+    "defaultPrompt": [
+      "Use PRD Builder to create requirements for a product I want to build.",
+      "Analyze this product and draft a modern implementation plan."
+    ]
+  }
+}

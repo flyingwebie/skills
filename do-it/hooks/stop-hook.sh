@@ -188,36 +188,39 @@ if [[ $NO_PROGRESS_LIMIT -gt 0 ]] && [[ $STALL_COUNT -ge $NO_PROGRESS_LIMIT ]]; 
   exit 0
 fi
 
-# ---- read the transcript (guarded) ----
-if ! TRANSCRIPT_PATH=$(echo "$HOOK_INPUT" | jq -r '.transcript_path // empty' 2>/dev/null) || [[ -z "$TRANSCRIPT_PATH" ]]; then
-  PAUSE_KEEP "could not read transcript_path from the hook input."
-fi
+# ---- read the last assistant output (Codex-native, Claude-compatible) ----
+# Codex gives Stop hooks the stable `last_assistant_message` field. Prefer it
+# over parsing the transcript, whose format is explicitly unstable. Claude Code
+# does not provide that field, so keep the bounded transcript fallback.
+LAST_OUTPUT=$(printf '%s' "$HOOK_INPUT" | jq -r '.last_assistant_message // empty' 2>/dev/null) || LAST_OUTPUT=""
 
-if [[ ! -f "$TRANSCRIPT_PATH" ]]; then
-  PAUSE_KEEP "transcript not found ($TRANSCRIPT_PATH)."
-fi
+if [[ -z "$LAST_OUTPUT" ]]; then
+  if ! TRANSCRIPT_PATH=$(printf '%s' "$HOOK_INPUT" | jq -r '.transcript_path // empty' 2>/dev/null) || [[ -z "$TRANSCRIPT_PATH" ]]; then
+    PAUSE_KEEP "could not read the last assistant message or transcript_path from the hook input."
+  fi
 
-# Collect the text of the last 3 assistant messages emitted AFTER the last
-# genuine user prompt (tool results also arrive as type=="user" entries but
-# carry tool_result content — those don't reset the window). Scanning several
-# messages fixes the "promise emitted, then a short follow-up line" miss;
-# bounding at the last user prompt prevents a stale promise from an earlier
-# turn from ending the loop.
-if ! LAST_OUTPUT=$(tail -n 300 "$TRANSCRIPT_PATH" 2>/dev/null | jq -rs '
-  [ .[] | select(type == "object") ] as $lines
-  | ([ range(0; $lines | length) | select(
-        $lines[.].type == "user"
-        and ((($lines[.].message.content | type) == "string")
-             or ((($lines[.].message.content | type) == "array")
-                 and ([$lines[.].message.content[]? | select(.type == "tool_result")] | length) == 0))
-      ) ] | max // -1) as $lastUser
-  | [ range(0; $lines | length) | select(. > $lastUser and $lines[.].type == "assistant") ]
-  | map($lines[.].message.content
-        | if type == "array" then map(select(.type == "text") | .text) | join("\n")
-          elif type == "string" then . else "" end)
-  | .[-3:] | join("\n")
-' 2>/dev/null); then
-  PAUSE_KEEP "could not parse the transcript JSON."
+  if [[ ! -f "$TRANSCRIPT_PATH" ]]; then
+    PAUSE_KEEP "transcript not found ($TRANSCRIPT_PATH)."
+  fi
+
+  # Collect the text of the last 3 assistant messages emitted AFTER the last
+  # genuine user prompt. This path is retained for Claude Code compatibility.
+  if ! LAST_OUTPUT=$(tail -n 300 "$TRANSCRIPT_PATH" 2>/dev/null | jq -rs '
+    [ .[] | select(type == "object") ] as $lines
+    | ([ range(0; $lines | length) | select(
+          $lines[.].type == "user"
+          and ((($lines[.].message.content | type) == "string")
+               or ((($lines[.].message.content | type) == "array")
+                   and ([$lines[.].message.content[]? | select(.type == "tool_result")] | length) == 0))
+        ) ] | max // -1) as $lastUser
+    | [ range(0; $lines | length) | select(. > $lastUser and $lines[.].type == "assistant") ]
+    | map($lines[.].message.content
+          | if type == "array" then map(select(.type == "text") | .text) | join("\n")
+            elif type == "string" then . else "" end)
+    | .[-3:] | join("\n")
+  ' 2>/dev/null); then
+    PAUSE_KEEP "could not parse the transcript JSON."
+  fi
 fi
 
 if [[ -z "$LAST_OUTPUT" ]]; then

@@ -1,6 +1,6 @@
 # 🎨 magic-ui-ux
 
-**Psychology-driven UI/UX design for Claude Code**
+**Psychology-driven UI/UX design for Codex CLI and Claude Code**
 
 Cognitive psychology decides the structure · Google Stitch executes the pixels · your design tokens keep it coherent
 
@@ -11,6 +11,8 @@ Cognitive psychology decides the structure · Google Stitch executes the pixels 
 [![Psychology](https://img.shields.io/badge/psychology%20skills-14-EC4899?style=flat-square)](#-the-14-psychology-skills)
 [![MCP](https://img.shields.io/badge/MCP-Google%20Stitch-F59E0B?style=flat-square)](#-requirements)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
+
+> **Codex CLI:** invoke `$magic-ui-ux <branding|design|iterate|image|video|sync|export> [arguments]`. Claude Code keeps `/magic-ui-ux:<workflow>`. Without Google Stitch tools, the Codex workflow produces the design specification and marks screen execution as pending.
 
 ---
 

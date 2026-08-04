@@ -8,6 +8,8 @@ Discovery & Research workflow for Flying Web Solutions client projects.
 [![Deliverables](https://img.shields.io/badge/deliverables-8-EA580C?style=flat-square)](#what-it-does)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
+> **Codex CLI:** invoke `$fws-client-discovery discovery` for the complete workflow or `$fws-client-discovery <step> [arguments]` for one step. Claude Code keeps its slash commands. Review and trust the bundled context hook with `/hooks`.
+
 ## What It Does
 
 Takes a client website URL (optional) + meeting transcription and produces a complete discovery package with 8 deliverables covering sitemap analysis, competitor research, buyer personas, keywords, UX/UI design system, FAQs, and a 90-day content plan.

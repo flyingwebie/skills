@@ -10,6 +10,8 @@ Scaffolds a production-grade Expo app on one opinionated stack, and keeps it hon
 [![Styling](https://img.shields.io/badge/Uniwind-Tailwind%20v4-38BDF8?style=flat-square)](https://tailwindcss.com)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
+> **Codex CLI:** invoke `$expo-stack <new|setup|doctor|add|rebrand|customize-onboarding|configure-monetization|add-language|polish|ship>`. Claude Code keeps `/expo-stack:<workflow>`.
+
 Not a package list — a set of decisions. Everywhere two libraries in this stack overlap, the plugin has already picked one and can tell you why.
 
 ```mermaid

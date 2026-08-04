@@ -1,0 +1,26 @@
+{
+  "name": "stack-agents",
+  "version": "1.1.0",
+  "description": "Apply current best practices for TanStack Start, Next.js, Convex, Supabase, and Clerk with stack-specific specialist workflows.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/stack-agents",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["tanstack", "nextjs", "convex", "supabase", "clerk"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Stack Agents",
+    "shortDescription": "Stack-specific coding guides",
+    "longDescription": "Route implementation work to focused TanStack Start, Next.js, Convex, Supabase, or Clerk guidance with current documentation and cross-stack awareness.",
+    "developerName": "Flying Web Solutions",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Bash", "Documentation lookup"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/stack-agents",
+    "defaultPrompt": [
+      "Use Stack Agents to implement this feature with the right stack specialist.",
+      "Use Stack Agents to review this code for framework-specific problems."
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "expo-stack",
+  "version": "0.3.0",
+  "description": "Scaffold and evolve production Expo applications with an opinionated architecture, authentication, styling, onboarding, monetization, and release workflow.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/expo-stack",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["expo", "react-native", "convex", "better-auth", "uniwind"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Expo Stack",
+    "shortDescription": "Production Expo app workflow",
+    "longDescription": "Create and maintain production-grade Expo apps with current SDK versions, Convex, Better Auth, Uniwind, internationalization, onboarding, monetization, deep linking, and visual verification.",
+    "developerName": "Flying Web Solutions",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write", "Bash", "Mobile app development"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/expo-stack",
+    "defaultPrompt": [
+      "Use Expo Stack to scaffold a production Expo application.",
+      "Use Expo Stack to diagnose and improve this existing Expo project."
+    ]
+  }
+}

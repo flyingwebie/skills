@@ -1,0 +1,104 @@
+{
+  "name": "fws-skills",
+  "interface": {
+    "displayName": "FWS Skills & Plugins"
+  },
+  "plugins": [
+    {
+      "name": "prd-builder",
+      "source": {
+        "source": "local",
+        "path": "./prd-builder"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "do-it",
+      "source": {
+        "source": "local",
+        "path": "./do-it"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "fws-client-discovery",
+      "source": {
+        "source": "local",
+        "path": "./fws-client-discovery"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Business & Operations"
+    },
+    {
+      "name": "git-master",
+      "source": {
+        "source": "local",
+        "path": "./git-master"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "magic-ui-ux",
+      "source": {
+        "source": "local",
+        "path": "./magic-ui-ux"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    },
+    {
+      "name": "etchwp",
+      "source": {
+        "source": "local",
+        "path": "./etchwp"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "stack-agents",
+      "source": {
+        "source": "local",
+        "path": "./stack-agents"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "expo-stack",
+      "source": {
+        "source": "local",
+        "path": "./expo-stack"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

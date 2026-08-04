@@ -1,0 +1,26 @@
+{
+  "name": "magic-ui-ux",
+  "version": "1.2.0",
+  "description": "Design premium interfaces by combining cognitive psychology, design systems, copy, motion, and optional Google Stitch tools.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/magic-ui-ux",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": ["design", "ui", "ux", "psychology", "branding"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Magic UI/UX",
+    "shortDescription": "Psychology-led UI/UX design",
+    "longDescription": "Create design systems and page experiences through psychology-led UX decisions, approved copy, visual specifications, motion, and optional Google Stitch execution.",
+    "developerName": "Flying Web Solutions",
+    "category": "Creativity",
+    "capabilities": ["Read", "Write", "Design", "Image analysis"],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/magic-ui-ux",
+    "defaultPrompt": [
+      "Use Magic UI/UX to create a design system for this product.",
+      "Use Magic UI/UX to design this page from UX rationale through visual execution."
+    ]
+  }
+}

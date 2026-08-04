@@ -12,6 +12,8 @@ Builds live in a connected Etch tab · or hands you paste-ready markup · always
 [![Patterns](https://img.shields.io/badge/official%20patterns-51-F59E0B?style=flat-square)](./docs/patterns/INDEX.md)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
+> **Codex CLI:** invoke `$etchwp <etch|section|generate|library> [arguments]`. Claude Code keeps the existing `/etchwp:<workflow>` commands.
+
 ---
 
 ## 🧭 What it does

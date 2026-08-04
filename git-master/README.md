@@ -11,11 +11,13 @@ Gitmoji + Conventional Commits · PR automation · semver releases · branch hyg
 [![Convention](https://img.shields.io/badge/commits-gitmoji%20%2B%20conventional-F59E0B?style=flat-square)](#%EF%B8%8F-commit-format)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
+> **Codex CLI:** invoke `$git-master <commit|pr|release|branch-cleanup|hotfix|workflow-status|rebase|stash|cherry-pick>`. Claude Code keeps `/git-master:<workflow>`. Review and trust the bundled safety hooks with `/hooks`.
+
 ---
 
 ## 🧭 What it does
 
-git-master turns "I finished the code" into a clean, reviewable, releasable history — without you memorising conventions. It ships **9 slash commands**, **2 reference skills**, and **safety hooks that block destructive git operations before they run**.
+git-master turns "I finished the code" into a clean, reviewable, releasable history — without you memorising conventions. It ships **9 command-style workflows**, **2 reference skills**, and **safety hooks that block destructive git operations before they run**.
 
 ```mermaid
 flowchart LR

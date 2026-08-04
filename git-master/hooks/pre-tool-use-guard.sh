@@ -9,7 +9,7 @@ set -euo pipefail
 INPUT=$(cat)
 
 # Extract the command field from JSON
-COMMAND=$(echo "$INPUT" | grep -oP '"command"\s*:\s*"[^"]*"' | head -1 | sed 's/"command"\s*:\s*"//;s/"$//' || true)
+COMMAND=$(printf '%s' "$INPUT" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1 || true)
 
 # If no command found, allow (not a Bash tool call we care about)
 if [ -z "$COMMAND" ]; then
@@ -19,7 +19,7 @@ fi
 # --- Dangerous pattern checks ---
 
 # 1. git push --force (without --force-with-lease)
-if echo "$COMMAND" | grep -qP 'git\s+push\s+.*--force(?!-with-lease)' && \
+if echo "$COMMAND" | grep -Eq 'git[[:space:]]+push[[:space:]].*--force' && \
    ! echo "$COMMAND" | grep -q '\-\-force-with-lease'; then
     echo "BLOCKED: git push --force is dangerous — it can overwrite others' work." >&2
     echo "Use --force-with-lease instead, which checks that the remote hasn't changed." >&2
@@ -28,7 +28,7 @@ if echo "$COMMAND" | grep -qP 'git\s+push\s+.*--force(?!-with-lease)' && \
 fi
 
 # 2. git reset --hard
-if echo "$COMMAND" | grep -qP 'git\s+reset\s+.*--hard'; then
+if echo "$COMMAND" | grep -Eq 'git[[:space:]]+reset[[:space:]].*--hard'; then
     echo "BLOCKED: git reset --hard discards all uncommitted changes permanently." >&2
     echo "Consider --soft (keeps changes staged) or --mixed (keeps changes unstaged)." >&2
     echo "Command: $COMMAND" >&2
@@ -36,7 +36,7 @@ if echo "$COMMAND" | grep -qP 'git\s+reset\s+.*--hard'; then
 fi
 
 # 3. git clean -f (force clean of untracked files)
-if echo "$COMMAND" | grep -qP 'git\s+clean\s+.*-[a-zA-Z]*f'; then
+if echo "$COMMAND" | grep -Eq 'git[[:space:]]+clean[[:space:]].*-[a-zA-Z]*f'; then
     echo "BLOCKED: git clean -f permanently deletes untracked files." >&2
     echo "Run 'git clean -n' first to preview what would be deleted." >&2
     echo "Command: $COMMAND" >&2
@@ -44,14 +44,14 @@ if echo "$COMMAND" | grep -qP 'git\s+clean\s+.*-[a-zA-Z]*f'; then
 fi
 
 # 4. git branch -D on protected branches
-if echo "$COMMAND" | grep -qP 'git\s+branch\s+-D\s+(main|master|develop)\b'; then
+if echo "$COMMAND" | grep -Eq 'git[[:space:]]+branch[[:space:]]+-D[[:space:]]+(main|master|develop)([[:space:]]|$)'; then
     echo "BLOCKED: Deleting the main/master/develop branch is almost never intended." >&2
     echo "Command: $COMMAND" >&2
     exit 2
 fi
 
 # 5. Direct push to main/master
-if echo "$COMMAND" | grep -qP 'git\s+push\s+(origin\s+)?(main|master)\b' && \
+if echo "$COMMAND" | grep -Eq 'git[[:space:]]+push[[:space:]]+(origin[[:space:]]+)?(main|master)([[:space:]]|$)' && \
    ! echo "$COMMAND" | grep -q '\-\-force-with-lease' && \
    ! echo "$COMMAND" | grep -q '\-\-tags'; then
     echo "BLOCKED: Direct push to main/master branch." >&2

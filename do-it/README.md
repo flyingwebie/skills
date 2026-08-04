@@ -1,6 +1,6 @@
 # 🛠️ Do-it
 
-> Spec-driven MVP builder for Claude Code.
+> Spec-driven MVP builder for Codex CLI and Claude Code.
 > **PRD → Grill → Design → Build → Review → Iterate**, with an in-session autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs.
 
 [![Version](https://img.shields.io/badge/version-0.10.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
@@ -11,6 +11,10 @@
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
 A productivity plugin that takes you from "I have an idea" to "I have a deployed MVP" without losing the plot in the middle. Distilled from seven reference systems and welded into one disciplined workflow.
+
+> **Codex CLI:** invoke workflows as `$do-it <workflow>`, for example `$do-it build` or `$do-it status`. Use `$do-it ralph` for autonomous runs; the `loop` workflow is Claude-native unless Codex exposes a compatible loop skill. Review and trust the bundled hooks with `/hooks`.
+>
+> **Claude Code:** the existing `/do-it:<workflow>` commands remain unchanged.
 
 ```mermaid
 flowchart LR
