@@ -14,7 +14,7 @@
 #
 # Exit codes (this is the contract the loop reads):
 #   0  → state=working    keep looping
-#   10 → state=complete   every PRD feature shipped, no open changes
+#   10 → state=complete   F0 (when required) + every PRD feature shipped, no open changes
 #   20 → state=stop       blocked / stalled / iteration ceiling — hand back to a human
 #   2  → usage or environment error
 #
@@ -94,8 +94,9 @@ LASTH=$(sget last_state_hash)
 [ -n "$MAX" ] && MAXI="$MAX"
 
 NO_PROGRESS_LIMIT=3
-if [ -f "$DOIT/specs/_meta.json" ] && command -v python3 >/dev/null 2>&1; then
-  V=$(python3 -c "import json,sys;d=json.load(open('$DOIT/specs/_meta.json'));print(d.get('no_progress_limit',3))" 2>/dev/null)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+if [ -x "$SCRIPT_DIR/meta-config.sh" ]; then
+  V=$("$SCRIPT_DIR/meta-config.sh" resolve no_progress_limit --root "$ROOT" 2>/dev/null)
   [ -n "$V" ] && NO_PROGRESS_LIMIT="$V"
 fi
 
@@ -123,6 +124,21 @@ fi
 if [ "$CURRENT_CHANGE" != "-" ] && [ -f "$CHANGES/$CURRENT_CHANGE/tasks.md" ]; then
   if grep -q 'UI-first review gate' "$CHANGES/$CURRENT_CHANGE/tasks.md" 2>/dev/null; then
     if grep -q '<!-- gate-passed:' "$CHANGES/$CURRENT_CHANGE/tasks.md" 2>/dev/null; then GATE="passed"; else GATE="pending"; fi
+  fi
+fi
+
+# UI projects must archive F0-foundation before PRD features can complete.
+FOUNDATION_REQUIRED=0
+FOUNDATION_PENDING=0
+if [ -x "$SCRIPT_DIR/meta-config.sh" ]; then
+  PTYPE=$("$SCRIPT_DIR/meta-config.sh" resolve project_type --root "$ROOT" 2>/dev/null)
+  PLATFORMS=$("$SCRIPT_DIR/meta-config.sh" resolve platforms --root "$ROOT" 2>/dev/null)
+  if [ "$PTYPE" = "software" ] && { { [ -n "$PLATFORMS" ] && [ "$PLATFORMS" != "[]" ]; } || [ -f "$DOIT/design/foundation.json" ]; }; then
+    FOUNDATION_REQUIRED=1
+    FOUNDATION_PENDING=1
+    if [ -d "$CHANGES/archive" ] && find "$CHANGES/archive" -mindepth 1 -maxdepth 1 -type d -name '*F0-foundation*' -print -quit 2>/dev/null | grep -q .; then
+      FOUNDATION_PENDING=0
+    fi
   fi
 fi
 
@@ -226,8 +242,8 @@ if [ -n "$BLOCKED_REASON" ]; then
   STATE="stop"; REASON="blocked: $BLOCKED_REASON"; NEXT="resolve it, then /do-it:loop to resume"
 elif [ "$LAST_VERDICT" = "REJECT" ]; then
   STATE="stop"; REASON="last review verdict was REJECT — never blind-retry a REJECT"; NEXT="/do-it:grill, then /do-it:loop"
-elif [ "$OPEN_CHANGES" -eq 0 ] && [ "$FEATURES_PENDING" -eq 0 ] && [ "$FEATURES_TOTAL" -gt 0 ]; then
-  STATE="complete"; REASON="no open changes and every PRD feature has a change folder"; NEXT="/do-it:status, or /do-it:prd to add scope"
+elif [ "$OPEN_CHANGES" -eq 0 ] && [ "$FOUNDATION_PENDING" -eq 0 ] && [ "$FEATURES_PENDING" -eq 0 ] && [ "$FEATURES_TOTAL" -gt 0 ]; then
+  STATE="complete"; REASON="F0 foundation archived, no open changes, every PRD feature has a change folder"; NEXT="/do-it:status, or /do-it:prd to add scope"
 elif [ "$OPEN_CHANGES" -eq 0 ] && [ "$FEATURES_TOTAL" -eq 0 ]; then
   STATE="stop"; REASON="no open changes and no PRD features found — nothing to iterate over"; NEXT="/do-it:prd"
 elif [ "$MAXI" -gt 0 ] && [ "$ITER" -ge "$MAXI" ]; then
@@ -236,7 +252,9 @@ elif [ "$NO_PROGRESS_LIMIT" -gt 0 ] && [ "$STALL" -ge "$NO_PROGRESS_LIMIT" ]; th
   STATE="stop"; REASON="no repo change for $STALL consecutive iterations"; NEXT="read .do-it/loop-memo.md § 'Tried & failed', then /do-it:grill"
 else
   STATE="working"
-  if [ "$OPEN_CHANGES" -eq 0 ]; then
+  if [ "$FOUNDATION_PENDING" -eq 1 ]; then
+    REASON="UI foundation not archived"; NEXT="/do-it:build (creates or advances F0-foundation)"
+  elif [ "$OPEN_CHANGES" -eq 0 ]; then
     REASON="${FEATURES_PENDING} PRD feature(s) not started:${PENDING_IDS}"; NEXT="/do-it:build (bootstraps the next change)"
   elif [ "$GATE" = "pending" ] && [ "$UNCHECKED" -gt 0 ]; then
     REASON="$UNCHECKED unchecked task(s) in $OPEN_CHANGES open change(s); $CURRENT_CHANGE is at the UI-first gate"; NEXT="/do-it:build"
@@ -269,6 +287,8 @@ open_changes=$OPEN_CHANGES
 unchecked_tasks=$UNCHECKED
 current_change=$CURRENT_CHANGE
 gate=$GATE
+foundation_required=$FOUNDATION_REQUIRED
+foundation_pending=$FOUNDATION_PENDING
 features_total=$FEATURES_TOTAL
 features_pending=$FEATURES_PENDING
 last_verdict=$LAST_VERDICT

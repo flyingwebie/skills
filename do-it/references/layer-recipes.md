@@ -16,7 +16,8 @@ Code written before its test gets **deleted** — not kept as reference, not ada
 
 | Layer | Build | Iron-Law test |
 | --- | --- | --- |
-| `ui-shell` | Scaffold or verify a runnable app + the `/__preview` gallery route. Follow `first-paint.md`. Hardcoded inline data is allowed **here only**. | Smoke: app boots, shell route renders |
+| `ui-shell` | Scaffold or verify the runnable app frame + `/__preview` gallery. Follow `first-paint.md`. Brownfield reuses the existing shell. | Smoke: app boots, shell and gallery render |
+| `ui-foundation` | Consume `.do-it/design/foundation.json`; wire tokens/theme; reuse or build one coherent set of shared layout, action, form, navigation and feedback primitives required by F1. Register variants/states in the gallery. No domain hook required. | Render, interaction and accessibility tests for declared states |
 | `ui-types` | This entity's contract at `<mock_data_dir>/contracts/<entity>.ts` + one export line in `contracts/index.ts`. Entity type, hook result type, hook signature type. | Type-level test, or the typecheck itself |
 | `ui-fixtures` | `<mock_data_dir>/fixtures.ts` — 10-20 realistic items. Export a hook conforming to the contract. | Fixture satisfies the contract |
 | `ui-component` | The real, shipping component, consuming the hook from `hooks_dir`. Append it to the `/__preview` gallery. | Renders fixture data |
@@ -38,10 +39,11 @@ export const useBoardGames: UseBoardGames = () => ({
 
 ## Rules that bind every layer
 
-- **Components import from `hooks_dir`, never `mock_data_dir`.** That boundary is the swap point, and a UI file importing fixtures directly fails the gate.
+- Domain components import from `hooks_dir`, never `mock_data_dir`; foundation primitives stay data-agnostic.
+- `ui-foundation` uses tokens — no competing hardcoded design system — and reuses brownfield primitives before adding gaps.
 - One commit per task, message per `commit_convention`.
 - `ui-types` touches only **its own** entity file plus one barrel line — never another feature's contract.
-- After a `ui-component` or `ui-wire` task: screenshot from the **already-warm** preview in `.do-it/preview.json` and report the path. Never boot a preview yourself; if none is live, report `screenshot: -`.
+- After `ui-foundation`, `ui-component` or `ui-wire`: screenshot from the **already-warm** preview and report the path. Never boot a preview yourself; if none is live, report `screenshot: -`.
 
 ## Generic (non-software) projects
 

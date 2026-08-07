@@ -9,10 +9,17 @@
 | Field    | Value                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------- |
 | name     | `do-it`                                                                                     |
-| version  | **0.11.1** (source of truth: `.claude-plugin/plugin.json`)                                  |
+| version  | **0.12.0** (source of truth: `.claude-plugin/plugin.json`)                                  |
 | author   | Flying Web Solutions ([flyingweb.ie](https://www.flyingweb.ie))                             |
 | license  | MIT                                                                                          |
 | keywords | prd, spec-driven, openspec, mvp, tdd, ralph, loop, autonomous, agentic, parallel, subagents, worktrees, ux, ui-first, first-paint, preview, adapter-pattern, design-system, llm-wiki, caveman, token-efficiency, brownfield, migration, react-native, expo, retrospective, memory, self-improving |
+
+## What's new in v0.12.0 — code first, foundation first
+
+- **`/do-it:config`** validates and upgrades `_meta.json` to schema 0.6.0 with preserved custom values, alias migration, a shown diff, timestamped backup, and atomic write.
+- **F0 UI foundation** is mandatory before F1: runnable shell, warm gallery, tokens/theme, shared primitives, tests, accessibility checks, screenshots. Brownfield reuses existing components.
+- **Code-first default:** `knowledge_maintenance: false` removes automatic wiki, retrospective, AGENTS promotion and global doc budgets from product completion. Direct knowledge commands still work.
+- **Less loop bookkeeping:** per-task progress stays parser-safe; the loop memo rewrites once per band.
 
 ## What's new in v0.11.0 — see it sooner, build it wider, say it shorter
 
@@ -64,6 +71,9 @@ Do-it never scaffolded anything. It assumed a runnable app already existed, and 
 
 | Version | Date | Headline |
 | --- | --- | --- |
+| 0.12.0 | 2026-08-07 | Safe config migration, mandatory F0 UI foundation, code-first delivery, per-band memo. |
+| 0.11.1 | 2026-08-07 | Plugin-root hook path fix. |
+| 0.11.0 | 2026-08-04 | First paint, parallel bands, caveman-terse artifacts. |
 | 0.10.0 | 2026-07-28 | MVP cadence — mechanical gates every task, LLM judgment once per feature. Native `/do-it:loop` + `scripts/loop-guard.sh`, `scripts/security-check.sh`, wiki Pass replaces Ingest/Consolidate/Lint. |
 | 0.9.1 | 2026-07-25 | Hardening — content-based no-progress hash, fail-safe pause disarm, wiki-lint loop actually wired, `**Verdict:**` metrics format mandated. |
 | 0.9.0 | 2026-07-25 | The loop remembers — `loop-memo.md`, `retrospect` skill → `AGENTS.md` + `docs/concepts/lessons.md`, Stop-hook fail-safes, contract v0.5. |
@@ -85,9 +95,9 @@ Do-it never scaffolded anything. It assumed a runnable app already existed, and 
 | Topic | Canonical file |
 | --- | --- |
 | Commands, workflow, quick start | `README.md` |
-| `_meta.json` fields and defaults | `references/meta-schema.md` |
+| `_meta.json` schema + migration | `scripts/meta-config.sh`, `references/meta-schema.md` |
 | Layer tags + UI-first gate | `references/layer-ordering.md` |
-| First paint / warm preview | `references/first-paint.md` |
+| F0 foundation / warm preview | `references/first-paint.md`, `skills/design/SKILL.md` |
 | Parallel bands + worktree safety | `references/parallel-loop.md` |
 | Output style for every artifact | `references/voice.md` |
 | Verdict semantics (PASS/REVISE/REJECT) | `skills/review-work/SKILL.md` |

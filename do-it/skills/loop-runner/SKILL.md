@@ -7,7 +7,7 @@ description: >
   Preflight, settings resolution, and stop semantics for both.
   Adapted from anthropics/claude-code's ralph-wiggum plugin over snarktank/ralph's
   prompt-as-program discipline.
-version: 0.5.0
+version: 0.6.0
 ---
 
 # Loop Runner — autonomous loop setup
@@ -25,7 +25,7 @@ Interactive commands are for steering. An autonomous loop is for **walking away*
 | Re-fed per iteration | ~30-line prompt | the iteration contract (`scripts/PROMPT.md`) |
 | Requires | the native `loop` skill | nothing beyond the plugin |
 
-Both drive the same `build-loop` / `review-work` / `llm-wiki` discipline, write the same `progress.md`, memo, and `loop.log`, and light the same status line. `/do-it:status`, `scripts/loop-metrics.sh`, and `/do-it:retrospect` read either identically.
+Both drive the same `build-loop` and `review-work` discipline, write the same `progress.md`, memo, and `loop.log`, and light the same status line. Optional wiki/retrospective maintenance follows effective `knowledge_maintenance`. `/do-it:status`, `scripts/loop-metrics.sh`, and manual `/do-it:retrospect` read either driver identically.
 
 **Prefer `/do-it:loop`:** a stop condition should be a deterministic check, not a model's sense of doneness, and the smaller re-fed prompt costs far less per iteration. Fall back to `/do-it:ralph` when the native loop is unavailable. **Never run both at once** — two drivers, contradictory stop logic, one project.
 
@@ -37,8 +37,8 @@ Both fan out: each iteration dispatches a **band** of build subagents in one mes
 
 Refuse to start, naming exactly what is missing, unless:
 
-- `.do-it/specs/_meta.json` exists and parses (`project_type`, `project_name`);
-- there is something to iterate over — an open change in `.do-it/changes/` (excl. `archive/`), **or** a clean post-grill bootstrap state (iteration 1 creates the folders);
+- `.do-it/specs/_meta.json` exists and parses with required identity. `meta-config.sh validate` exit 0 (current) or 6 (valid legacy/drift) may run; other exits route to `/do-it:config`;
+- there is something to iterate over — an open change, an unstarted PRD feature, or a UI project missing archived `F0-foundation`;
 - (software) `branch_name` exists as a git branch, or the user approved creating it;
 - no unresolved `### Decision needed` / `### Needs grill` block is open in `progress.md`.
 
@@ -96,10 +96,10 @@ back and I work the next band. I stop automatically when:
     checkpoint, or review_mode: manual at a UI gate)
   • the iteration ceiling is hit → {MAX_ITERATIONS}
 
-You'll see the app running after the first iteration; every UI task adds a
-screenshot. Every task gets a failing test first, typecheck/lint/tests, and a
-credential scan. Review and docs run once per FEATURE — that's what keeps this
-fast.
+You'll see the shell running after the first iteration; F0 builds the shared
+component foundation before F1. Every UI task adds a screenshot. Every task gets
+a failing test first, typecheck/lint/tests, and a credential scan. Product review
+runs per feature; knowledge maintenance follows the project config.
 
 Cancel with /do-it:cancel-ralph. Watch .do-it/loop-memo.md (now),
 .do-it/progress.md (history), .do-it/preview/ (screenshots). A no-progress
@@ -114,7 +114,7 @@ On every Stop event `hooks/stop-hook.sh` exits silently if the state file is abs
 
 ## Stop signal contract
 
-`build-loop` and `review-work` emit the COMPLETE token when — and only when — every requirement in `.do-it/specs/` is implemented and no open changes remain, and the PAUSE token when a human is genuinely needed. The hook does not compute either; it pattern-matches the literal tag.
+`build-loop` and `review-work` emit the COMPLETE token only when required F0 foundation is archived, every spec requirement is implemented, and no open changes remain; PAUSE means a human is genuinely needed. The hook does not compute either; it pattern-matches the literal tag.
 
 **The prompt is the program.** Treat changes to `scripts/PROMPT.md` as code changes — diff them, review them, test on a low-iteration run first.
 

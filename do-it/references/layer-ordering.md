@@ -8,7 +8,8 @@ Per-layer build recipes: `references/layer-recipes.md`. Gate procedure: `referen
 
 | Tag | What gets built | Side |
 | --- | --- | --- |
-| `ui-shell` | Runnable app + `/__preview` gallery route. Once per project, before everything. | pre-UI |
+| `ui-shell` | Runnable app frame + `/__preview` gallery. First task in F0. | UI foundation |
+| `ui-foundation` | Token/theme wiring + reusable shell primitives and states. F0 only. | UI foundation |
 | `ui-types` | Entity contract + hook signature | UI |
 | `ui-fixtures` | Hardcoded sample data conforming to the contract | UI |
 | `ui-component` | A real component consuming the hook | UI |
@@ -18,7 +19,20 @@ Per-layer build recipes: `references/layer-recipes.md`. Gate procedure: `referen
 | `wire-swap` | Flip the hook from fixtures to the real api | backend |
 | `logic` | Business logic that is neither UI nor data | backend |
 
-## The gate
+## F0 foundation barrier
+
+Software with UI scope always completes F0 before F1:
+
+```markdown
+[ ] T1 ui-shell       Runnable app frame + warm preview
+[ ] T2 ui-foundation  Tokens/theme + layout primitives
+[ ] T3 ui-foundation  Actions/forms/feedback required by F1
+─── UI-first review gate ───
+```
+
+A runnable brownfield app skips scaffolding, not F0: verify/reuse its shell and component system, then add only the gaps declared in `.do-it/design/foundation.json`. F1 is created only after F0 archives.
+
+## The per-feature gate
 
 ```
 [ ] T1 ui-types       Define BoardGame, getBoardGames signature
@@ -32,7 +46,7 @@ Per-layer build recipes: `references/layer-recipes.md`. Gate procedure: `referen
 [ ] T8 wire-swap      hook fixtures → api
 ```
 
-**Rule:** while `frontend_first: true` and any `ui-*` task in this change is unchecked, no `data-*` / `wire-*` / `logic` task may start. The only way past is passing the gate.
+**Rule:** F0 always passes this gate before archive. For later features, while `frontend_first: true` and any `ui-*` task is unchecked, no `data-*` / `wire-*` / `logic` task may start. The only way past is the gate.
 
 Passing writes a marker below the gate line, which unlocks the remaining tags:
 
@@ -78,14 +92,14 @@ Per-feature means F1 ships end-to-end, the designer sees a finished slice, and l
 
 ```
 1. Read _meta.json (frontend_first, platforms, gate_strictness, subagent_concurrency)
-2. No runnable app? → the F0-shell change first (references/first-paint.md)
+2. UI in scope and F0 not archived? → F0-foundation first, whether or not the app already runs
 3. Earliest open change → tasks.md → first unchecked task, plus any <!-- par --> run
 4. ui-*                         → build it
    data-*/wire-*/logic, gate uncrossed → run the gate now; green → marker, continue
    data-*/wire-*/logic, gate crossed   → build it
 5. Verify the mechanical gates, check the box, screenshot if it was a UI task
-6. Last task checked → feature review (2 subagents, parallel) → PASS → archive,
-   wiki pass + retrospective, bootstrap the next feature
+6. Last task checked → feature review (2 subagents, parallel) → PASS → archive;
+   optional knowledge maintenance, then bootstrap the next feature
 ```
 
 ## Declaring layers in the PRD
@@ -101,7 +115,7 @@ PRD §7 tags each **feature** with a layer mix hint:
 
 Bootstrap reads the hint and produces `tasks.md`, one task per layer item. No hint → the build-loop computes a default from the feature description.
 
-**F1 is special:** the thinnest slice that renders one screen from fixture data — ideally no backend layers at all. Auth, onboarding and settings belong in F2+.
+**F1 is special:** after F0, the thinnest domain slice that renders one screen from fixture data, ideally with no backend. It reuses F0 primitives; it does not invent a second shell or component system. Auth, onboarding and settings belong in F2+.
 
 ## Anti-patterns
 

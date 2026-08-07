@@ -1,7 +1,7 @@
 {
   "name": "do-it",
-  "version": "0.11.1",
-  "description": "Spec-driven MVP delivery from PRD through design, implementation, verification, iteration, and documentation. First paint in build iteration 1, parallel subagent bands, caveman-terse artifacts.",
+  "version": "0.12.0",
+  "description": "Code-first MVP delivery with safe config migration, mandatory UI shell/component foundation before F1, parallel TDD bands, and optional knowledge maintenance.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://flyingweb.ie"
@@ -14,6 +14,9 @@
     "tdd",
     "autonomous",
     "ui-first",
+    "ui-foundation",
+    "code-first",
+    "config-migration",
     "first-paint",
     "parallel"
   ],
@@ -21,8 +24,8 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "Do-it",
-    "shortDescription": "Spec-driven MVP delivery",
-    "longDescription": "Turn a product idea or existing codebase into a verified MVP through a disciplined PRD, design, build, review, iterate, and documentation workflow.",
+    "shortDescription": "Code-first MVP delivery",
+    "longDescription": "Turn an idea or codebase into a verified MVP with safe project config, a UI foundation before feature work, parallel TDD bands, and optional knowledge maintenance.",
     "developerName": "Flying Web Solutions",
     "category": "Developer Tools",
     "capabilities": [
@@ -34,8 +37,8 @@
     "websiteURL": "https://github.com/flyingwebie/skills/tree/main/do-it",
     "defaultPrompt": [
       "Use Do-it to choose and run the next step for this project.",
-      "Use Do-it to build the next open feature and verify it.",
-      "Use Do-it to show me the app running right now."
+      "Use Do-it to review and upgrade this project's config.",
+      "Use Do-it to build the next open feature and verify it."
     ]
   }
 }

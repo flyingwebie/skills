@@ -10,7 +10,7 @@ Walk an existing codebase into a structured map at `.do-it/codebase/` (7 files),
 
 ## Process
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/map-codebase/SKILL.md` and follow it. It owns the dispatch contract, the output schema, and the wiki seeding step.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/map-codebase/SKILL.md` and follow it. It owns the dispatch contract, output schema, and optional knowledge seed.
 
 Mapper subagents write to disk; the orchestrator receives only paths and line counts, never document contents. That context-hygiene rule is the point of the command.
 

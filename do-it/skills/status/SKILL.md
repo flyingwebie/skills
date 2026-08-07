@@ -4,7 +4,7 @@ description: >
   Read-only briefing of the current Do-it project — features, current change,
   gates, live preview, spec coverage, recent activity, suggested next move.
   Run by /do-it:status. Never writes anything.
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Status — the read-only dashboard
@@ -15,7 +15,7 @@ Walks `.do-it/` and prints one briefing. **Never write anything during `/do-it:s
 
 | Source | For |
 |---|---|
-| `.do-it/specs/_meta.json` | name, platforms, cadences |
+| `.do-it/specs/_meta.json` | name, `spec_version`, platforms, review + maintenance policy |
 | `.do-it/specs/prd.md` | §7 features · §10 open questions |
 | `.do-it/changes/` (excl. `archive/`) + each `tasks.md` | open work |
 | `.do-it/changes/archive/` | completed work |
@@ -31,12 +31,15 @@ grep -nE '^### (Review|Gate|Iteration|Retrospective|Decision needed|Needs grill)
   .do-it/progress.md | tail -8
 ```
 
-Then run the counters and quote their output verbatim — never recount verdicts or wiki files by hand:
+Then run the loop counters and resolve config through the executable metadata utility:
 
 ```bash
 ${CLAUDE_PLUGIN_ROOT}/scripts/loop-metrics.sh
-${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh
+${CLAUDE_PLUGIN_ROOT}/scripts/meta-config.sh resolve spec_version
+${CLAUDE_PLUGIN_ROOT}/scripts/meta-config.sh resolve knowledge_maintenance
 ```
+
+Missing `spec_version` displays `legacy — run /do-it:config` even though the resolver supplies compatibility defaults. Run `wiki-check.sh` only when maintenance resolves true; otherwise print `Wiki maintenance deferred` and do not surface stale docs as product blockers.
 
 ## Step 2 — Derive
 
@@ -51,9 +54,9 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh
 | Condition | Suggested |
 |---|---|
 | No `.do-it/specs/prd.md` | `/do-it:prd` |
-| PRD exists, §1.0 metadata missing | `/do-it:grill` |
-| PRD ready, no `.do-it/design/`, UI in scope | `/do-it:design` |
-| No change folders | `/do-it:build` — bootstraps from PRD §7 |
+| Metadata missing, invalid, or legacy/drifted | `/do-it:config` |
+| PRD ready, no `.do-it/design/foundation.json`, UI in scope | `/do-it:design` |
+| No change folders | `/do-it:build` — bootstraps F0 foundation before PRD §7 |
 | Open change, unchecked UI-first task | `/do-it:build` |
 | Open change at the gate, PENDING | `/do-it:build` — it runs the gate; name the `ui_verify` driver |
 | Open change past the gate, tasks left | `/do-it:build`, or `/do-it:loop` for autopilot |
@@ -68,8 +71,9 @@ Plain text, ≤80 chars wide — Claude Code renders monospace and wider tables 
 ```
 ── Do-it Status ───
 Project       {project_name}          Platforms  {platforms}
-Spec version  {spec_version}          UI-first   {yes|no}
-Cadence       review {review_cadence} · wiki {wiki_cadence} · ui {ui_verify}
+Spec version  {spec_version | legacy — run /do-it:config}
+Delivery      review {review_cadence} · knowledge {code-first|maintained}
+UI            first {yes|no} · verify {ui_verify} · foundation {missing|building|ready}
 ───
 Features                                  Status         Progress
 ───
@@ -97,7 +101,7 @@ Recent activity
 {one line per grep hit, oldest first}
 
 Loop  {loop-metrics.sh output, verbatim}
-Wiki  {wiki-check.sh output, verbatim}
+Wiki  {wiki-check.sh output when maintained | maintenance deferred}
 
 Suggested next: {command}
 ───

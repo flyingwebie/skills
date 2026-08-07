@@ -1,7 +1,7 @@
 {
   "name": "do-it",
-  "version": "0.11.1",
-  "description": "Spec-driven MVP builder. PRD → Grill → Design → Build → Review → Iterate, with an autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs. v0.11 does three things: (1) FIRST PAINT — a running app on screen in build iteration 1. An F0-shell change scaffolds the app per platform, a warm preview stays up for the whole run instead of booting per gate, a /__preview gallery route renders each component the moment it is built, and every ui-* task screenshots itself. (2) PARALLEL LOOP — /do-it:loop dispatches a BAND of build subagents in one message (subagent_concurrency, default 4) instead of one task at a time, isolated per change in git worktrees, with explicit barriers at the UI gate, review, archive and spec merge; subagents write code, the loop thread owns all bookkeeping. (3) CAVEMAN VOICE — references/voice.md makes terse the house style for every artifact the loop writes and re-reads (progress.md, loop memo, docs/, subagent reports), enforced by scripts/doc-budget.sh; instruction files distilled hard (the re-fed iteration contract 13.8KB → 6.2KB). Also fixes a fail-open safety bug where a verbose review block could push a '### Decision needed' checkpoint out of loop-guard's tail -60 window and let the loop race past a human decision. Distilled from obra/superpowers, mattpocock/skills, anthropics/claude-code's ralph-wiggum, snarktank/ralph, Fission-AI/OpenSpec, gsd-build, owl-listener/designer-skills, Karpathy's LLM Wiki, and juliusbrussee/caveman.",
+  "version": "0.12.0",
+  "description": "Code-first, spec-driven MVP builder. v0.12 adds safe /do-it:config metadata migrations, makes the runnable UI shell and shared component foundation mandatory before F1, keeps previews warm, builds parallel TDD bands, and moves optional wiki/retrospective maintenance off the product-critical path.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -30,6 +30,9 @@
     "token-efficiency",
     "brownfield",
     "migration",
+    "config-migration",
+    "code-first",
+    "ui-foundation",
     "react-native",
     "expo",
     "retrospective",

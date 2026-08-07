@@ -1,6 +1,6 @@
 ---
 description: Do-it entry point. Routes to the right next step based on current project state.
-argument-hint: [optional-action: prd|map|build|preview|review|...]
+argument-hint: [optional-action: prd|map|config|design|build|preview|review|...]
 allowed-tools: Read, Bash, Glob, AskUserQuestion, TodoWrite
 ---
 
@@ -41,9 +41,10 @@ Also check: does the project have a **runnable app** and is a preview live (`.do
 | Greenfield | `/do-it:prd` (pass any argument through). |
 | Brownfield, no prior state | `/do-it:map`, then `/do-it:prd` against the map. |
 | Brownfield with GSD/Superpowers state | `/do-it:map --migrate`, then `/do-it:prd`. |
-| Do-it project, no design, software with UI | `/do-it:design` — the fast path emits tokens + contracts only, so the build can start immediately. |
-| Do-it project, has design, no in-flight change | `/do-it:build` to start the next change — or `/do-it:loop` to build the whole thing autonomously. |
-| Do-it project, no runnable app yet | `/do-it:build` — it creates the `F0-shell` change and puts the app on screen first. |
+| Do-it project, invalid or legacy/drifted metadata | `/do-it:config` to review and safely upgrade `_meta.json`. |
+| Do-it project, no foundation design, software with UI | `/do-it:design` — fast path emits tokens, foundation manifest, and contracts. |
+| Do-it project, has design, no in-flight change | `/do-it:build` to create/advance F0, or `/do-it:loop` for the whole project. |
+| Do-it UI project, F0 not archived | `/do-it:build` — shell first, then shared components before F1. |
 | Do-it project, app exists but you want to see it | `/do-it:preview`. |
 | Do-it project, in-flight change | `/do-it:build` to advance it. |
 | Change at the UI-first gate (all `ui-*` checked, no marker) | `/do-it:build` — it runs the gate itself. |
@@ -54,7 +55,7 @@ Also check: does the project have a **runnable app** and is a preview live (`.do
 
 ## Step 3 — Argument override
 
-`$1` in `prd | map | grill | design | build | preview | review | iterate | loop | ralph` → **respect the user's choice** instead of routing. Confirm prerequisites, then run it.
+`$1` in `prd | map | config | grill | design | build | preview | review | iterate | loop | ralph` → **respect the user's choice** instead of routing. Confirm prerequisites, then run it.
 
 ## Step 4 — Confirm
 

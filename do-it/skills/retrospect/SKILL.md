@@ -1,11 +1,10 @@
 ---
 name: retrospect
 description: >
-  The loop's ITERATE stage: mines progress.md verdicts, loop.log metrics, review
-  findings and the memo's Tried & failed, and promotes durable lessons into
-  AGENTS.md and docs/concepts/lessons.md. Auto-runs as a fresh subagent at every
-  change archive; manual via /do-it:retrospect.
-version: 0.2.0
+  Mine progress, metrics, review findings and failed attempts into durable
+  lessons. Direct runs always work; automatic archive runs require knowledge
+  maintenance to be enabled.
+version: 0.3.0
 ---
 
 # Retrospect — the loop learns from its own runs
@@ -14,8 +13,8 @@ Turns a run's evidence into three artifacts: an updated `AGENTS.md`, a failure-p
 
 ## Triggers
 
-- **Automatic:** every change archive (build-loop Step 7 / contract PASS-archive branch), as a fresh `Task` subagent, **exactly once per archive**. The dispatcher MUST pass the resolved absolute plugin root in the prompt — `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent.
-- **Manual:** `/do-it:retrospect`. **Never mid-change** — a retro over half-built work promotes half-truths.
+- **Automatic:** once per archive only when effective `knowledge_maintenance` is true. The dispatcher passes the resolved absolute plugin root — `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent.
+- **Manual:** `/do-it:retrospect` always works. **Never mid-change** — a retro over half-built work promotes half-truths.
 
 ## Step 1 — Scope
 

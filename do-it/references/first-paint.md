@@ -10,9 +10,9 @@ Do-it used to assume a runnable app already existed. Nothing created one, and no
 
 The fix is three moves:
 
-1. **`F0-shell` is the first change.** One `ui-shell` task that ends with a screenshot of a running app.
+1. **`F0-foundation` is the first UI change.** `ui-shell` ends with a screenshot of the running app; `ui-foundation` then builds the shared component base before F1.
 2. **The preview stays warm.** Boot once, screenshot after every `ui-*` task, tear down at the end of the run — not per gate.
-3. **A preview gallery route** renders every component the moment it is built, so `ui-component` tasks are visible without waiting for `ui-wire` to route them.
+3. **A preview gallery route** renders foundation primitives and domain components the moment they are built.
 
 Measured against the old path: **31 ordered steps to first pixel, ~5 of them blocking the user. Target: 1 build iteration.**
 
@@ -44,7 +44,9 @@ Rules:
 - Scaffold **into the existing repo** (`.`), never a subdirectory — a nested app breaks every path in `_meta.json`.
 - Never scaffold over a non-empty app. If files collide, stop and report.
 - Commit the scaffold as its own commit: `chore: [{change-id}/{task-id}] scaffold app shell`.
-- Persist the resolved `dev_cmd`, `build_cmd`, `test_cmd`, `typecheck_cmd`, `lint_cmd`, `package_manager` to `_meta.json` immediately. Do not re-infer them later.
+- Persist resolved commands through a structured edit that preserves every metadata key. Do not re-infer declared values.
+
+A runnable brownfield app skips scaffolding only. F0 still verifies the shell/gallery, reads `.do-it/design/foundation.json`, inventories the existing component system, and creates only missing primitives. Never replace an established design system wholesale.
 
 ## Step 2b — The preview gallery route
 
@@ -57,7 +59,7 @@ Scaffolding also creates one route whose only job is to render every component b
 | Astro | `src/pages/__preview.astro` → `/__preview` |
 | Expo / RN | `PreviewScreen` in the nav stack, reachable by deep link |
 
-Every `ui-component` task appends its component to this route. That is what makes a component **visible on the task that builds it**, instead of invisible until `ui-wire` routes it two tasks later.
+Every `ui-foundation` and `ui-component` task appends its variants/states to this route. That makes the shared base visible before F1 and each domain component visible on the task that builds it.
 
 The gallery is real code in the real app, not a prototype — it is the same pattern Storybook formalizes, minus the dependency. Exclude it from production builds (route guard on `import.meta.env.DEV`, or delete it at the first `wire-swap`; say which in the change's proposal).
 
@@ -104,15 +106,15 @@ Screenshot: {path}
 Next: {change-id}/{next-task-id} {title}
 ```
 
-**On `ui-shell` specifically, end the turn here** even inside the autonomous loop. This is the one deliberate stop the speed argument justifies: the user gets eyes on their app at iteration 1, and a wrong stack or a broken dev server costs one iteration to catch instead of eight. Resume with `/do-it:build` or `/do-it:loop`.
+**On F0 `ui-shell` specifically, end the interactive turn here when `first_paint: true`.** The user sees the real shell in iteration 1; the next band builds foundation primitives in the same warm preview. Resume with `/do-it:build` or `/do-it:loop`.
 
-Skip the stop when `autonomy_level: autonomous` — log the screenshot path and keep building.
+Skip the stop when `first_paint: false` or `autonomy_level: autonomous` — still log the screenshot and keep building.
 
 ## Step 6 — Screenshot after every `ui-*` task
 
 The preview is already warm, so this costs one tool call.
 
-After each `ui-*` task completes its mechanical gates: navigate to the route the task touched — `/__preview` for `ui-component`, the real route for `ui-wire` — screenshot, save to `.do-it/preview/<change-id>/<task-id>.png`, and append the path to that task's one-line `progress.md` entry.
+After each `ui-*` task completes its mechanical gates: use `/__preview` for `ui-foundation` and `ui-component`, the real route for `ui-wire`; screenshot to `.do-it/preview/<change-id>/<task-id>.png` and append the path to the task's progress line.
 
 The build subagent takes this shot itself (it is one call against an already-warm preview) and returns the path in its `screenshot:` field. It must never *boot* a preview — if `.do-it/preview.json` is absent or its pid is dead, it reports `screenshot: -` and the loop thread decides.
 
@@ -140,7 +142,7 @@ Never fail a build because a screenshot tool is missing. Never pass a `ui-*` tas
 
 ## Anti-patterns
 
-- ❌ Building `ui-types` before the app boots. Types against a project that does not run is the exact "no visible progress" failure this file removes.
+- ❌ Building F1 `ui-types`, domain components, or backend work before F0 shell/foundation archives.
 - ❌ Booting a dev server per gate and tearing it down after. Boot once per run.
 - ❌ Scaffolding into a subdirectory, or over an existing app.
 - ❌ Reporting "app running" without having polled the port.

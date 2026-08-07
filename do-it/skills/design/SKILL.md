@@ -1,10 +1,9 @@
 ---
 name: design
 description: >
-  Emit the design system the build loop consumes. Default run produces tokens.json
-  plus per-entity data contracts — the two artifacts that unblock the first rendered
-  pixel. Personas, components, audit and the docs/ mirror defer to --full.
-version: 0.3.0
+  Emit the compact design state the build loop consumes: tokens, the F0 foundation
+  manifest, and per-entity contracts. Narrative design docs defer to --full.
+version: 0.4.0
 ---
 
 # Design — design system composer
@@ -21,7 +20,7 @@ Once per project, between `/do-it:prd` and the first `/do-it:build` that touches
 
 ## Fast path — the default run
 
-Two artifacts, nothing else. They are what `build-loop` reads and what unblocks the first pixel. Read `references/design-rules.md` for the budgets, then produce both.
+Three machine-consumed artifacts, no narrative docs. They let F0 render a coherent base immediately; produce them before `/do-it:build`.
 
 ### 1. `.do-it/design/tokens.json`
 
@@ -33,7 +32,23 @@ The three sections are independent — **dispatch color, typography, and spacing
 | `typography` | `family.{sans,serif,mono}`, `scale.{display,h1…h4,body-lg,body,small,caption}.{size,lineHeight,weight}`, `weight.{regular,medium,semibold,bold}` | One modular ratio, documented in the file. |
 | `spacing` | `spacing.{0,1,2,3,4,6,8,12,16,24}`, `radius.{none,sm,md,lg,full}` | 4px base unit; no values off the scale. |
 
-### 2. Data contracts — one file per entity
+### 2. `.do-it/design/foundation.json`
+
+Derive the smallest shared visual base from PRD §5 key screens. This is a build contract, not a component essay:
+
+```json
+{
+  "foundation_version": 1,
+  "shell": {"regions": ["navigation", "main"], "responsive": "..."},
+  "primitives": [
+    {"name": "Button", "variants": ["primary", "secondary"], "states": ["default", "focus", "disabled", "loading"], "a11y": "button"}
+  ]
+}
+```
+
+Include only primitives F1/F2 visibly need: typography, layout/surface, actions, and relevant form/navigation/feedback controls. Reference token paths rather than duplicating values. Brownfield records existing primitives first and lists only genuine gaps. F0 `ui-foundation` tasks implement and gallery-test this file before F1 exists.
+
+### 3. Data contracts — one file per entity
 
 Only when `_meta.json.platforms` includes a typed-data platform (`web`, `rn-expo`, `native-ios`, `native-android`). One shared `contracts.ts` is a write-conflict between features building in parallel — see `${CLAUDE_PLUGIN_ROOT}/references/parallel-loop.md`.
 
@@ -52,9 +67,9 @@ export type UseBoardGames = () => UseBoardGamesResult;
 
 Native iOS emits Swift protocols, native Android Kotlin interfaces — same shape, native idiom.
 
-### 3. Stop
+### 4. Stop
 
-Report the token summary and the entity list. Write nothing else. Tell the user: "Tokens + contracts ready. Next: `/do-it:build`. Run `/do-it:design --full` once the first screen renders."
+Report token summary, foundation primitives, and entity list. Write nothing else. Tell the user: "Foundation inputs ready. Next: `/do-it:build`. Run `/do-it:design --full` after the first domain screen renders."
 
 ## `--full` — deferred polish
 

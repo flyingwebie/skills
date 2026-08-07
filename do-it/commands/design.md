@@ -1,5 +1,5 @@
 ---
-description: Emit tokens.json + per-entity data contracts so the first UI can render. Runs once between PRD and Build.
+description: Emit tokens, the F0 foundation manifest, and entity contracts so the UI base can render before F1.
 argument-hint: [--full] [--refresh]
 allowed-tools: Read, Write, WebFetch, WebSearch, AskUserQuestion, TodoWrite, Bash, Task
 ---
@@ -14,7 +14,7 @@ Runs **once per project**, between PRD and the first Build. `/do-it:build` reads
 
 | Flag | What it does |
 |---|---|
-| (default) | **Fast path.** `tokens.json` (color + typography + spacing) and per-entity data contracts. Nothing else — these two are what the build loop reads and what unblocks the first rendered pixel. |
+| (default) | **Fast path.** `tokens.json`, compact `foundation.json`, and per-entity data contracts. No narrative docs. |
 | `--full` | Deferred polish, run **after F1 renders**: personas, component specs, accessibility audit, `system.md`, and the `docs/design-system/` mirror. |
 | `--refresh` | Re-run after the PRD changed. Diffs existing files, preserves manual edits, surfaces conflicts. |
 
@@ -34,7 +34,8 @@ The three token sections are independent — dispatch color, typography, and spa
 ## Output
 
 ```
-.do-it/design/tokens.json                 colors, typography, spacing, radii (+ darkMode)
+.do-it/design/tokens.json                 colors, type, spacing, radii (+ darkMode)
+.do-it/design/foundation.json             F0 shell + primitive contract
 <mock_data_dir>/contracts/<entity>.ts     one file per entity
 <mock_data_dir>/contracts/index.ts        barrel
 ```
@@ -59,4 +60,4 @@ Before the app is scaffolded, contracts stage at `.do-it/design/data/contracts.t
 
 ## Next step
 
-> Tokens + contracts saved. Next: `/do-it:build` to ship the first change. Run `/do-it:design --full` once the first screen renders.
+> Foundation inputs saved. Next: `/do-it:build` to render F0. Run `/do-it:design --full` after the first domain screen renders.

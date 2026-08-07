@@ -1,7 +1,7 @@
 ---
 name: do-it
-description: Run the Do-it spec-driven MVP workflow in Codex. Use for PRD, brownfield mapping, grilling, design, preview, building, review, iteration, project status, retrospectives, or autonomous delivery.
-version: 0.2.0
+description: Run the Do-it spec-driven MVP workflow in Codex. Use for PRD, brownfield mapping, config migration, grilling, design, preview, building, review, iteration, project status, retrospectives, or autonomous delivery.
+version: 0.3.0
 ---
 
 # Do-it for Codex
@@ -13,6 +13,7 @@ Codex entry point. Pick the workflow from the request and project state, then re
 | choose the next step | `do.md` |
 | create or update the PRD | `prd.md` |
 | map an existing codebase | `map.md` |
+| review or upgrade project config | `config.md` |
 | challenge a spec or decision | `grill.md` |
 | establish UX, UI, and contracts | `design.md` |
 | see the app running now | `preview.md` |

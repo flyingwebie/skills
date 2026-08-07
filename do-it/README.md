@@ -1,9 +1,9 @@
 # 🛠️ Do-it
 
 > Spec-driven MVP builder for Claude Code and Codex CLI.
-> **PRD → Grill → Design → Preview → Build → Review → Iterate**, with an autonomous loop, brownfield mapping, psychology-driven UX, and self-maintaining LLM Wiki docs.
+> **PRD → Grill → Design → UI Foundation → Build → Review → Iterate**, with safe config migration, autonomous delivery, and optional knowledge maintenance.
 
-[![Version](https://img.shields.io/badge/version-0.11.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.12.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
 [![Distilled from](https://img.shields.io/badge/distilled%20from-8%20systems-F59E0B?style=flat-square)](#whats-distilled-from-where)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
@@ -14,16 +14,16 @@ From "I have an idea" to "I have a deployed MVP" without losing the plot in the 
 ```mermaid
 flowchart LR
     A["📄 /prd"] --> B["🔥 /grill"]
-    B --> C["🎨 /design"]
-    C --> P["👀 /preview — first pixel"]
+    B --> C["🎨 /design — tokens + foundation"]
+    C --> P["👀 F0 shell + shared components"]
     P --> D["🔨 /build"]
     D --> E{"gates green?"}
     E -->|no| F["♻️ /iterate — root cause only"]
     F --> D
     E -->|"feature done"| G["🔍 /review — spec + quality, in parallel"]
     G -->|REVISE| F
-    G -->|PASS| H["📚 docs wiki pass + 🧠 /retrospect"]
-    H --> I["📦 archive change"]
+    G -->|PASS| I["📦 merge spec + archive"]
+    I -. optional .-> H["📚 wiki + 🧠 retrospect"]
     I --> D
     J["🗺️ /map — brownfield"] -.-> A
     K["🔁 /loop — autonomous"] -.-> D
@@ -47,14 +47,14 @@ flowchart LR
 
 Verification is mechanical and runs **every task**. Language-model judgment runs **once per feature**.
 
-| Every task — no LLM reviewers | Every feature — once |
+| Every task | Every feature |
 |---|---|
-| failing test first (Iron Law) | UI-first gate: self-check + the real UI, via [argent](https://github.com/software-mansion/argent) (mobile) or [Playwright MCP](https://playwright.dev/docs/getting-started-mcp) (web) |
-| `typecheck_cmd` · `lint_cmd` · `test_cmd` green | review — 2 subagents **in parallel**: spec compliance, quality + security |
-| `scripts/security-check.sh` blocks credentials | one `docs/` wiki pass — writes, repairs, verifies in one dispatch |
-| commit, box checked, one line of progress | retrospective → `AGENTS.md` + `lessons.md`, then archive |
+| failing test first (Iron Law) | UI-first gate against the real UI |
+| typecheck · lint · tests · credential scan | 2 parallel reviewers: spec + quality/security |
+| commit, box, one progress line | production build · spec merge · archive |
+| screenshot for UI work | optional wiki/retrospective when enabled |
 
-An 8-task feature costs **12 dispatches instead of 40**, and a feature-scoped reviewer catches what a per-task one cannot: incoherence between tasks, a later task regressing an earlier one, duplication visible only across the change. Trade: a design mistake in task 2 surfaces at task 8. Buy it back with `review_cadence` / `wiki_cadence` / `ui_verify` / `security_scan` in `_meta.json` ([`references/meta-schema.md`](./references/meta-schema.md)) — or, for one risky task, run `/do-it:review <change-id>/<task-id>` by hand.
+Code-first is the default: `knowledge_maintenance: false`. Product gates stay strict; prose maintenance moves off the critical path. Configure or migrate flags with `/do-it:config`, or run `/do-it:review <change-id>/<task-id>` manually for an early risky-task review.
 
 ## Commands
 
@@ -62,15 +62,16 @@ An 8-task feature costs **12 dispatches instead of 40**, and a feature-scoped re
 /do-it:do        Entry point. Routes to the right step from project state.
 /do-it:prd       Generate or update the PRD (greenfield).
 /do-it:map       Map an existing codebase; migrates GSD/Superpowers state.
+/do-it:config    Review/upgrade _meta.json. --check for CI; --yes to apply.
 /do-it:grill     Adversarial review of a PRD, proposal, or design spec.
-/do-it:design    Design tokens + per-entity contracts (fast path). --full for the rest.
+/do-it:design    Tokens + foundation manifest + entity contracts. --full later.
 /do-it:preview   Start/reuse a warm preview and screenshot it. status | stop | <route>
 /do-it:build     Build the next band of tasks, TDD. Fires the UI gate and review when due.
 /do-it:review    Feature review, 2 subagents in parallel. <change-id>/<task-id> = one task.
 /do-it:iterate   Apply review fixes under root-cause discipline.
 /do-it:loop      Build autonomously until the MVP is done. ← recommended
 /do-it:ralph     Same job, legacy Stop-hook driver.
-/do-it:retrospect     Mine the run into AGENTS.md + docs/concepts/lessons.md.
+/do-it:retrospect     Explicitly mine a completed run into durable lessons.
 /do-it:cancel-ralph   Cancel the active loop, either driver.
 /do-it:status    Read-only dashboard: features, change, gates, coverage, next step.
 /do-it:statusline     Install/remove the live status line (one-time).
@@ -82,17 +83,18 @@ An 8-task feature costs **12 dispatches instead of 40**, and a feature-scoped re
 .do-it/                    Build workspace
 ├── specs/                 _meta.json · prd.md · <domain>/spec.md ← SOURCE OF TRUTH
 ├── changes/<date-id>/     proposal · design · tasks · specs/ delta   (archive/ when done)
-├── codebase/  design/     brownfield map (/do-it:map) · design system (/do-it:design)
+├── codebase/              brownfield context map
+├── design/                tokens.json · foundation.json · data contracts
 ├── progress.md            append-only log, one line per task
-├── loop-memo.md           rolling memory — read first each iteration
+├── loop-memo.md           rolling memory — read first, rewrite once per band
 └── preview.json  loop.log  loop-state   preview handle · metrics · loop counters
 
-docs/                      LLM WIKI at project root
-├── index.md log.md overview.md      catalog · chronological log · summary
+docs/                      optional LLM Wiki when knowledge maintenance is enabled
+├── index.md log.md overview.md
 └── entities/ concepts/ design-system/
 ```
 
-Karpathy's principle: the LLM writes and maintains the wiki — you read it.
+The loop does not need `docs/` to finish product work. Direct wiki and retrospective commands remain available.
 
 ## The Iron Law (software projects)
 
@@ -104,7 +106,7 @@ If code is written before the test, **delete it**. Lifted verbatim from obra/sup
 
 ## First paint
 
-You see the app running before you see a task list. The first change is `F0-shell` — one `ui-shell` task ending in a screenshot of a running app. After that the preview stays **warm**: booted once, screenshotted after every `ui-*` task, torn down at the end of the run, with a `/__preview` gallery route rendering each component the moment it is built. `/do-it:preview` gets a screenshot on demand. → [`references/first-paint.md`](./references/first-paint.md)
+Every UI project starts with `F0-foundation`: the runnable application shell appears in iteration 1, then token-backed shared primitives and states render in `/__preview`. F1 and backend work do not start until this base passes its gate and archives. Brownfield projects reuse their existing shell/components and add only gaps. The preview stays warm and every UI task screenshots itself. → [`references/first-paint.md`](./references/first-paint.md)
 
 ## Parallel bands
 
@@ -114,7 +116,7 @@ You see the app running before you see a task list. The first change is `F0-shel
 Subagents write CODE. The loop thread writes BOOKKEEPING.
 ```
 
-A **build** subagent touches source, tests, and its own commit inside **its own worktree**, never `.do-it/**`, `AGENTS.md`, or `docs/**` — its own `.do-it/preview/` screenshot is the one exception. (The wiki-pass and retrospect subagents are not build workers: they run at a barrier, alone, and own `docs/` and `AGENTS.md` by design.) One writer for shared state means the interesting race does not exist. Width is `min(qualifying tasks, subagent_concurrency, 5)`; width 1 is the serial path exactly. → [`references/parallel-loop.md`](./references/parallel-loop.md)
+A **build** subagent touches source, tests, its own commit, and its preview screenshot inside its own worktree — never shared `.do-it/**`, `AGENTS.md`, or `docs/**`. The loop thread applies all reports, then rewrites shared state once per band. Optional knowledge workers run only at an archive barrier. Width is `min(qualifying tasks, subagent_concurrency, 5)`; width 1 is the serial path. → [`references/parallel-loop.md`](./references/parallel-loop.md)
 
 ## House voice
 
@@ -155,8 +157,8 @@ Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtim
 # Greenfield
 /do-it:prd https://notion.so MyNotes   # PRD
 /do-it:grill                           # challenge it before any code
-/do-it:design                          # persona-driven design system
-/do-it:build                           # F0-shell first — an app you can look at
+/do-it:design                          # tokens + component foundation contract
+/do-it:build                           # F0 shell, then shared components before F1
 /do-it:review                          # two-stage review, end of feature
 
 # Brownfield (incl. GSD / Superpowers projects)
@@ -177,16 +179,17 @@ src/components/…   real, ships — imports from hooks/
 src/hooks/…        the swap point — fixtures or api, by env var
 src/data/          types.ts (contract) · fixtures.ts (first) · api.ts (later)
 
-ui-types → ui-fixtures → ui-component → ui-wire
-        ─── UI-first review gate ───
-data-schema → wire-api → wire-swap → archive change
+F0: ui-shell → ui-foundation(s) → gate → archive
+F1+: ui-types → ui-fixtures → ui-component → ui-wire
+             ─── UI-first review gate ───
+      data-schema → wire-api → wire-swap → archive change
 ```
 
 `fixtures.ts` is moved (not deleted) to `src/test/fixtures/` after `wire-swap` — it stays useful for tests. → [`references/adapter-pattern.md`](./references/adapter-pattern.md), [`references/layer-ordering.md`](./references/layer-ordering.md)
 
 ## Migration
 
-`/do-it:map` detects and migrates **GSD** (`.planning/codebase/`), **Superpowers** (`docs/superpowers/`), and **Ralph Loop v0.1** (`plan.json`) projects into `.do-it/`. It asks before overwriting and archives the prior layout to `.do-it/migration-backup/`.
+`/do-it:config` validates and upgrades an existing `_meta.json` to schema 0.6.0 with a diff, timestamped backup, and atomic write. `/do-it:map --migrate` still converts GSD, Superpowers, and Ralph v0.1 planning layouts.
 
 ## License
 

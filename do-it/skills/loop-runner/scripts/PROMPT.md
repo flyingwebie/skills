@@ -1,4 +1,4 @@
-# Do-it — Iteration Contract (v0.7)
+# Do-it — Iteration Contract (v0.8)
 
 Autonomous Do-it loop on **{PROJECT_NAME}** (`{PROJECT_TYPE}`). A Stop hook fed you this and re-feeds it when your turn ends unless you emit a `<promise>` token.
 
@@ -8,7 +8,7 @@ This is **control flow only**. The disciplines live in `{PLUGIN_ROOT}/skills/bui
 
 ## Read first
 
-`.do-it/loop-memo.md` (before anything else) → `_meta.json` (every field) → open `.do-it/changes/` → **only** the spec domain named in the current change's `proposal.md` → `docs/index.md` + the entity pages this task touches → `AGENTS.md` → `.do-it/progress.md` **tail only**.
+`.do-it/loop-memo.md` (before anything else) → `_meta.json` (every field) → open `.do-it/changes/` → **only** the spec domain named in the current change's `proposal.md` → `.do-it/design/` → `AGENTS.md` → `.do-it/progress.md` **tail only**. Read `docs/index.md` + touched entity pages only when effective `knowledge_maintenance` is true or the task is documentation-scoped.
 
 Never read all of `.do-it/specs/` or all of `docs/`. Both grow every feature; the memo is the digest.
 
@@ -16,7 +16,7 @@ Never read all of `.do-it/specs/` or all of `docs/`. Both grow every feature; th
 
 Bands back-to-back until a stop condition. Each cycle: §1 → §2 → §3 → §4 → §5, then §6/§7 when they fire.
 
-**§1 Complete?** No open changes (excl. `archive/`) and every `.do-it/specs/` requirement implemented →
+**§1 Complete?** Required F0 foundation archived, no open changes, every `.do-it/specs/` requirement implemented →
 
 ```
 All specs satisfied. No open changes. Project complete.
@@ -25,7 +25,7 @@ All specs satisfied. No open changes. Project complete.
 <promise>COMPLETE</promise>
 ```
 
-**§2 Bootstrap** (first ever build only — zero changes, empty `archive/`). build-loop Step 2: the `F0-shell` change first if no runnable app exists, then the **first** Must Have feature only. Continue this same turn.
+**§2 Bootstrap** (first build only — zero changes, empty `archive/`). UI scope → create only `F0-foundation`: shell first, then shared primitives; F1 does not exist until F0 archives. Backend-only/generic → first Must Have feature. Continue this turn; interactive F0 shell stops only after its real screenshot.
 
 **§3 Select the band.** build-loop Step 3 + `{PLUGIN_ROOT}/references/parallel-loop.md`. Cap at `_meta.json.subagent_concurrency` (default 4, max 5). Band > 1 requires `use_worktrees: true` — never fan out into one working tree. Branch per build-loop Step 3.5: serial band off current HEAD, **parallel band off `git merge-base <base-branch> HEAD`**. A `PreToolUse` guard refuses feature commits on the base branch — if denied, branch and retry. **Never bypass it** with `--no-verify`, `HUSKY=0`, or by flipping `branch_per_change`.
 
@@ -35,11 +35,11 @@ Gate rule: `ui-*` always buildable; `data-*`/`wire-*`/`logic` only once `<!-- ga
 
 **§5 Verify + bookkeep.** build-loop Step 6. The summary block (`tests` / `typecheck` / `lint` / `security` / `commit` / `screenshot` / `checkpoint`) is the **only** per-task signal at per-feature cadence — check it, don't skim it. Any red, missing commit, or blank/error screenshot → do not check the box; `iterate-fix` the root cause; second consecutive failure on one task → `<promise>PAUSE</promise>`. `security:` blocking → same as red, and say the credential must be **rotated**. A red worker stalls only its own change.
 
-Then: box + outcome note ≤6 words · **one line** to `progress.md` · `AGENTS.md` only at the admission threshold · **rewrite `.do-it/loop-memo.md`**. Only you write these — build subagents never do. Then back to §3.
+Then apply every report in the band: box + outcome note ≤6 words · **one line per task** to `progress.md`. Promote to `AGENTS.md` only when effective knowledge maintenance is on. **Rewrite `.do-it/loop-memo.md` once after the whole band**, and before any turn end or PAUSE. Only you write these — build subagents never do. Then back to §3.
 
 **§6 UI gate.** build-loop Step 4 + `{PLUGIN_ROOT}/references/ui-verification.md`. Self-check, then assert the UI — every `ui-*` task already screenshotted against the warm preview, so this is mostly assertion over existing captures. Green → write `<!-- gate-passed: {today} -->`, log the evidence, continue into backend tasks this same turn. Red → `iterate-fix`, re-verify once, then PAUSE. `review_mode: manual` → PAUSE even when green.
 
-**§7 Feature complete.** build-loop Step 7. Review = two subagents in ONE message; verdict semantics and the `progress.md` block format are owned by `{PLUGIN_ROOT}/skills/review-work/SKILL.md` Step 3 — follow it, don't reproduce it. Two consecutive REVISE, or any REJECT → `<promise>PAUSE</promise>` → `/do-it:grill`. On PASS: archive, then wiki pass + retrospect **in ONE message**. Update the memo to the next change.
+**§7 Feature complete.** build-loop Step 7. Review = two subagents in ONE message; verdict semantics and the `progress.md` block format are owned by `{PLUGIN_ROOT}/skills/review-work/SKILL.md` Step 3 — follow it, don't reproduce it. Two consecutive REVISE, or any REJECT → `<promise>PAUSE</promise>` → `/do-it:grill`. On PASS: merge the delta, archive, advance the memo. Run wiki + retrospect in one message only when effective `knowledge_maintenance` enables them.
 
 **End the turn only on:** a genuine `<promise>` token; a checkpoint; the UI gate in `manual`; or after `tasks_per_turn` tasks (default 5) with a one-line status and no token. Never after a single task.
 

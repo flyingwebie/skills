@@ -1,6 +1,6 @@
 # Subagent brief — the wiki pass
 
-> Dispatched fresh, **once per feature** at archive (default `wiki_cadence: per-feature`), or once per task at `per-task`. Fill every `{slot}`, including `{PLUGIN_ROOT}` — subagents cannot expand it, and an unfilled path makes `wiki-check.sh` silently do nothing.
+> Dispatched fresh by a direct wiki request or when effective `knowledge_maintenance` enables automatic work. Legacy `wiki_cadence` may scope it per feature/task. Fill every `{slot}`, including `{PLUGIN_ROOT}` — subagents cannot expand it, and an unfilled path makes `wiki-check.sh` silently do nothing.
 
 You own `docs/` for this pass. The LLM writes the wiki; the user reads it. This brief is self-contained — everything you need is below.
 

@@ -12,56 +12,60 @@ Structure for the generated PRD. **Fill the pre-pixel sections. Deferred section
 
 ## 1.0 Project Metadata
 
-This block becomes `.do-it/specs/_meta.json`. Full schema, defaults, validators: `${CLAUDE_PLUGIN_ROOT}/references/meta-schema.md`.
+This block becomes `.do-it/specs/_meta.json`. Emit strict JSON — no comments or trailing commas. Full schema and migration rules: `${CLAUDE_PLUGIN_ROOT}/references/meta-schema.md`.
 
-```yaml
-# Identity
-project_type: software           # software | generic
-project_name: {Project Name}
-branch_name: feature/{slug}
-loop_mode: interactive           # interactive | autonomous (informational)
+```json
+{
+  "spec_version": "0.6.0",
+  "project_type": "software",
+  "project_name": "{Project Name}",
+  "branch_name": "main",
+  "loop_mode": "interactive",
 
-# Designer-led mode
-frontend_first: true             # UI-first review gate per feature
-platforms: [web, rn-expo]        # web | website | rn-expo | native-ios | native-android
-gate_strictness: per-feature     # strict | per-feature | soft
+  "frontend_first": true,
+  "platforms": ["web"],
+  "gate_strictness": "per-feature",
+  "first_paint": true,
+  "preview_url": "http://localhost:5173",
 
-# First paint
-first_paint: true                # F0 scaffold + warm preview before F1
-preview_url: http://localhost:5173
+  "package_manager": "pnpm",
+  "test_runner": "vitest",
+  "typecheck_cmd": "pnpm typecheck",
+  "lint_cmd": "pnpm lint",
+  "test_cmd": "pnpm test --run",
+  "dev_cmd": "pnpm dev",
+  "build_cmd": "pnpm build",
 
-# Tooling
-package_manager: pnpm
-test_runner: vitest
-typecheck_cmd: "pnpm typecheck"
-lint_cmd:      "pnpm lint"
-test_cmd:      "pnpm test --run"
-dev_cmd:       "pnpm dev"        # the warm preview command
-build_cmd:     "pnpm build"
+  "commit_convention": "conventional",
+  "production_branch": "main",
+  "branch_per_change": true,
+  "branch_template": "feat/{feature}-{slug}",
+  "auto_merge": false,
+  "use_worktrees": false,
 
-# Git workflow
-commit_convention: conventional  # conventional | gitmoji | freeform
-production_branch: main
-use_worktrees:     false
+  "review_cadence": "per-feature",
+  "knowledge_maintenance": false,
+  "ui_verify": "auto",
+  "security_scan": true,
 
-# Cadence
-review_cadence: per-feature      # per-feature | per-task | off
-wiki_cadence:   per-feature      # per-feature | per-task | off
-ui_verify:      auto             # auto | argent | playwright | manual | none
-security_scan:  true
+  "max_iterations_default": 20,
+  "no_progress_limit": 3,
+  "tasks_per_turn": 5,
+  "subagent_concurrency": 4,
+  "autonomy_level": "balanced",
+  "review_mode": "auto",
+  "safety_stops": true,
 
-# Loop behavior
-max_iterations_default: 20
-subagent_concurrency:   4
-
-# Adapter pattern paths
-data_source_env:    VITE_DATA_SOURCE
-mock_data_dir:      src/data
-test_fixtures_dir:  src/test/fixtures
-hooks_dir:          src/hooks
+  "data_source_env": "VITE_DATA_SOURCE",
+  "mock_data_dir": "src/data",
+  "test_fixtures_dir": "src/test/fixtures",
+  "hooks_dir": "src/hooks"
+}
 ```
 
-**Required minimum:** `project_type`, `project_name`. Every other field has a documented default, and setting it here stops the loop re-inferring it every iteration.
+Use only the project's resolved platform/tool values. Omit context-dependent fields that remain ambiguous rather than guessing. New projects do not emit legacy `wiki_cadence`, `branch_prefix`, or `max_parallel`.
+
+**Required minimum:** `project_type`, `project_name`, plus `branch_name` for software. `/do-it:config` backfills later canonical flags without overwriting explicit values.
 
 ---
 
@@ -138,9 +142,11 @@ erDiagram
 ## 5. UI/UX Guidelines *(software with UI)*
 
 - **5.1 Design Principles** — 3-5 of them.
-- **5.2 Key Screens** — purpose and layout of each.
+- **5.2 Key Screens** — purpose, layout, and the shared shell/primitives each first screen needs.
 - **5.3 Navigation** — sidebar, top nav, tabs.
 - **5.4 Responsive Strategy** — how it adapts across breakpoints.
+
+The fast design pass converts these shared needs into `.do-it/design/foundation.json`; F0 builds the real shell and primitives before F1.
 
 ---
 
@@ -156,9 +162,9 @@ erDiagram
 
 ### 7.1 Features *(this section is what `/do-it:build` decomposes into change folders)*
 
-Each feature is one vertical slice of user value, and becomes one `.do-it/changes/<YYYY-MM-DD>-<F-id>-<slug>/` folder on first build.
+Each feature is one vertical slice of user value, and becomes one `.do-it/changes/<YYYY-MM-DD>-<F-id>-<slug>/` folder on first build. Do-it inserts an internal **F0 UI foundation** first for software with UI scope: runnable shell, warm preview, tokens, and shared primitives. F1 is not created until F0 archives.
 
-**F1 RULE:** F1 MUST be the thinnest slice that renders one screen from fixture data — `ui-types`, `ui-fixtures`, `ui-component`, `ui-wire`, no backend layers. Push auth, onboarding, and settings to F2+.
+**F1 RULE:** after F0, F1 MUST be the thinnest domain slice that renders one screen from fixture data — `ui-types`, `ui-fixtures`, `ui-component`, `ui-wire`, no backend layers. Push auth, onboarding and settings to F2+.
 
 | Feature ID | Title | Priority | Layers hint | Dependencies |
 | ---------- | ----- | -------- | ----------- | ------------ |

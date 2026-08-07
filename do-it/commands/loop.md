@@ -11,7 +11,7 @@ Builds band after band, feature after feature, until every PRD feature has shipp
 - **Deterministic stop, not model judgment.** `scripts/loop-guard.sh` reads real state off disk and returns an exit code. The loop obeys it. A model that "feels done" is not a stop condition.
 - **Verification is encoded.** The guard, `security-check.sh`, and the per-task gates are scripts the model runs, not judgments it recalls.
 - **Parallel by default.** Each iteration dispatches a *band* of build subagents in one message (`references/parallel-loop.md`).
-- **Visible early.** The first iteration puts a running app on screen (`references/first-paint.md`).
+- **Foundation first.** F0 puts the shell on screen in iteration 1 and finishes shared primitives before F1.
 
 ## Arguments
 
@@ -32,8 +32,8 @@ Builds band after band, feature after feature, until every PRD feature has shipp
 
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/loop-runner/SKILL.md` Step 1. Refuse to start, naming exactly what is missing, if:
 
-- `.do-it/specs/_meta.json` is absent or unparseable (needs `project_type`, `project_name`);
-- there is nothing to iterate over — no open change **and** no PRD feature without a change folder;
+- `_meta.json` is absent, invalid, or missing required identity/base branch. Run `meta-config.sh validate`; exit 6 is valid legacy drift and may proceed, other nonzero exits route to `/do-it:config`;
+- there is nothing to iterate over — no open change, no unstarted PRD feature, and no required F0 foundation work;
 - (software) the base branch does not exist and the user has not approved creating it;
 - an unresolved `### Decision needed` / `### Needs grill` block is open in `progress.md`.
 
@@ -98,17 +98,17 @@ between iterations, so carry nothing forward in memory.
      Stop after `tasks_per_turn` tasks (default 5) for context hygiene.
    • `/do-it:review <change-id>` → follow `{PLUGIN_ROOT}/skills/review-work/SKILL.md`:
      two subagents in parallel over the whole feature. Apply the verdict. On PASS,
-     archive and run the wiki pass + retrospective (also in one message).
+     merge the delta and archive; run wiki + retrospective in one message only
+     when effective `knowledge_maintenance` enables them.
    • anything else → do that.
 
-4. Keep the preview warm. The first `ui-*` task starts it
-   (`{PLUGIN_ROOT}/references/first-paint.md`); every `ui-component` / `ui-wire`
-   task screenshots against it. Never boot a second one; never tear it down
-   between tasks.
+4. Keep the preview warm. F0 `ui-shell` starts it; every `ui-foundation`,
+   `ui-component` and `ui-wire` task screenshots against it. Never boot a second
+   one; never tear it down between tasks.
 
-5. Update `.do-it/loop-memo.md` before the turn ends
-   (`{PLUGIN_ROOT}/references/loop-memo-template.md`). A turn that ends without a
-   current memo is incomplete.
+5. Apply every report in the band, then update `.do-it/loop-memo.md` once
+   (`{PLUGIN_ROOT}/references/loop-memo-template.md`). Also refresh before a turn
+   end or PAUSE.
 
 Write artifacts in the house voice: `{PLUGIN_ROOT}/references/voice.md`. Never soften
 a test, bypass a gate, commit a credential, or claim completion the guard did not
@@ -124,13 +124,14 @@ Do-it loop active — ceiling {MAX}, self-paced, band width {N}.
 
 Each iteration: the guard reads project state, then I build a band of tasks in
 parallel (or review, or pass a UI gate). I stop automatically when:
-  • every PRD feature has shipped and no changes are open   → complete
+  • F0 (when required) and every PRD feature shipped       → complete
   • a REJECT, an open decision, or a stall breaker trips     → stop, with the reason
   • the iteration ceiling is hit                             → {MAX}
 
-You'll see the app running after the first iteration; every UI task adds a
-screenshot. Every task still gets a failing test first, typecheck/lint/tests, and
-a credential scan. Review and docs run once per feature.
+You'll see the shell running after the first iteration; F0 establishes shared
+components before F1. Every UI task adds a screenshot. Every task still gets a
+failing test first, typecheck/lint/tests, and a credential scan. Product review
+runs per feature; knowledge maintenance follows config.
 
 Stop any time with /do-it:loop stop. Watch .do-it/loop-memo.md (what I'm doing now),
 .do-it/progress.md (history), .do-it/preview/ (screenshots).
@@ -153,7 +154,7 @@ Don't hand-roll a substitute — no `while` wrappers, no shelling out to `claude
 | Re-fed each iteration | ~30-line prompt | the iteration contract |
 | Breaker / ceiling | in the guard script | in the hook |
 
-Both drive the same `build-loop` / `review-work` / `llm-wiki` discipline and write the same `progress.md`, memo, and `loop.log`. Don't run both at once.
+Both drive the same product build/review discipline and write the same `progress.md`, memo, and `loop.log`. Optional knowledge work follows config. Don't run both at once.
 
 ## Longer horizons
 

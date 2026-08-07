@@ -17,7 +17,8 @@ Mechanical. Run in the loop thread; no subagent.
 | Tests green | `test_cmd` |
 | Types + lint clean | `typecheck_cmd`, `lint_cmd` |
 | No credentials in the feature diff | `scripts/security-check.sh --range <base>..HEAD` |
-| Components import from `hooks_dir`, not `mock_data_dir` | `grep -rn "from ['\"].*<mock_data_dir>" <ui source dir>` — any hit fails the gate |
+| Domain components import from `hooks_dir`, not `mock_data_dir` | grep the UI source; any direct fixture import fails |
+| F0 foundation matches its manifest | every primitive/state in `.do-it/design/foundation.json` has implementation, test and gallery capture |
 
 Any red → the gate does **not** pass. Treat it as a REVISE on the offending `ui-*` task: `iterate-fix`, re-run. Two consecutive failures → `<promise>PAUSE</promise>`.
 

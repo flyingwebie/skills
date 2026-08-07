@@ -1,10 +1,9 @@
 ---
 name: llm-wiki
 description: >
-  Maintain docs/ as an LLM Wiki — a compounding knowledge base the LLM writes
-  and the user reads. Two operations: Pass (write + repair + verify, once per
-  feature at each change archive) and Query (a project-knowledge question).
-version: 0.4.0
+  Maintain docs/ as an optional LLM Wiki. Direct Pass/Query always work;
+  automatic passes run only when project knowledge maintenance enables them.
+version: 0.5.0
 ---
 
 # LLM Wiki — docs/ as a compounding artifact
@@ -13,13 +12,17 @@ version: 0.4.0
 
 ## Cadence
 
-`_meta.json.wiki_cadence`, default `per-feature`:
+Direct `/do-it:llm-wiki` Pass or Query always runs. Automatic Passes require effective `knowledge_maintenance: true`.
 
-| Setting | Pass runs | Wiki lags code by |
-|---|---|---|
-| `per-feature` (default) | once per change archive, scoped to the whole feature diff | ≤ 1 feature |
-| `per-task` | after every task | ≤ 1 task |
-| `off` | never automatically | until you ask |
+Legacy `wiki_cadence` is honored when present:
+
+| Setting | Automatic Pass |
+|---|---|
+| `per-feature` | once per change archive |
+| `per-task` | after every task |
+| `off` | never |
+
+New code-first projects omit `wiki_cadence` and perform no automatic Pass.
 
 ## Freshness stamps
 

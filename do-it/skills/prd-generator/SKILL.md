@@ -6,7 +6,7 @@ description: >
   "clone a product", "replicate a product", "generate a PRD for", or any
   /prd command in the Do-it plugin. Produces .do-it/specs/prd.md as the
   foundation document for the rest of the loop.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # PRD Generator
@@ -36,7 +36,7 @@ Record it in PRD §1.0.
 
 Recommend the latest stable choice for four rows, one line of rationale each: **framework**, **styling / UI**, **package manager**, **test runner**. Present as a table and **wait for explicit approval** — the user may swap any choice.
 
-This is the only stack decision that blocks the PRD: it is what the `F0-shell` task scaffolds and what the warm preview runs (`${CLAUDE_PLUGIN_ROOT}/references/first-paint.md`).
+This is the only stack decision that blocks the PRD: F0 uses it for the runnable shell, warm preview, and component foundation (`${CLAUDE_PLUGIN_ROOT}/references/first-paint.md`).
 
 ## Step 3b — Backend stack — DEFERRED
 

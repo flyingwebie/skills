@@ -37,7 +37,7 @@ Combined verdict:
 - **REVISE** — fixable issues; run `/do-it:iterate` (which fixes only the **blocking tasks**), then re-review. Two consecutive REVISEs → `/do-it:grill`.
 - **REJECT** — only the **blocking tasks** are reopened (unchecked) in `tasks.md` with their reject reason; `/do-it:grill` before rebuilding. The other tasks in the feature keep their passing state.
 
-There is no wiki-lint stage any more. `docs/` freshness is handled by the **wiki pass** at archive, which finds *and* fixes in one dispatch instead of filing findings for a later task to read.
+Documentation is not part of product review. When knowledge maintenance is enabled, its archive pass owns wiki freshness; otherwise it stays deferred until requested.
 
 ## Next step
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "fws-skills",
-  "version": "2.11.1",
+  "version": "2.12.0",
   "description": "Claude Code plugins and agent skills for product, development, and agency workflows — by Flying Web Solutions",
   "owner": {
     "name": "Flying Web Solutions",
@@ -17,8 +17,8 @@
     },
     {
       "name": "do-it",
-      "description": "Spec-driven MVP builder — PRD → Grill → Design → Build → Review → Iterate, with an autonomous loop. v0.11: FIRST PAINT (a running app on screen in build iteration 1 — F0-shell scaffolds the app, a warm preview stays up for the whole run, a /__preview gallery route renders each component as it is built, every ui-* task screenshots itself, new /do-it:preview); PARALLEL LOOP (/do-it:loop dispatches a band of build subagents in one message, default width 4, isolated per change in git worktrees, with barriers at the UI gate, review, archive and spec merge); and a CAVEMAN house voice for every artifact the loop writes and re-reads, enforced by scripts/doc-budget.sh. Iron Law TDD, a deterministic credential scan every task, LLM review and docs once per feature, and a deterministic loop-guard exit code as the only completion signal. Distilled from obra/superpowers, mattpocock/skills, ralph-wiggum, snarktank/ralph, OpenSpec, gsd-build, owl-listener/designer-skills, Karpathy's LLM Wiki, and juliusbrussee/caveman.",
-      "version": "0.11.1",
+      "description": "Code-first, spec-driven MVP builder. v0.12 adds /do-it:config for safe metadata upgrades, requires a runnable UI shell and shared component foundation before F1, builds verified tasks in parallel bands, and keeps wiki/retrospective maintenance optional instead of blocking product delivery.",
+      "version": "0.12.0",
       "source": "./do-it",
       "category": "productivity"
     },

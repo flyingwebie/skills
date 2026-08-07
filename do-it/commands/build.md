@@ -1,12 +1,12 @@
 ---
-description: Build the next band of tasks from the current open change. TDD for software, acceptance-driven for generic. Reviews and documents once per feature.
+description: Build the next band of tasks. TDD for software, acceptance-driven for generic, with product review per feature and optional knowledge maintenance.
 argument-hint: [change-id/task-id-optional]
 allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, AskUserQuestion, TodoWrite
 ---
 
 # /do-it:build — build the next band
 
-One iteration of the loop. Reads `.do-it/specs/` (current truth) and `.do-it/changes/` (open proposals), selects the next buildable **band**, builds it, and — when that finishes a feature — reviews, documents, and archives the whole change.
+One iteration of the loop. Reads `.do-it/specs/` (current truth) and `.do-it/changes/` (open proposals), selects the next buildable **band**, builds it, and — when that finishes a feature — reviews and archives the whole change. Knowledge maintenance runs only when configured.
 
 A band is one task or N tasks dispatched to subagents in a single message. The same logic runs autonomously under `/do-it:loop`.
 
@@ -19,7 +19,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md`.
 ## Prerequisites
 
 - `.do-it/specs/` with at least `_meta.json` and `prd.md` (`/do-it:prd`, or `/do-it:map` for brownfield).
-- No open change → the skill bootstraps one from the PRD first. No runnable app → it creates the `F0-shell` change and puts the app on screen before anything else (`references/first-paint.md`).
+- No open change → the skill bootstraps from the PRD. Software with UI scope always completes `F0-foundation` first: runnable shell, warm preview, tokens and shared primitives (`references/first-paint.md`).
 
 ## Discipline
 
@@ -30,13 +30,13 @@ Per task, mechanically — no LLM reviewers, no token cost:
 - **Both** — a fresh subagent per task so context stays lean. No "should I continue?" pauses.
 - **UI tasks** additionally screenshot against the warm preview; a blank screen or a red console is a failed gate.
 
-Once per feature (`review_cadence` / `wiki_cadence`, both default `per-feature`): the UI-first gate, the review, the docs pass, the retrospective, the archive.
+Once per feature: UI-first gate, product review, build, spec merge and archive. Wiki/retrospective run only when effective `knowledge_maintenance` enables them.
 
 ## Outcome
 
-Per task: box checked with a ≤6-word note · one line in `.do-it/progress.md` · `AGENTS.md` only at the admission threshold · memo refreshed · (software) one commit.
+Per task: box checked with a ≤6-word note · one progress line · (software) one commit. After every report in the band is applied, refresh the memo once. Automatic AGENTS promotion requires knowledge maintenance.
 
-If the band finished the change's **last** task, the feature completes: two review subagents in parallel over the whole change. REVISE → `/do-it:iterate`, then re-review. REJECT → only the blocking tasks reopen. PASS → the spec delta merges, the change moves to `archive/`, and the wiki pass + retrospective run in parallel.
+If the band finished the change's **last** task, two review subagents inspect the whole change. REVISE → `/do-it:iterate`, then re-review. REJECT → reopen only blockers. PASS → merge the delta, archive, and optionally run wiki + retrospective when configured.
 
 If the band finished the change's **UI** work, the UI-first gate runs instead — mechanical self-check plus the screenshots each UI task already captured.
 

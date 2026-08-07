@@ -3,9 +3,9 @@ name: map-codebase
 description: >
   Walk an existing codebase with parallel mapper subagents into .do-it/codebase/
   — 7 files: stack, integrations, architecture, structure, conventions, testing,
-  concerns. Detects and migrates GSD, Superpowers, or Ralph Loop v0.1 state, and
-  seeds docs/ (LLM Wiki) on brownfield projects with no wiki. Run by /do-it:map.
-version: 0.3.0
+  concerns. Detects and migrates GSD, Superpowers, or Ralph Loop v0.1 state;
+  optional wiki seeding follows knowledge maintenance. Run by /do-it:map.
+version: 0.4.0
 ---
 
 # Map Codebase — context-hygiene mapper
@@ -84,17 +84,15 @@ One subagent per focus. Dispatch all four **in ONE message so they run in parall
 
 Validate the frontmatter each subagent reports; if one omitted it, add it from the captured HEAD + timestamp.
 
-### Step 7 — Seed the wiki (brownfield only)
+### Step 7 — Optional wiki seed (brownfield only)
 
-`docs/index.md` already exists → skip; the wiki pass owns it. Otherwise bootstrap the LLM Wiki from the map:
+Resolve effective `knowledge_maintenance`. When false, skip `docs/` entirely and report `Wiki seed: deferred`; `.do-it/codebase/` is the build context cache. When true, `docs/index.md` already exists → skip; otherwise seed from the map:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/references/docs-template/` into `docs/`.
 2. Fill `docs/overview.md` from `ARCHITECTURE.md` + `STACK.md` — one paragraph plus links.
-3. Stub `docs/entities/<module>.md` per top-level module in `STRUCTURE.md`: name, one-line role, key paths. Stubs, not essays.
-4. Stamp every seeded page `last_verified: {date} @ {last_mapped_commit}` and list them all in `docs/index.md`.
-5. Append to `docs/log.md`: `## [{date}] bootstrap-from-map | docs/ seeded from .do-it/codebase/`
-
-**Done when** `${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh` reports zero findings.
+3. Stub `docs/entities/<module>.md` per top-level module in `STRUCTURE.md`: name, one-line role, key paths.
+4. Stamp and index every seeded page; append one `bootstrap-from-map` log entry.
+5. Finish when `${CLAUDE_PLUGIN_ROOT}/scripts/wiki-check.sh` reports zero findings.
 
 ### Step 8 — Report
 
@@ -103,6 +101,7 @@ Mapped {N} files into .do-it/codebase/ — {file} {L} lines, … (all 7)
 Mode:     {full | fast --focus X}
 Scope:    {full | paths:… | refresh from {commit}}
 Migrated: {none | GSD | Superpowers | Ralph v0.1}   Backup: {path | n/a}
+Wiki seed: {complete | existing | deferred}
 Next: /do-it:prd to write the PRD against this map, or /do-it:do to route.
 ```
 

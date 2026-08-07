@@ -33,12 +33,11 @@ for _ in 1 2 3 4 5 6 7 8; do
 done
 
 TMPL="feat/{feature}-{slug}"
-if [ -n "$META" ] && command -v jq >/dev/null 2>&1; then
-  t=$(jq -r '.branch_template // empty' "$META" 2>/dev/null)
-  p=$(jq -r '.branch_prefix // empty' "$META" 2>/dev/null)
-  if   [ -n "$t" ]; then TMPL="$t"
-  elif [ -n "$p" ]; then TMPL="${p}{change_id}"   # 0.6.x back-compat
-  fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
+if [ -n "$META" ] && [ -x "$SCRIPT_DIR/meta-config.sh" ]; then
+  ROOT=$(dirname "$(dirname "$(dirname "$META")")")
+  t=$("$SCRIPT_DIR/meta-config.sh" resolve branch_template --root "$ROOT" 2>/dev/null)
+  [ -n "$t" ] && TMPL="$t"
 fi
 
 # ---- parse the change-id ----

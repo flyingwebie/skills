@@ -43,9 +43,12 @@ for _ in 1 2 3 4 5 6 7 8; do
   d=$(dirname "$d")
 done
 [ -n "$META" ] || ALLOW
+GUARD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+META_CONFIG="$GUARD_DIR/../scripts/meta-config.sh"
 
-# Respect the opt-out.
-BPC=$(jq -r '.branch_per_change // true' "$META" 2>/dev/null)
+# Respect the opt-out through the shared resolver.
+BPC=$("$META_CONFIG" resolve branch_per_change --root "$ROOT" 2>/dev/null)
+[ -n "$BPC" ] || ALLOW
 [ "$BPC" = "false" ] && ALLOW
 
 # Only guard once feature work has started (an open, non-archive change exists).
@@ -61,8 +64,8 @@ CUR=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 [ -n "$CUR" ] && [ "$CUR" != "HEAD" ] || ALLOW
 
 # Base branches we refuse to commit feature work onto.
-PROD=$(jq -r '.production_branch // "main"' "$META" 2>/dev/null)
-BASE=$(jq -r '.branch_name // empty' "$META" 2>/dev/null)
+PROD=$("$META_CONFIG" resolve production_branch --root "$ROOT" 2>/dev/null)
+BASE=$(jq -r 'if has("branch_name") then .branch_name else "" end' "$META" 2>/dev/null)
 
 # If already on a non-base branch, allow.
 case "$CUR" in
@@ -74,7 +77,6 @@ esac
 # via the shared resolver, so the suggestion matches branch_template exactly.
 CHANGE_ID=$(find "$CHANGES" -mindepth 1 -maxdepth 1 -type d ! -name archive 2>/dev/null | sort | head -1 | xargs -n1 basename 2>/dev/null)
 [ -n "$CHANGE_ID" ] || CHANGE_ID="<change-id>"
-GUARD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BR=$(cd "$ROOT" && bash "$GUARD_DIR/../scripts/branch-name.sh" "$CHANGE_ID" 2>/dev/null)
 [ -n "$BR" ] || BR="feat/$CHANGE_ID"
 
