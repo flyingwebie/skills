@@ -118,7 +118,7 @@ assert_eq '0' "$(json_value '.preserved_zero')" 'zero value preserved'
 assert_eq '[]' "$(json_value '.preserved_empty_array')" 'empty array preserved'
 assert_eq '""' "$(json_value '.preserved_empty_string')" 'empty string preserved'
 assert_eq 'false' "$(json_value '.unknown.nested')" 'unknown field preserved'
-assert_eq '"0.6.0"' "$(json_value '.spec_version')" 'current spec version added'
+assert_eq '"0.7.0"' "$(json_value '.spec_version')" 'current spec version added'
 assert_eq 'false' "$(jq -r 'has("branch_prefix")' "$META")" 'branch_prefix removed on apply'
 assert_eq 'false' "$(jq -r 'has("max_parallel")' "$META")" 'max_parallel removed on apply'
 assert_eq '"off"' "$(json_value '.wiki_cadence')" 'explicit legacy wiki cadence preserved'
@@ -152,10 +152,10 @@ if cmp -s "$META" "$ROOT/before.json"; then pass_test 'non-semver spec version r
 fresh_root old-spec
 write_json '{"project_type":"software","branch_name":"main","project_name":"old","spec_version":"0.5.0"}'
 expect_rc 0 'old spec version upgrades' "$SCRIPT" migrate --root "$ROOT" --apply
-assert_eq '"0.6.0"' "$(json_value '.spec_version')" 'old spec version becomes current'
+assert_eq '"0.7.0"' "$(json_value '.spec_version')" 'old spec version becomes current'
 
 fresh_root future-spec
-write_json '{"project_type":"software","branch_name":"main","project_name":"future","spec_version":"0.7.0"}'
+write_json '{"project_type":"software","branch_name":"main","project_name":"future","spec_version":"0.8.0"}'
 cp "$META" "$ROOT/before.json"
 expect_rc 8 'future spec version blocks apply' "$SCRIPT" migrate --root "$ROOT" --apply
 assert_eq 0 "$(backup_count)" 'future spec version creates no backup'
@@ -178,7 +178,7 @@ assert_eq false "$(jq -r 'has("wiki_cadence")' "$META")" 'absent wiki cadence st
 
 # Resolve keeps canonical false/zero/empty values and supports aliases/defaults.
 fresh_root resolve
-write_json '{"project_type":"software","branch_name":"main","project_name":"resolve","branch_prefix":"alias/","max_parallel":0,"wiki_cadence":"per-feature","no_progress_limit":0,"branch_per_change":false,"production_branch":"","spec_version":"0.6.0"}'
+write_json '{"project_type":"software","branch_name":"main","project_name":"resolve","branch_prefix":"alias/","max_parallel":0,"wiki_cadence":"per-feature","no_progress_limit":0,"branch_per_change":false,"production_branch":"","spec_version":"0.7.0"}'
 expect_rc 0 'resolve branch alias' "$SCRIPT" resolve branch_template --root "$ROOT"
 assert_eq 'alias/{change_id}' "$(<"$LAST_OUT")" 'resolve branch_template alias'
 expect_rc 0 'resolve concurrency alias' "$SCRIPT" resolve subagent_concurrency --root "$ROOT"
@@ -192,7 +192,7 @@ assert_eq false "$(<"$LAST_OUT")" 'resolve branch_per_change false'
 expect_rc 0 'resolve empty production branch' "$SCRIPT" resolve production_branch --root "$ROOT"
 assert_eq '' "$(<"$LAST_OUT")" 'resolve empty production branch'
 expect_rc 0 'resolve current spec version' "$SCRIPT" resolve spec_version --root "$ROOT"
-assert_eq '0.6.0' "$(<"$LAST_OUT")" 'resolve spec_version current'
+assert_eq '0.7.0' "$(<"$LAST_OUT")" 'resolve spec_version current'
 expect_rc 0 'resolve project type' "$SCRIPT" resolve project_type --root "$ROOT"
 assert_eq 'software' "$(<"$LAST_OUT")" 'resolve project_type canonical'
 resolved_branch=$(cd "$ROOT" && "$BRANCH_SCRIPT" 2026-08-07-F3-config-migration)
@@ -235,6 +235,58 @@ fresh_root invalid-fields
 write_json '{"project_type":"bad","project_name":"bad","frontend_first":true,"platforms":[],"subagent_concurrency":-1,"mock_data_dir":"../outside","use_worktrees":true,"branch_per_change":false}'
 expect_rc 5 'invalid core fields are rejected' "$SCRIPT" validate --root "$ROOT"
 assert_eq 0 "$(backup_count)" 'validate creates no backup'
+
+# Schema 0.7.0 keys: verify_reports (boolean) and model_tiers (layer -> {model, effort}).
+fresh_root tiers-bad-model
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","model_tiers":{"ui-types":{"model":"gpt"}}}'
+expect_rc 5 'model_tiers rejects an unknown model' "$SCRIPT" validate --root "$ROOT"
+
+fresh_root tiers-bad-effort
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","model_tiers":{"ui-types":{"effort":"turbo"}}}'
+expect_rc 5 'model_tiers rejects an unknown effort' "$SCRIPT" validate --root "$ROOT"
+
+fresh_root tiers-scalar
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","model_tiers":{"ui-types":"haiku"}}'
+expect_rc 5 'model_tiers rejects a scalar layer value' "$SCRIPT" validate --root "$ROOT"
+
+fresh_root verify-reports-type
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","verify_reports":"yes"}'
+expect_rc 5 'verify_reports rejects a non-boolean' "$SCRIPT" validate --root "$ROOT"
+
+fresh_root refute-cap
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","refute_cap":-1}'
+expect_rc 5 'refute_cap rejects a negative value' "$SCRIPT" validate --root "$ROOT"
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","refute_cap":0}'
+expect_rc 0 'resolve refute_cap zero' "$SCRIPT" resolve refute_cap --root "$ROOT"
+assert_eq 0 "$(<"$LAST_OUT")" 'refute_cap zero disables refutation without defaulting'
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0"}'
+expect_rc 0 'resolve absent refute_cap' "$SCRIPT" resolve refute_cap --root "$ROOT"
+assert_eq 6 "$(<"$LAST_OUT")" 'absent refute_cap defaults to 6'
+
+# Explicit empty/false values survive migration — the file preserves them, it does not re-default them.
+fresh_root tiers-roundtrip
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","verify_reports":false,"model_tiers":{}}'
+expect_rc 0 'explicit 0.7.0 empties migrate' "$SCRIPT" migrate --root "$ROOT" --apply
+assert_eq '{}' "$(json_value '.model_tiers')" 'explicit empty model_tiers preserved'
+assert_eq 'false' "$(json_value '.verify_reports')" 'explicit false verify_reports preserved'
+expect_rc 0 'resolve model_tiers' "$SCRIPT" resolve model_tiers --root "$ROOT"
+assert_eq '{}' "$(<"$LAST_OUT")" 'resolve model_tiers empty object'
+expect_rc 0 'resolve verify_reports' "$SCRIPT" resolve verify_reports --root "$ROOT"
+assert_eq 'false' "$(<"$LAST_OUT")" 'resolve verify_reports false'
+
+fresh_root tiers-valid
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0","model_tiers":{"ui-types":{"model":"haiku","effort":"low"},"data-schema":{"model":"opus","effort":"high"}}}'
+expect_rc 6 'populated model_tiers validates' "$SCRIPT" validate --root "$ROOT"
+expect_rc 0 'populated model_tiers resolves' "$SCRIPT" resolve model_tiers --root "$ROOT"
+assert_eq '{"ui-types":{"model":"haiku","effort":"low"},"data-schema":{"model":"opus","effort":"high"}}' "$(<"$LAST_OUT")" 'resolve model_tiers passthrough'
+
+# Absent keys resolve to their documented defaults without being written.
+fresh_root tiers-absent
+write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0"}'
+expect_rc 0 'resolve absent verify_reports' "$SCRIPT" resolve verify_reports --root "$ROOT"
+assert_eq 'false' "$(<"$LAST_OUT")" 'absent verify_reports defaults false'
+expect_rc 0 'resolve absent model_tiers' "$SCRIPT" resolve model_tiers --root "$ROOT"
+assert_eq '{}' "$(<"$LAST_OUT")" 'absent model_tiers defaults empty'
 
 # Inspect is readable, has proposed JSON/diff, and uses --root from elsewhere.
 fresh_root inspect

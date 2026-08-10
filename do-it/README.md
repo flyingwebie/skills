@@ -1,100 +1,74 @@
 # 🛠️ Do-it
 
 > Spec-driven MVP builder for Claude Code and Codex CLI.
-> **PRD → Grill → Design → UI Foundation → Build → Review → Iterate**, with safe config migration, autonomous delivery, and optional knowledge maintenance.
+> **PRD → Grill → Design → UI Foundation → Build → Review → Iterate** — with a stop condition that is a script, not a vibe.
 
-[![Version](https://img.shields.io/badge/version-0.12.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.13.0-3F7EE0?style=flat-square)](./.claude-plugin/plugin.json)
 [![Distilled from](https://img.shields.io/badge/distilled%20from-8%20systems-F59E0B?style=flat-square)](#whats-distilled-from-where)
 [![Author](https://img.shields.io/badge/by-Flying%20Web%20Solutions-0EA5E9?style=flat-square)](https://flyingweb.ie)
 
-From "I have an idea" to "I have a deployed MVP" without losing the plot in the middle.
+![Do-it](./assets/feature-image.svg)
 
-> **Claude Code:** `/do-it:<workflow>`.  **Codex CLI:** `$do-it <workflow>`, e.g. `$do-it build`.
+## The problem
 
-```mermaid
-flowchart LR
-    A["📄 /prd"] --> B["🔥 /grill"]
-    B --> C["🎨 /design — tokens + foundation"]
-    C --> P["👀 F0 shell + shared components"]
-    P --> D["🔨 /build"]
-    D --> E{"gates green?"}
-    E -->|no| F["♻️ /iterate — root cause only"]
-    F --> D
-    E -->|"feature done"| G["🔍 /review — spec + quality, in parallel"]
-    G -->|REVISE| F
-    G -->|PASS| I["📦 merge spec + archive"]
-    I -. optional .-> H["📚 wiki + 🧠 retrospect"]
-    I --> D
-    J["🗺️ /map — brownfield"] -.-> A
-    K["🔁 /loop — autonomous"] -.-> D
+Point a coding agent at "build me an MVP" and you get the same three failures every time.
+
+**It forgets.** Twenty iterations in, the context window has rolled over and the agent is re-deriving decisions it made on iteration three.
+
+**It lies — usually to itself.** "Tests pass, committed." Nobody checked. The agent that wrote the report is the agent being graded, and by the time the defect surfaces there are seven tasks stacked on top of it.
+
+**It never stops.** Or it stops too early, on a feeling. "I think that covers the requirements" is not a completion criterion.
+
+Do-it is a set of skills, commands, hooks and scripts that fix those three specifically: **state lives on disk**, **verification is arithmetic**, and **the stop condition is an exit code**.
+
+## What it actually is
+
+A plugin. No service, no daemon, no account. It installs into Claude Code or Codex CLI and adds a set of commands that share one workspace directory:
+
+```
+/do-it:prd     →  a PRD you argued with
+/do-it:build   →  a band of tasks, each with a failing test first
+/do-it:loop    →  the whole MVP, unattended, until a script says stop
 ```
 
-## What's distilled from where
+Everything it knows is a file in `.do-it/`. Delete the conversation, `/clear`, come back next week — the loop reads the memo and resumes.
 
-| Source | What we took |
-|---|---|
-| [obra/superpowers](https://github.com/obra/superpowers) | TDD Iron Law, subagent-driven development, root-cause debugging |
-| [mattpocock/skills](https://github.com/mattpocock/skills) | Adversarial grilling, vertical-slice decomposition |
-| [ralph-wiggum](https://github.com/anthropics/claude-code/tree/main/plugins/ralph-wiggum) | In-session loop: a Stop hook that blocks exit and re-feeds the prompt |
-| [snarktank/ralph](https://github.com/snarktank/ralph) | Prompt-as-program discipline, the `<promise>…</promise>` stop token |
-| [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | `specs/` + `changes/<id>/`, RFC 2119 keywords, GIVEN/WHEN/THEN |
-| [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | `/do-it:map` — 4 parallel subagents → 7 codebase files |
-| [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills) | Behavioral personas, visual hierarchy, a11y audit, Hicks's/Fitts's laws |
-| [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) | `docs/` is LLM-owned — index, log, entity pages |
-| [caveman](https://github.com/juliusbrussee/caveman) | The compressed house voice every artifact is written in |
+## How it works
+
+![How Do-it builds](./assets/workflow.svg)
+
+One pass through the loop:
+
+1. **`/do-it:prd`** — a PRD, with a §7.1 feature list that becomes the backlog. Given a URL to clone, it reads pricing, docs and changelog, not just the landing page, and tags every feature `observed` / `claimed` / `inferred` so you can correct it.
+2. **`/do-it:grill`** — six adversarial lenses attack the spec in parallel, then a refuter must *quote the text that already answers a finding* before it can drop it. Only survivors become questions for you. Cheap to fix here, expensive after code exists.
+3. **`/do-it:design`** — tokens, an F0 foundation manifest, entity contracts. Contrast ratios are computed by a script, not asserted by a model.
+4. **`/do-it:build`** — the runnable app shell appears in **iteration 1**. Then shared components. Then features, each as a vertical slice.
+5. **`/do-it:review`** — two reviewers in parallel at the end of a feature, and a skeptic in front of any finding that would change the verdict.
+6. **`/do-it:iterate`** — root cause only. A test that caught a bug is never the thing that gets edited.
+
+`/do-it:loop` runs that unattended until `scripts/loop-guard.sh` says complete, blocked, or ceiling.
 
 ## Build fast, verify continuously, judge once
 
-Verification is mechanical and runs **every task**. Language-model judgment runs **once per feature**.
+![What checks what](./assets/verification.svg)
 
-| Every task | Every feature |
+Deterministic checks are nearly free, so they run **every task**. Language-model judgment is expensive and fallible, so it runs **once per feature**.
+
+| Every task — mechanical | Every feature — judgment |
 |---|---|
 | failing test first (Iron Law) | UI-first gate against the real UI |
 | typecheck · lint · tests · credential scan | 2 parallel reviewers: spec + quality/security |
+| the report re-derived from git (`verify-report.sh`) | verdict-changing findings refuted before they cost an iterate cycle |
 | commit, box, one progress line | production build · spec merge · archive |
 | screenshot for UI work | optional wiki/retrospective when enabled |
 
-Code-first is the default: `knowledge_maintenance: false`. Product gates stay strict; prose maintenance moves off the critical path. Configure or migrate flags with `/do-it:config`, or run `/do-it:review <change-id>/<task-id>` manually for an early risky-task review.
+Three things that used to be assertions are now arithmetic:
 
-## Commands
-
-```
-/do-it:do        Entry point. Routes to the right step from project state.
-/do-it:prd       Generate or update the PRD (greenfield).
-/do-it:map       Map an existing codebase; migrates GSD/Superpowers state.
-/do-it:config    Review/upgrade _meta.json. --check for CI; --yes to apply.
-/do-it:grill     Adversarial review of a PRD, proposal, or design spec.
-/do-it:design    Tokens + foundation manifest + entity contracts. --full later.
-/do-it:preview   Start/reuse a warm preview and screenshot it. status | stop | <route>
-/do-it:build     Build the next band of tasks, TDD. Fires the UI gate and review when due.
-/do-it:review    Feature review, 2 subagents in parallel. <change-id>/<task-id> = one task.
-/do-it:iterate   Apply review fixes under root-cause discipline.
-/do-it:loop      Build autonomously until the MVP is done. ← recommended
-/do-it:ralph     Same job, legacy Stop-hook driver.
-/do-it:retrospect     Explicitly mine a completed run into durable lessons.
-/do-it:cancel-ralph   Cancel the active loop, either driver.
-/do-it:status    Read-only dashboard: features, change, gates, coverage, next step.
-/do-it:statusline     Install/remove the live status line (one-time).
-```
-
-## Artifacts on disk
-
-```
-.do-it/                    Build workspace
-├── specs/                 _meta.json · prd.md · <domain>/spec.md ← SOURCE OF TRUTH
-├── changes/<date-id>/     proposal · design · tasks · specs/ delta   (archive/ when done)
-├── codebase/              brownfield context map
-├── design/                tokens.json · foundation.json · data contracts
-├── progress.md            append-only log, one line per task
-├── loop-memo.md           rolling memory — read first, rewrite once per band
-└── preview.json  loop.log  loop-state   preview handle · metrics · loop counters
-
-docs/                      optional LLM Wiki when knowledge maintenance is enabled
-├── index.md log.md overview.md
-└── entities/ concepts/ design-system/
-```
-
-The loop does not need `docs/` to finish product work. Direct wiki and retrospective commands remain available.
+| Script | What it stopped us trusting |
+| --- | --- |
+| `scripts/verify-report.sh` | a build report written by the agent being graded. Re-derives the sha, the one-commit rule, the Iron Law's test file, and the credential scan straight from git. |
+| `scripts/design-check.sh` | "every fg/bg pair verified WCAG AA". Computes ~40 contrast ratios across light and dark, plus the 4px grid, the radius scale, and the type budgets. |
+| `review-work` Step 2a | one reviewer's claim going straight to an unchecked box. A read-only skeptic must name a **specific** mitigation, with a location, before a finding leaves the verdict. |
 
 ## The Iron Law (software projects)
 
@@ -102,25 +76,29 @@ The loop does not need `docs/` to finish product work. Direct wiki and retrospec
 NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 ```
 
-If code is written before the test, **delete it**. Lifted verbatim from obra/superpowers because the discipline is what stops rationalization.
+If code is written before the test, **delete it**. Not "keep it as reference", not "adapt it". Lifted verbatim from obra/superpowers because the discipline is what stops the rationalization.
+
+Since v0.13 it is also checked: `verify-report.sh` refuses a commit whose diff contains no test file. It says plainly what that proves — *a test file in the diff is evidence of test-alongside, not proof of test-first* — because a gate that overclaims is worse than no gate.
 
 ## First paint
 
-Every UI project starts with `F0-foundation`: the runnable application shell appears in iteration 1, then token-backed shared primitives and states render in `/__preview`. F1 and backend work do not start until this base passes its gate and archives. Brownfield projects reuse their existing shell/components and add only gaps. The preview stays warm and every UI task screenshots itself. → [`references/first-paint.md`](./references/first-paint.md)
+Every UI project starts with `F0-foundation`: the runnable application shell appears in **iteration 1**, then token-backed shared primitives render in a `/__preview` gallery. F1 and backend work do not begin until that base passes its gate and archives.
+
+The preview boots once and stays warm for the whole run. Every `ui-*` task screenshots itself against it, so a component that compiles but renders blank is a **failed gate**, not a surprise three tasks later. → [`references/first-paint.md`](./references/first-paint.md)
 
 ## Parallel bands
 
-`/do-it:loop` builds in **bands** — N build subagents dispatched in one message. The rule that makes it safe:
+![Parallel bands](./assets/parallel-bands.svg)
+
+`/do-it:loop` builds in **bands** — N subagents dispatched in one message. One rule makes it safe:
 
 ```
 Subagents write CODE. The loop thread writes BOOKKEEPING.
 ```
 
-A **build** subagent touches source, tests, its own commit, and its preview screenshot inside its own worktree — never shared `.do-it/**`, `AGENTS.md`, or `docs/**`. The loop thread applies all reports, then rewrites shared state once per band. Optional knowledge workers run only at an archive barrier. Width is `min(qualifying tasks, subagent_concurrency, 5)`; width 1 is the serial path. → [`references/parallel-loop.md`](./references/parallel-loop.md)
+A build subagent touches source, tests, its own commit, and its own screenshot, **inside its own worktree** — never shared `.do-it/**`, `AGENTS.md`, or `docs/**`. The loop thread verifies every report, then rewrites shared state once per band.
 
-## House voice
-
-Tokens written are tokens re-read — `progress.md`, the memo, and `docs/` come back every later iteration, so verbose artifacts tax the whole run. **Artifacts** get a compressed caveman register with enforced caps; **instructions** (skills, commands, briefs) get distilled English. Security warnings, decision blocks, and destructive-action text are never compressed. → [`references/voice.md`](./references/voice.md), enforced by `scripts/doc-budget.sh`
+This is not fussiness. `git worktree add` shares the *repository*, not the *working tree*, so `.do-it/` is a separate diverging copy per worktree — two subagents ticking boxes in "the same" `tasks.md` are ticking two different files, and one silently wins at merge. Width is `min(qualifying tasks, subagent_concurrency, 5)`. → [`references/parallel-loop.md`](./references/parallel-loop.md)
 
 ## Autonomous: `/do-it:loop`
 
@@ -133,32 +111,44 @@ Tokens written are tokens re-read — `progress.md`, the memo, and `docs/` come 
 
 **The stop condition is a script, not a vibe.** `scripts/loop-guard.sh` reads open changes, unchecked tasks, gate state, the last verdict, PRD features with no change folder, and a content-sensitive repo hash, then exits `0` (keep going), `10` (complete), or `20` (blocked / stalled / ceiling). The loop obeys the exit code. The guard also owns the ceiling, the no-progress breaker, and blocked states.
 
-Three `_meta.json` settings, asked once at launch, decide when it hands back: `review_mode` (`auto` runs the UI gate itself, `manual` pauses at it), `safety_stops` (pause before destructive actions), `autonomy_level`. The deliberate human checkpoint is `/do-it:grill`.
+Three settings, asked once at launch, decide when it hands back: `review_mode`, `safety_stops`, `autonomy_level`. The deliberate human checkpoint is `/do-it:grill`.
 
-**Legacy driver.** `/do-it:ralph` runs on the plugin's Stop hook, which blocks each turn-end and re-feeds the contract until `<promise>COMPLETE</promise>`, `<promise>PAUSE</promise>`, or the ceiling. Use it when the native loop isn't available; never both on one project. `/do-it:cancel-ralph` cancels either.
+**Legacy driver.** `/do-it:ralph` runs on the plugin's Stop hook, re-feeding the iteration contract until a completion token or the ceiling. Use it when the native loop isn't available; never both on one project.
 
-**Branching.** One branch per change (`feat/{feature}-{slug}`), features stack, and the branch is left for you to merge or PR unless `auto_merge: true` — enforced by a `PreToolUse` hook, not just instructed. → [`references/meta-schema.md`](./references/meta-schema.md)
+**Branching.** One branch per change (`feat/{feature}-{slug}`), left for you to merge or PR unless `auto_merge: true` — enforced by a `PreToolUse` hook, not just instructed.
 
-## Status line
-
-> **One-time setup:** Claude Code runs a status-line command only from **user** settings, and plugins can't ship one. Run `/do-it:statusline` once; `remove` undoes it.
+## Commands
 
 ```
-◆ my-app ▸ 2026-05-26-add-auth ▸ 3/8   🌿 main ±4
-[Opus] ████░░░░░░ 42% · 🕐14:30 · ⏱1h30m · 💰$1.23 · 5h 63%
-🔄 LOOP ● iter 3/20 ▰▱▱▱▱▱▱▱ · active · ⏳7m · auto:balanced
+/do-it:do        Entry point. Routes to the right step from project state.
+/do-it:prd       Generate or update the PRD (greenfield).
+/do-it:map       Map an existing codebase; migrates GSD/Superpowers state.
+/do-it:config    Review/upgrade _meta.json. --check for CI; --yes to apply.
+/do-it:grill     Adversarial review of a PRD, proposal, or design spec.
+/do-it:design    Tokens + foundation manifest + entity contracts. --full later.
+/do-it:preview   Start/reuse a warm preview and screenshot it. status | stop | <route>
+/do-it:build     Build the next band of tasks, TDD. Fires the UI gate and review when due.
+                 --workflow dispatches the band as a graph (interactive only).
+/do-it:review    Feature review, 2 subagents in parallel. <change-id>/<task-id> = one task.
+/do-it:iterate   Apply review fixes under root-cause discipline.
+/do-it:loop      Build autonomously until the MVP is done. ← recommended
+/do-it:ralph     Same job, legacy Stop-hook driver.
+/do-it:retrospect     Explicitly mine a completed run into durable lessons.
+/do-it:cancel-ralph   Cancel the active loop, either driver.
+/do-it:status    Read-only dashboard: features, change, gates, coverage, next step.
+/do-it:statusline     Install/remove the live status line (one-time).
 ```
 
-Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtime and ages on its own — `active` (< 45s), `quiet` (< 3m), `idle — may be stopped` (≥ 3m) — so a stalled loop becomes visible without you asking.
+> **Claude Code:** `/do-it:<workflow>`.  **Codex CLI:** `$do-it <workflow>`, e.g. `$do-it build`.
 
 ## Quick start
 
 ```
 # Greenfield
-/do-it:prd https://notion.so MyNotes   # PRD
+/do-it:prd https://notion.so MyNotes   # PRD, argued from several pages of the source
 /do-it:grill                           # challenge it before any code
 /do-it:design                          # tokens + component foundation contract
-/do-it:build                           # F0 shell, then shared components before F1
+/do-it:build                           # F0 shell on screen, then shared components
 /do-it:review                          # two-stage review, end of feature
 
 # Brownfield (incl. GSD / Superpowers projects)
@@ -169,6 +159,25 @@ Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtim
 ```
 
 Watch `.do-it/progress.md` for the log and `.do-it/loop-memo.md` for what the loop is doing right now. On very long runs, cancel, `/clear`, and re-run — the memo restores position in one read. `/do-it:status` briefs you any time you've stepped away.
+
+## Artifacts on disk
+
+```
+.do-it/                    Build workspace
+├── specs/                 _meta.json · prd.md · <domain>/spec.md ← SOURCE OF TRUTH
+├── changes/<date-id>/     proposal · design · tasks · specs/ delta · review-N.json   (archive/ when done)
+├── codebase/              brownfield context map
+├── design/                tokens.json · foundation.json · data contracts
+├── progress.md            append-only log, one line per task
+├── loop-memo.md           rolling memory — read first, rewrite once per band
+└── preview.json  loop.log  loop-state   preview handle · metrics · loop counters
+
+docs/                      optional LLM Wiki when knowledge maintenance is enabled
+├── index.md log.md overview.md
+└── entities/ concepts/ design-system/
+```
+
+Code-first is the default: `knowledge_maintenance: false`. Product gates stay strict; prose maintenance moves off the critical path. The loop does not need `docs/` to finish product work, and the direct wiki and retrospective commands always work.
 
 ## Designer-led workflow (UI-first, adapter pattern)
 
@@ -187,9 +196,60 @@ F1+: ui-types → ui-fixtures → ui-component → ui-wire
 
 `fixtures.ts` is moved (not deleted) to `src/test/fixtures/` after `wire-swap` — it stays useful for tests. → [`references/adapter-pattern.md`](./references/adapter-pattern.md), [`references/layer-ordering.md`](./references/layer-ordering.md)
 
+## Dynamic workflows — optional, and never in the loop
+
+Three one-shot commands can dispatch a plugin-shipped orchestration script instead of hand-dispatching subagents: `/do-it:build --workflow`, `/do-it:map`, `/do-it:retrospect`. What that buys is real but narrow — schema-validated returns on the edges between agents, and per-node model tiering.
+
+**`/do-it:loop` and `/do-it:ralph` never dispatch one.** A background run has nothing to await into under the Stop hook; nothing on disk records a band in flight, so the next iteration would fire a second concurrent band into the same worktree; and a background writer racing the bookkeeper breaks the one rule the parallel loop rests on.
+
+If the Workflow tool is absent, or the host refuses a plugin-shipped script path, every command falls back to the `Task` path unchanged. **Nothing in Do-it is workflow-only.** → [`references/workflow-dispatch.md`](./references/workflow-dispatch.md)
+
+## Model tiers
+
+`_meta.json.model_tiers` maps a layer tag to a model. Shipped defaults move cost in **one direction only**: `ui-types` and `ui-fixtures` run on the cheapest tier because their correctness is proved by a command, not by reading. Everything else inherits your session model, and no layer defaults to an expensive one — a plugin update must not silently change what your migrations cost. → [`references/model-tiers.md`](./references/model-tiers.md)
+
+## House voice
+
+Tokens written are tokens re-read — `progress.md`, the memo, and `docs/` come back every later iteration, so verbose artifacts tax the whole run. **Artifacts** get a compressed caveman register with enforced caps; **instructions** (skills, commands, briefs) get distilled English. Security warnings, decision blocks, and destructive-action text are never compressed. → [`references/voice.md`](./references/voice.md), enforced by `scripts/doc-budget.sh`
+
+## Status line
+
+> **One-time setup:** Claude Code runs a status-line command only from **user** settings, and plugins can't ship one. Run `/do-it:statusline` once; `remove` undoes it.
+
+```
+◆ my-app ▸ 2026-05-26-add-auth ▸ 3/8   🌿 main ±4
+[Opus] ████░░░░░░ 42% · 🕐14:30 · ⏱1h30m · 💰$1.23 · 5h 63%
+🔄 LOOP ● iter 3/20 ▰▱▱▱▱▱▱▱ · active · ⏳7m · auto:balanced
+```
+
+Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtime and ages on its own — `active` (< 45s), `quiet` (< 3m), `idle — may be stopped` (≥ 3m) — so a stalled loop becomes visible without you asking.
+
 ## Migration
 
-`/do-it:config` validates and upgrades an existing `_meta.json` to schema 0.6.0 with a diff, timestamped backup, and atomic write. `/do-it:map --migrate` still converts GSD, Superpowers, and Ralph v0.1 planning layouts.
+`/do-it:config` validates and upgrades an existing `_meta.json` to schema **0.7.0** with a diff, timestamped backup, and atomic write. `/do-it:map --migrate` converts GSD, Superpowers, and Ralph v0.1 planning layouts.
+
+## Verification
+
+```bash
+for s in scripts/*.sh hooks/*.sh tests/*.sh statusline.sh; do bash -n "$s" || echo "FAIL $s"; done
+for t in tests/*.test.sh; do bash "$t" >/dev/null || echo "FAIL $t"; done
+```
+
+Five suites: `meta-config`, `verify-report`, `design-check`, `loop-guard-foundation`, `workflows`. The last needs `node` and skips without it.
+
+## What's distilled from where
+
+| Source | What we took |
+|---|---|
+| [obra/superpowers](https://github.com/obra/superpowers) | TDD Iron Law, subagent-driven development, root-cause debugging |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Adversarial grilling, vertical-slice decomposition |
+| [ralph-wiggum](https://github.com/anthropics/claude-code/tree/main/plugins/ralph-wiggum) | In-session loop: a Stop hook that blocks exit and re-feeds the prompt |
+| [snarktank/ralph](https://github.com/snarktank/ralph) | Prompt-as-program discipline, the `<promise>…</promise>` stop token |
+| [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) | `specs/` + `changes/<id>/`, RFC 2119 keywords, GIVEN/WHEN/THEN |
+| [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | `/do-it:map` — parallel subagents → 7 codebase files |
+| [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills) | Behavioral personas, visual hierarchy, a11y audit, Hicks's/Fitts's laws |
+| [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) | `docs/` is LLM-owned — index, log, entity pages |
+| [caveman](https://github.com/juliusbrussee/caveman) | The compressed house voice every artifact is written in |
 
 ## License
 

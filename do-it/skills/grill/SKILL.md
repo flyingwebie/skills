@@ -4,7 +4,7 @@ description: >
   Adversarially challenge a spec-layer artifact — PRD, change proposal, or
   design system — before code exists. Hunts gaps, contradictions, ambiguity,
   scope creep. Triggered by /do-it:grill or "challenge the PRD", "poke holes".
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Grill — adversarial spec review
@@ -31,6 +31,26 @@ All six run immediately for a Change or Design target, on `--deep`, or when the 
 
 ## Step 2 — Attacks
 
+**Serial or fanned out?**
+
+| Path | How |
+| --- | --- |
+| First grill on a PRD (the fast path above) | **One context, no subagents.** Attacks 5–6 on F1. Unchanged. |
+| `--deep`, a named focus area, or a Change/Design target | **Fan out.** Six lenses in one message, then one refuter. |
+
+The fast path stays serial on purpose. What it rations is **human interrupts**, not tokens — six lenses over a whole PRD produce more questions to answer, which is exactly the cost the fast path exists to avoid before the first pixel.
+
+### Fanning out
+
+1. Dispatch six `Task` calls **in ONE message**, one per lens, with `${CLAUDE_PLUGIN_ROOT}/references/briefs/grill-lens.md` and every slot filled. The lenses are the six rows below and nothing else: `ambiguity`, `contradiction`, `edge-cases`, `scope-creep`, `right-sizing`, `acceptance-sharpness`.
+2. Await all six. Flatten their findings — plain code, no agent.
+3. **Then** dispatch one refuter (it needs the findings, so it cannot ride in the same message). Give it every finding and the artifact. Per finding it must either **quote the text that already answers it** → `DROP`, or state that no such text exists → `KEEP`. The quote is mandatory; without one the answer is `KEEP`.
+
+   The dominant false positive in spec grilling is a finding whose answer sits in a section that lens did not read. A required quote is the only thing that kills it.
+4. **Only kept findings reach `AskUserQuestion`.** That is what protects the interrupt budget.
+
+Every subagent here is read-only. **The command thread is the sole writer of the target artifact.**
+
 | # | Attack | Hunt | Per-target |
 |---|---|---|---|
 | 1 | Ambiguity | Words with no measurable target: fast, modern, intuitive, scalable, real-time. Each → a number + how we know we hit it ("fast" → "load < 1.5s on 4G"). | Design: minimalist/bold → a token or a rejected alternative. |
@@ -46,11 +66,21 @@ Batch with `AskUserQuestion`: up to 4 per call, ideally one call for the whole r
 
 ## Step 3 — Update the artifact in place
 
+**The command thread is the sole writer of the target artifact; lens and refuter subagents are read-only.**
+
 Resolved answers land in the target file; the artifact is the source of truth. Unresolved ("let me think") → PRD: §10 row; Change: `Blocked by:` in proposal.md; Design: `TO-VERIFY` in audit.md. The loop refuses any task depending on an unresolved question.
 
 ## Step 4 — Sanity check (fast path: F1 only)
 
-Artifact structure is owned elsewhere: PRD `skills/prd-generator/references/prd-template.md`, Change `references/openspec-model.md`, Design `skills/design/references/design-rules.md`. The grill verifies only — `project_type` set in §1.0; every Must Have and every task carries an acceptance criterion; ≥1 story in §7.1; full spec → design.md exists; audit.md has no unaddressed FAILs; Open Questions block specific stories, not the project.
+Artifact structure is owned elsewhere: PRD `skills/prd-generator/references/prd-template.md`, Change `references/openspec-model.md`, Design `skills/design/references/design-rules.md`. The grill verifies only — `project_type` set in §1.0; every Must Have and every task carries an acceptance criterion; ≥1 story in §7.1; full spec → design.md exists; Open Questions block specific stories, not the project.
+
+**Design target:** run the gate rather than reading the audit's conclusion.
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/design-check.sh" .do-it/design/tokens.json .do-it/design/foundation.json
+```
+
+Its findings are grill findings — contrast, spacing, keys, budgets, computed. `audit.md` claiming PASS while this exits 1 is itself the most important finding of the run.
 
 ## Step 5 — Report
 
@@ -64,6 +94,10 @@ Next: {/do-it:design | /do-it:build | /do-it:ralph}
 ## Anti-patterns
 
 - ❌ Six attacks over a whole PRD before the first pixel exists.
+- ❌ Fanning out on the default first-PRD fast path.
+- ❌ A lens writing to the artifact, or to anything at all.
+- ❌ Asking the human a finding the refuter dropped.
+- ❌ Inventing a seventh lens. Six, closed (`references/grill-finding.md`).
 - ❌ One question per message when `AskUserQuestion` takes four.
 - ❌ "The PRD looks comprehensive" without running the attacks.
 - ❌ Recording findings anywhere but the artifact.

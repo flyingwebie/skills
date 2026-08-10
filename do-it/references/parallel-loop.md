@@ -77,7 +77,9 @@ All in the loop thread, in the main tree, with no build subagent in flight:
 | **`_meta.json` writes** | Single-writer. |
 | **Dependency installs** | A worker needing a new package reports `checkpoint: needs-dep <name>`; the thread installs it between bands. |
 
-Dispatch a band → **await all of it** → apply every report → then evaluate barriers. Never start a second band with reports unapplied: an unapplied report is an unticked box, and the next band picks the same task again.
+Dispatch a band → **await all of it** → refute every report → apply every report → then evaluate barriers. Never start a second band with reports unapplied: an unapplied report is an unticked box, and the next band picks the same task again.
+
+**Refute before you apply.** The loop thread runs `scripts/verify-report.sh` once per report (build-loop Step 6a) with **that task's own base sha**, captured at dispatch. A band-wide base is wrong: within one change the branch gains a commit per task, so every task after the first would show more than one commit and be refuted. Capture one sha per task, immediately before dispatching it.
 
 ## Shared-file hazards
 
@@ -117,6 +119,7 @@ Next: gate F1, then band {n+1} ({m} eligible)
 - ❌ Fanning out without worktrees. One tree, two committers, corrupted index — and gates that scan each other's work.
 - ❌ A build subagent writing `.do-it/**`, `AGENTS.md`, or `docs/**` — its own `.do-it/preview/` screenshot is the only exception.
 - ❌ Starting the next band before applying the current one's reports.
+- ❌ Ticking a box on a report `verify-report.sh` refuted, or running it with one band-wide base sha.
 - ❌ Inferring that sibling tasks are independent. Only `<!-- par -->` says so.
 - ❌ Parallelizing across the layer order.
 - ❌ Two `ui-types` tasks in one band while contracts are a single file.

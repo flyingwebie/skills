@@ -4,7 +4,7 @@ description: >
   Mine progress, metrics, review findings and failed attempts into durable
   lessons. Direct runs always work; automatic archive runs require knowledge
   maintenance to be enabled.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Retrospect — the loop learns from its own runs
@@ -13,8 +13,25 @@ Turns a run's evidence into three artifacts: an updated `AGENTS.md`, a failure-p
 
 ## Triggers
 
-- **Automatic:** once per archive only when effective `knowledge_maintenance` is true. The dispatcher passes the resolved absolute plugin root — `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent.
+- **Automatic:** once per archive only when effective `knowledge_maintenance` is true. The dispatcher passes the resolved absolute plugin root — `${CLAUDE_PLUGIN_ROOT}` does not expand inside a subagent. **This path is `Task`, permanently** — see below.
 - **Manual:** `/do-it:retrospect` always works. **Never mid-change** — a retro over half-built work promotes half-truths.
+
+## Two paths
+
+**Manual, interactive, no loop in flight** → `workflows/retrospect.js` when the Workflow tool is available and the probe has passed. Four read-only miners in parallel, dedupe and rank in plain JS, one writer. What that buys: the admission threshold's criterion (b) is comparative across the whole candidate set, and a single serial agent grading candidates one at a time in isolation is exactly the machine that produces this skill's own named anti-pattern.
+
+```
+Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/retrospect.js",
+           args: { pluginRoot, today, since, changeId } })
+```
+
+**Everything else — and always the automatic archive-barrier run** → `Task`, following the steps below end to end.
+
+The barrier run must **never** be wired to the workflow. A workflow returns a runId immediately, so a background promoter would be writing `AGENTS.md` and `.do-it/progress.md` while the loop thread writes the memo and the next band's progress lines — the precise race `references/parallel-loop.md` exists to prevent.
+
+Both paths read the same two briefs: `references/briefs/retro-mine.md` and `references/briefs/retro-promote.md`.
+
+**On read-only:** the miners are constrained by their prompt, not by a sandbox. A workflow agent gets the normal tool set; there is no read-only mode, and worktree isolation would not provide one. The promoter is the sole writer because of the phase order, and for no other reason.
 
 ## Step 1 — Scope
 
@@ -77,6 +94,8 @@ Append to `.do-it/progress.md`, plus one line to `docs/log.md`: `## [{YYYY-MM-DD
 ## Anti-patterns
 
 - ❌ Promoting one-off trivia — fails the threshold.
+- ❌ Refusing a once-seen pattern because it "only happened once". Criterion (b) is about ≥2 *future* tasks; no past count can rule it out.
+- ❌ Dispatching the workflow from the archive barrier, or with a loop in flight.
 - ❌ Rewriting AGENTS.md wholesale; surviving entries earned their place.
 - ❌ Retro mid-change.
 - ❌ Metrics by vibes — the script counts, you interpret.

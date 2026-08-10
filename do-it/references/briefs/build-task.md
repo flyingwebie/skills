@@ -42,9 +42,9 @@ $test_cmd
 - `[WARN]` does not block. Copy verbatim into your summary.
 - Red after two honest attempts → stop, report `checkpoint:`, do not commit.
 
-## Screenshot (`ui-component` / `ui-wire` only)
+## Screenshot (`ui-foundation` / `ui-component` / `ui-wire`)
 
-Gates green → screenshot the **already-running** preview from `.do-it/preview.json` (`/__preview` for `ui-component`, the real route for `ui-wire`) → save `{repo_root}/.do-it/preview/{change-id}/{task-id}.png`.
+Gates green → screenshot the **already-running** preview from `.do-it/preview.json` (`/__preview` for `ui-foundation` and `ui-component`, the real route for `ui-wire`) → save `{repo_root}/.do-it/preview/{change-id}/{task-id}.png`.
 
 `{repo_root}` is the **main** repo root, not `{cwd}` — `.do-it/` does not merge across worktrees, and the dispatcher reads the path you return.
 
@@ -54,13 +54,18 @@ Never boot a preview. No live preview → `screenshot: -`. Blank screen, crash o
 
 Machine-read contract. No prose around it.
 
+The first word of `tests`, `typecheck`, `lint` and `security` is one of the literals listed for it. Say `skipped` when a command is not configured — never leave a slot blank. The `security` detail and `checkpoint` stay plain English and are never compressed (`references/voice.md` § Never compress).
+
 ```
 task: {change-id}/{task-id}
 files: {paths, or count if >5}
-tests: {pass/fail + counts}   typecheck: {…}   lint: {…}
-security: {clean | N blocking (details) | N warnings: <one line each>}
+tests: {pass|fail|skipped} {passed}/{failed}
+typecheck: {pass|fail|skipped}   lint: {pass|fail|skipped}
+security: {clean|warn|blocking} — {detail verbatim from security-check.sh; "-" when clean}
 commit: {sha or "-"}
 screenshot: {path or "-"}
 reusable: {discovery for AGENTS.md, or "-"}   # only if it cost >1 attempt OR applies to >=2 future tasks
 checkpoint: {NONE | what stopped you}
 ```
+
+A missing or unparseable block is red. So is a `commit:` sha the dispatcher cannot find — it re-derives your claims from git with `scripts/verify-report.sh` before your box is ticked.

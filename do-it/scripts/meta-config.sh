@@ -23,9 +23,9 @@ EX_DRIFT=6
 EX_BLOCKED=7
 EX_FUTURE=8
 
-SPEC_VERSION="0.6.0"
+SPEC_VERSION="0.7.0"
 DEFAULTS_JSON='{
-  "spec_version": "0.6.0",
+  "spec_version": "0.7.0",
   "loop_mode": "interactive",
   "frontend_first": false,
   "platforms": [],
@@ -47,6 +47,9 @@ DEFAULTS_JSON='{
   "autonomy_level": "balanced",
   "review_mode": "auto",
   "safety_stops": true,
+  "verify_reports": false,
+  "refute_cap": 6,
+  "model_tiers": {},
   "mock_data_dir": "src/data",
   "test_fixtures_dir": "src/test/fixtures",
   "hooks_dir": "src/hooks"
@@ -441,6 +444,16 @@ validate_file() {
       field_enum("review_mode"; ["auto", "manual"]),
       field_type("safety_stops"; "boolean"),
       field_type("knowledge_maintenance"; "boolean"),
+      field_type("verify_reports"; "boolean"),
+      field_nonnegative_int("refute_cap"),
+      field_type("model_tiers"; "object"),
+      (if has("model_tiers") and (.model_tiers | type) == "object"
+       then (.model_tiers | to_entries[] | . as $entry |
+         if ($entry.value | type) != "object" then "model_tiers.\($entry.key): expected object"
+         elif ($entry.value | has("model")) and ((["haiku", "sonnet", "opus", "inherit"] | index($entry.value.model)) == null) then "model_tiers.\($entry.key).model: expected haiku|sonnet|opus|inherit"
+         elif ($entry.value | has("effort")) and ((["low", "medium", "high", "xhigh", "max"] | index($entry.value.effort)) == null) then "model_tiers.\($entry.key).effort: expected low|medium|high|xhigh|max"
+         else empty end)
+       else empty end),
       field_type("spec_version"; "string"),
       field_type("branch_prefix"; "string"),
       field_type("data_source_env"; "string"),
@@ -644,6 +657,9 @@ case "$COMMAND" in
       elif $key == "max_iterations_default" then if has($key) then .[$key] else 20 end
       elif $key == "tasks_per_turn" then if has($key) then .[$key] else 5 end
       elif $key == "commit_convention" then if has($key) then .[$key] else "conventional" end
+      elif $key == "verify_reports" then if has($key) then .[$key] else false end
+      elif $key == "refute_cap" then if has($key) then .[$key] else 6 end
+      elif $key == "model_tiers" then if has($key) then .[$key] else {} end
       else error("unsupported key: \($key)")
       end
     ' "$META" >"$WORK_DIR/resolved.txt" 2>"$WORK_DIR/resolve-error"; then

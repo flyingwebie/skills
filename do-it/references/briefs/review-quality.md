@@ -34,15 +34,21 @@ Naming · function length · tests exercise intent not implementation · duplica
 Feature scope adds: cross-task inconsistency, emergent duplication, layering violations.
 Non-software: clarity, brand voice, citation, visual hierarchy, heading/alt-text a11y.
 
+If this change's `### Gate passed` block in `.do-it/progress.md` logs `ui_verified: false`, nobody has looked at the UI. Do not credit any rendering claim you cannot verify from source.
+
 ## Output — this block, nothing else
+
+The `gates:` / `gate_output:` / `findings:` lines follow `{PLUGIN_ROOT}/references/briefs/review-finding-block.md` exactly. A `[BLOCK]` from the scanner carries `src: security-check`; your own judgments carry `src: quality`.
 
 ```
 Stage 2 — Quality & security ({scope}: {change-id})
 security-check.sh: {paste the summary line}
 Warnings resolved: {N raised, M judged safe}
 Strengths: {1-2 lines}
-Issues:
-- [BLOCKER|MAJOR|MINOR] {file:line} {issue}. Fix: {one line}. Task: {task-id}
+gates: tests {skipped}  typecheck {skipped}  lint {skipped}  build {n-a}  security {green|red|skipped}
+gate_output: {the security-check.sh summary line, verbatim}
+findings:
+- [BLOCKER|MAJOR|MINOR] {file}:{line} · task {task-id} · {issue} · fix: {one line} · src: {quality|security-check}
 Verdict: PASS | REVISE | REJECT
 Blocking tasks: {task ids at fault, or "-"}
 ```

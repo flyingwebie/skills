@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="950" viewBox="0 0 1400 950" role="img" aria-labelledby="title description">
+  <rect width="1400" height="950" fill="#0B1220"/>
+  <title id="title">What checks what</title>
+  <desc id="description">A comparison of mechanical checks run for every task, model judgment run for every feature, and the script-based stop condition.</desc>
+
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <text x="60" y="80" fill="#F2F5FA" font-size="40" font-weight="700">What checks what</text>
+    <text x="60" y="120" fill="#94A3B8" font-size="20">Cheap checks run every task. Expensive judgment runs once per feature.</text>
+
+    <rect x="60" y="180" width="620" height="360" rx="10" fill="#141D2E" stroke="#2A3550"/>
+    <text x="96" y="230" fill="#0EA5E9" font-size="26" font-weight="700">Every task — mechanical, ~0 tokens</text>
+
+    <circle cx="100" cy="290" r="8" fill="#0EA5E9"/>
+    <text x="124" y="297" fill="#F2F5FA" font-size="20">failing test first (the Iron Law)</text>
+
+    <circle cx="100" cy="340" r="8" fill="#0EA5E9"/>
+    <text x="124" y="347" fill="#F2F5FA" font-size="20">typecheck / lint / tests</text>
+
+    <circle cx="100" cy="390" r="8" fill="#0EA5E9"/>
+    <text x="124" y="397" fill="#F2F5FA" font-size="20"><tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">scripts/security-check.sh</tspan><tspan> — credential scan</tspan></text>
+
+    <circle cx="100" cy="440" r="8" fill="#0EA5E9"/>
+    <text x="124" y="447" fill="#F2F5FA" font-size="20"><tspan font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">scripts/verify-report.sh</tspan><tspan> — report re-derived from git</tspan></text>
+
+    <circle cx="100" cy="490" r="8" fill="#0EA5E9"/>
+    <text x="124" y="497" fill="#F2F5FA" font-size="20">screenshot against the warm preview (UI tasks)</text>
+
+    <rect x="720" y="180" width="620" height="360" rx="10" fill="#141D2E" stroke="#2A3550"/>
+    <text x="756" y="230" fill="#F59E0B" font-size="26" font-weight="700">Every feature — model judgment</text>
+
+    <circle cx="760" cy="300" r="8" fill="#F59E0B"/>
+    <text x="784" y="307" fill="#F2F5FA" font-size="20">UI-first gate against the real UI</text>
+
+    <circle cx="760" cy="360" r="8" fill="#F59E0B"/>
+    <text x="784" y="367" fill="#F2F5FA" font-size="20">2 reviewers in parallel: spec, quality + security</text>
+
+    <circle cx="760" cy="420" r="8" fill="#F59E0B"/>
+    <text x="784" y="427" fill="#F2F5FA" font-size="20">every verdict-changing finding meets a skeptic</text>
+
+    <circle cx="760" cy="480" r="8" fill="#F59E0B"/>
+    <text x="784" y="487" fill="#F2F5FA" font-size="20">production build, spec merged, change archived</text>
+
+    <text x="700" y="608" text-anchor="middle" fill="#F2F5FA" font-size="26" font-weight="600">Verify continuously. Judge once.</text>
+
+    <rect x="60" y="650" width="1280" height="210" rx="10" fill="#141D2E" stroke="#2A3550"/>
+    <text x="100" y="700" fill="#22C55E" font-size="26" font-weight="700">The stop condition is a script</text>
+    <text x="100" y="738" fill="#F2F5FA" font-size="20" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace">scripts/loop-guard.sh</text>
+
+    <rect x="100" y="765" width="370" height="68" rx="10" fill="#1C2740" stroke="#2A3550"/>
+    <text x="130" y="812" fill="#22C55E" font-size="40" font-weight="700">0</text>
+    <text x="185" y="806" fill="#F2F5FA" font-size="20">keep going</text>
+
+    <rect x="515" y="765" width="370" height="68" rx="10" fill="#1C2740" stroke="#2A3550"/>
+    <text x="545" y="812" fill="#3F7EE0" font-size="40" font-weight="700">10</text>
+    <text x="620" y="806" fill="#F2F5FA" font-size="20">complete</text>
+
+    <rect x="930" y="765" width="370" height="68" rx="10" fill="#1C2740" stroke="#2A3550"/>
+    <text x="960" y="812" fill="#EF4444" font-size="40" font-weight="700">20</text>
+    <text x="1035" y="806" fill="#F2F5FA" font-size="20">blocked / stalled / ceiling</text>
+
+    <text x="1360" y="900" text-anchor="end" fill="#94A3B8" font-size="16">Do-it v0.13 · flyingweb.ie</text>
+  </g>
+</svg>
