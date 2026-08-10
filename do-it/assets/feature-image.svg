@@ -1,0 +1,35 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="1200" height="630" fill="#0B1220" />
+  <text x="64" y="170" font-size="86" font-weight="700" fill="#F2F5FA" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">Do-it</text>
+  <text x="64" y="212" font-size="22" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">Spec-driven MVP builder</text>
+  <text x="64" y="243" font-size="22" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">for Claude Code and Codex CLI</text>
+  <rect x="64" y="292" width="4" height="92" fill="#0EA5E9" />
+  <text x="88" y="326" font-size="27" fill="#F2F5FA" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">Anything a script can check</text>
+  <text x="88" y="364" font-size="27" fill="#F2F5FA" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">is never a judgment.</text>
+  <text x="64" y="444" font-size="16" fill="#94A3B8" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">MIT · Claude Code + Codex CLI</text>
+  <rect x="616" y="104" width="520" height="422" rx="12" fill="#141D2E" stroke="#2A3550" />
+  <rect x="616" y="104" width="520" height="38" rx="12" fill="#1C2740" />
+  <rect x="616" y="126" width="520" height="16" fill="#1C2740" />
+  <line x1="616" y1="142" x2="1136" y2="142" stroke="#2A3550" />
+  <circle cx="642" cy="123" r="6" fill="#EF4444" />
+  <circle cx="664" cy="123" r="6" fill="#F59E0B" />
+  <circle cx="686" cy="123" r="6" fill="#22C55E" />
+  <text x="876" y="128" font-size="14" fill="#94A3B8" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">do-it loop</text>
+  <text x="642" y="196" font-size="16" fill="#0EA5E9" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">$ /do-it:loop 20</text>
+  <text x="642" y="238" font-size="16" fill="#94A3B8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">band 3 · 4 tasks in parallel</text>
+  <text x="642" y="280" font-size="16" fill="#22C55E" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">✓</text>
+  <text x="668" y="280" font-size="16" fill="#F2F5FA" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">verify-report.sh</text>
+  <text x="856" y="280" font-size="16" fill="#94A3B8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">1 commit, test present</text>
+  <text x="642" y="314" font-size="16" fill="#22C55E" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">✓</text>
+  <text x="668" y="314" font-size="16" fill="#F2F5FA" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">security-check.sh</text>
+  <text x="856" y="314" font-size="16" fill="#94A3B8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">credentials clean</text>
+  <text x="642" y="348" font-size="16" fill="#22C55E" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">✓</text>
+  <text x="668" y="348" font-size="16" fill="#F2F5FA" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">design-check.sh</text>
+  <text x="856" y="348" font-size="16" fill="#94A3B8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">contrast AA, 4px grid</text>
+  <line x1="642" y1="392" x2="1110" y2="392" stroke="#2A3550" />
+  <text x="642" y="432" font-size="16" fill="#22C55E" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">✓</text>
+  <text x="668" y="432" font-size="16" fill="#F2F5FA" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">loop-guard.sh</text>
+  <text x="856" y="432" font-size="16" fill="#22C55E" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">exit 10</text>
+  <text x="936" y="432" font-size="16" fill="#94A3B8" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace">complete</text>
+  <text x="1136" y="596" font-size="15" fill="#94A3B8" text-anchor="end" font-family="ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">Do-it v0.13 · flyingweb.ie</text>
+</svg>
