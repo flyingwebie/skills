@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "fws-skills",
-  "version": "2.12.0",
-  "description": "Claude Code plugins and agent skills for product, development, and agency workflows — by Flying Web Solutions",
+  "version": "2.13.0",
+  "description": "Claude Code plugins and agent skills for product, development, and agency workflows \u2014 by Flying Web Solutions",
   "owner": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -17,14 +17,14 @@
     },
     {
       "name": "do-it",
-      "description": "Code-first, spec-driven MVP builder. v0.12 adds /do-it:config for safe metadata upgrades, requires a runnable UI shell and shared component foundation before F1, builds verified tasks in parallel bands, and keeps wiki/retrospective maintenance optional instead of blocking product delivery.",
-      "version": "0.12.0",
+      "description": "Code-first, spec-driven MVP builder. v0.13 verifies what it used to assert \u2014 build reports re-derived from git, WCAG contrast computed not eyeballed, review findings refuted before they cost an iterate cycle \u2014 plus opt-in model tiering and optional dynamic workflows for three one-shot commands.",
+      "version": "0.13.0",
       "source": "./do-it",
       "category": "productivity"
     },
     {
       "name": "fws-client-discovery",
-      "description": "Complete client discovery workflow — sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
+      "description": "Complete client discovery workflow \u2014 sitemap audit, competitor research, buyer personas, keyword strategy, and production-ready website copy with a 90-day content plan",
       "version": "1.2.1",
       "source": "./fws-client-discovery",
       "category": "productivity"
@@ -38,28 +38,28 @@
     },
     {
       "name": "magic-ui-ux",
-      "description": "Psychology-driven UI/UX design plugin — combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
+      "description": "Psychology-driven UI/UX design plugin \u2014 combines cognitive psychology skills with Google Stitch MCP to generate premium, conversion-optimized page designs",
       "version": "1.2.0",
       "source": "./magic-ui-ux",
       "category": "design"
     },
     {
       "name": "etchwp",
-      "description": "Builds Etch components live via the Etch Connector or as paste-ready markup — BEM naming, enforced ACSS 4.x tokens when AutomaticCSS is detected.",
+      "description": "Builds Etch components live via the Etch Connector or as paste-ready markup \u2014 BEM naming, enforced ACSS 4.x tokens when AutomaticCSS is detected.",
       "version": "2.0.0",
       "source": "./etchwp",
       "category": "developer-tools"
     },
     {
       "name": "stack-agents",
-      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Convex, Supabase, and Clerk — with Context7 docs, Tailwind v4, shadcn/ui, and psychology-driven UX. Expo / React Native is owned by the expo-stack plugin.",
+      "description": "Tech stack subagents that auto-trigger for TanStack Start, Next.js, Convex, Supabase, and Clerk \u2014 with Context7 docs, Tailwind v4, shadcn/ui, and psychology-driven UX. Expo / React Native is owned by the expo-stack plugin.",
       "version": "1.1.0",
       "source": "./stack-agents",
       "category": "developer-tools"
     },
     {
       "name": "expo-stack",
-      "description": "Scaffolds a production-grade Expo app on one opinionated stack — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + react-i18next + pre/post sign-in onboarding, with an Expo-UI-first UI layer (FlashList v2, TrueSheet, keyboard-controller, gifted-charts, calendars, pager-view), a react-native-ease / Reanimated / Skia motion split, deep linking through +native-intent (Universal/App Links plus the deferred-install gap), a premium-UI audit that verifies on a real device via argent alongside a screenshot-driven visual-design critique, revenue decisions backed by subscription data (trial length, hard vs freemium, Android billing recovery), ASO as part of the ship loop, and post-scaffold commands — /setup, /rebrand, /customize-onboarding, /configure-monetization, /add-language, /ship. Always resolves the latest Expo SDK — nothing is pinned except the mandatory better-auth version set, which is derived from the Convex component. bun/pnpm/yarn workspaces with the hoisting React Native actually needs. Composes with the official expo, convex, better-auth, uniwind, revenuecat, true-sheet, code-with-beto, aso and mobbin skill packs instead of duplicating them. Distilled from Expo's engineering blog and Code with Beto.",
+      "description": "Scaffolds a production-grade Expo app on one opinionated stack \u2014 Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + react-i18next + pre/post sign-in onboarding, with an Expo-UI-first UI layer (FlashList v2, TrueSheet, keyboard-controller, gifted-charts, calendars, pager-view), a react-native-ease / Reanimated / Skia motion split, deep linking through +native-intent (Universal/App Links plus the deferred-install gap), a premium-UI audit that verifies on a real device via argent alongside a screenshot-driven visual-design critique, revenue decisions backed by subscription data (trial length, hard vs freemium, Android billing recovery), ASO as part of the ship loop, and post-scaffold commands \u2014 /setup, /rebrand, /customize-onboarding, /configure-monetization, /add-language, /ship. Always resolves the latest Expo SDK \u2014 nothing is pinned except the mandatory better-auth version set, which is derived from the Convex component. bun/pnpm/yarn workspaces with the hoisting React Native actually needs. Composes with the official expo, convex, better-auth, uniwind, revenuecat, true-sheet, code-with-beto, aso and mobbin skill packs instead of duplicating them. Distilled from Expo's engineering blog and Code with Beto.",
       "version": "0.3.0",
       "source": "./expo-stack",
       "category": "developer-tools"

@@ -4,15 +4,15 @@ description: >
   Apply fixes after a REVISE verdict, or after a task's mechanical gate goes
   red. Root-cause discipline only — no symptom fixes, no test-softening.
   Triggered by /iterate, or by the Ralph loop on a red gate or a REVISE.
-version: 0.4.0
+version: 0.5.0
 ---
 
 # Iterate-Fix — root cause only
 
 | Trigger | Issue list | Scope |
 | --- | --- | --- |
-| **Gate red** (build-loop Step 6 / contract §5): tests, typecheck, lint, or `security-check.sh` failed | build subagent's summary block + the real command output | the one task that failed |
-| **REVISE verdict** | latest `### Review —` block in `.do-it/progress.md` | only the **Blocking tasks** the reviewers named |
+| **Gate red** (build-loop Step 6 / contract §5): tests, typecheck, lint, `security-check.sh`, or a `verify-report.sh` refutation | build subagent's summary block + the real command output + the refutation text | the one task that failed |
+| **REVISE verdict** | the highest-numbered `.do-it/changes/<change-id>/review-*.json` | only the `blocking_tasks` the reviewers named |
 
 At `review_cadence: per-feature` nothing reviews an individual task, so a red gate is the only per-task signal there is.
 
@@ -26,9 +26,15 @@ If a test caught the bug, fix the code, not the test.
 
 ## Step 1 — Issue list
 
-**Review:** the `### Review —` block for the `change-id` / `change-id/task-id` argument, else the most recent. Its **Blocking tasks** line is the scope; work its Issues BLOCKER → MAJOR → MINOR. Touch only those tasks' files — editing the rest because you are "already in there" invalidates the review that just passed them.
+**Review:** the highest-numbered `.do-it/changes/<change-id>/review-*.json`, whose absolute **main-tree** path the caller passes you. Its `blocking_tasks` are the scope; work its `findings` BLOCKER → MAJOR → MINOR → CRITERION-FAIL. Touch only those tasks' files — editing the rest because you are "already in there" invalidates the review that just passed them.
 
-**Red gate:** the failing command's real output — test names, type errors, lint rules, `security-check.sh` findings. No review block exists; do not invent one.
+A finding carrying `"refuted": true` was checked by a skeptic and did not survive. Skip it. It is in the file as evidence, not as work.
+
+Running in a worktree, or handed no path? `.do-it/` does not merge across worktrees, so the sidecar will simply not be there. Do not fall back to `progress.md` — the `### Review —` block records **counts**, not findings, and inventing issues from a count is worse than stopping. Ask the caller for the path or the inlined findings.
+
+**Red gate:** the failing command's real output — test names, type errors, lint rules, `security-check.sh` findings, or the `REFUTED:` lines from `scripts/verify-report.sh`. No review sidecar exists; do not invent one.
+
+A `verify-report.sh` refutation is about the **commit**, not the code: no test file in the diff, more than one commit since the task's base, a sha that does not exist. Fix the commit — write the missing test, or squash/redo the task's work into one commit. Never re-run the verifier with a different base to make it pass.
 
 A `[BLOCK]` security finding means a credential is in the diff. Remove it, move the value to the env or secret store, and tell the user clearly that the credential **must be rotated** — deleting it from the working tree does not un-leak a value that was ever committed or pushed.
 

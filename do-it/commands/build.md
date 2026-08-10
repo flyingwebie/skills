@@ -1,7 +1,7 @@
 ---
 description: Build the next band of tasks. TDD for software, acceptance-driven for generic, with product review per feature and optional knowledge maintenance.
-argument-hint: [change-id/task-id-optional]
-allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, AskUserQuestion, TodoWrite
+argument-hint: "[change-id/task-id] [--workflow]"
+allowed-tools: Read, Write, Edit, Bash, Grep, Glob, Task, Workflow, AskUserQuestion, TodoWrite
 ---
 
 # /do-it:build — build the next band
@@ -15,6 +15,10 @@ A band is one task or N tasks dispatched to subagents in a single message. The s
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/build-loop/SKILL.md`.
 
 **Argument** `$1` (optional): a specific `change-id/task-id` (e.g. `2026-05-26-add-oauth/T2`). Omitted → select the band per build-loop Step 3.
+
+**`--workflow`** (optional): dispatch the band through `workflows/build-band.js` instead of `Task` calls. The report each subagent returns is then schema-validated rather than requested in prose, and each task runs on the tier its layer resolves to. Everything else is identical — same brief, same gates, same `verify-report.sh`, same bookkeeping by this thread. You get a run id now and the band report on completion.
+
+Opt-in on purpose, and **interactive only**: `/do-it:loop` and `/do-it:ralph` never use it. Missing tool, failed probe, or any error falls back to the normal path and says so once.
 
 ## Prerequisites
 

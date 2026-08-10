@@ -5,7 +5,7 @@ description: >
   — 7 files: stack, integrations, architecture, structure, conventions, testing,
   concerns. Detects and migrates GSD, Superpowers, or Ralph Loop v0.1 state;
   optional wiki seeding follows knowledge maintenance. Run by /do-it:map.
-version: 0.4.0
+version: 0.5.0
 ---
 
 # Map Codebase — context-hygiene mapper
@@ -70,13 +70,34 @@ Neither flag → empty.
 
 ### Step 5 — Dispatch
 
+Steps 1–3 above stay here regardless. They need a human — prior-state detection, the Refresh/Update/Skip question, the migration confirmation — and a background run cannot prompt.
+
+**Workflow branch.** On a bare `/do-it:map`, when all five hold:
+
+1. the invocation is a one-shot interactive turn, not inside a loop;
+2. the `Workflow` tool is available **and** `workflows/probe.js` has passed on this host;
+3. `${CLAUDE_PLUGIN_ROOT}` is resolved to a literal absolute path;
+4. any error falls straight through to the Task branch below;
+5. the user is told a runId arrives now and the Step 8 report on completion.
+
+```
+Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/map-codebase.js",
+           args: { pluginRoot, headSha, mappedAt, scope, focus, pathScopeHint,
+                   subagentConcurrency, knowledgeMaintenance, migrated, backup } })
+```
+
+Every value in `args` is computed here, before dispatch — the script has no clock and no filesystem. It buys two things the Task path cannot: the return shape is schema-enforced rather than requested, and `CONCERNS.md` runs on a deeper tier than the manifest-reading focuses. Contract: `${CLAUDE_PLUGIN_ROOT}/references/workflow-dispatch.md`.
+
+**Task branch (default, and the fallback for everything above).**
+
 One subagent per focus. Dispatch all four **in ONE message so they run in parallel**. If `subagent_concurrency` is below 4, dispatch in parallel bands of that width and wait for each band. Every prompt carries:
 
-1. Its focus and the files it owns (schema table above).
-2. The `PATH_SCOPE_HINT`.
-3. The path to `references/map-templates.md`, with `${CLAUDE_PLUGIN_ROOT}` already expanded — subagents cannot expand it.
-4. Frontmatter values: `last_mapped_commit`, `last_mapped_at`, `scope`, `focus`.
-5. **Write the files directly to disk, then return ONLY `{files: [...], line_counts: {...}}`. Never include document contents in the response.**
+1. The path to `${CLAUDE_PLUGIN_ROOT}/references/briefs/map-focus.md` — the procedure both paths share — with `${CLAUDE_PLUGIN_ROOT}` already expanded. Subagents cannot expand it.
+2. Its focus and the files it owns (schema table above).
+3. The `PATH_SCOPE_HINT`.
+4. The path to `references/map-templates.md`, likewise expanded.
+5. Frontmatter values: `last_mapped_commit`, `last_mapped_at`, `scope`, `focus`.
+6. **Write the files directly to disk, then return ONLY the brief's block — path, line count, and whether the frontmatter stamped. Never include document contents in the response.**
 
 `--fast` with `--focus` → one subagent, one focus, same contract.
 
@@ -108,6 +129,8 @@ Next: /do-it:prd to write the PRD against this map, or /do-it:do to route.
 ## Anti-patterns
 
 - ❌ Reading subagent output back into orchestrator context.
+- ❌ Dispatching the workflow from inside `/do-it:loop` or `/do-it:ralph` (`references/workflow-dispatch.md` § 6).
+- ❌ Moving Steps 1–3 into the workflow. They ask a human questions a background run cannot ask, over an irreversible overwrite.
 - ❌ Substituting `Explore` or `browser_subagent` for `Task`.
 - ❌ Deleting prior state without a `.do-it/migration-backup/` copy first.
 - ❌ Re-mapping everything when `--refresh` plus the drift markers would do.

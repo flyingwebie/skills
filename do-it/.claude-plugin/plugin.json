@@ -1,7 +1,7 @@
 {
   "name": "do-it",
-  "version": "0.12.0",
-  "description": "Code-first, spec-driven MVP builder. v0.12 adds safe /do-it:config metadata migrations, makes the runnable UI shell and shared component foundation mandatory before F1, keeps previews warm, builds parallel TDD bands, and moves optional wiki/retrospective maintenance off the product-critical path.",
+  "version": "0.13.0",
+  "description": "Code-first, spec-driven MVP builder. v0.13 turns three untyped edges into verified ones \u2014 a git-derived build-report verifier, a WCAG contrast gate, and adversarial refutation of review findings \u2014 adds opt-in model tiering, and offers dynamic workflows as an optional accelerator for three one-shot commands that the autonomous loop never uses.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -37,6 +37,11 @@
     "expo",
     "retrospective",
     "memory",
-    "self-improving"
+    "self-improving",
+    "graph-engineering",
+    "dynamic-workflows",
+    "verification",
+    "wcag",
+    "model-tiering"
   ]
 }

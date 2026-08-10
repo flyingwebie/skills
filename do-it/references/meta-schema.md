@@ -2,7 +2,7 @@
 
 `.do-it/specs/_meta.json` is the project contract. The executable source of truth is `scripts/meta-config.sh`; this file explains it. Run `/do-it:config` to validate or migrate an existing project.
 
-**Current schema:** `0.6.0`
+**Current schema:** `0.7.0`
 
 ## Canonical shape
 
@@ -10,7 +10,7 @@ The real file is strict JSON — no comments or trailing commas.
 
 ```json
 {
-  "spec_version": "0.6.0",
+  "spec_version": "0.7.0",
   "project_type": "software",
   "project_name": "my-app",
   "branch_name": "main",
@@ -49,6 +49,9 @@ The real file is strict JSON — no comments or trailing commas.
   "autonomy_level": "balanced",
   "review_mode": "auto",
   "safety_stops": true,
+  "verify_reports": false,
+  "refute_cap": 6,
+  "model_tiers": {},
 
   "data_source_env": "VITE_DATA_SOURCE",
   "mock_data_dir": "src/data",
@@ -63,7 +66,7 @@ Only `project_type` and `project_name` are universally required. Context-depende
 
 | Field | Type | Default / rule |
 | --- | --- | --- |
-| `spec_version` | semver string | `0.6.0`; missing means legacy. Future versions are never downgraded. |
+| `spec_version` | semver string | `0.7.0`; missing means legacy. Future versions are never downgraded. |
 | `project_type` | `software \| generic` | Required. |
 | `project_name` | string | Required. |
 | `branch_name` | string | Required for software; existing base branch the loop starts from. |
@@ -93,10 +96,31 @@ Only `project_type` and `project_name` are universally required. Context-depende
 | `autonomy_level` | `cautious \| balanced \| autonomous` | `balanced`. |
 | `review_mode` | `auto \| manual` | `auto`, for the UI gate. |
 | `safety_stops` | boolean | `true`. |
+| `verify_reports` | boolean | `false`; `true` adds the optional `--rerun-gates` pass to `scripts/verify-report.sh`. The git-only assertions and the credential scan run either way. |
+| `refute_cap` | nonnegative integer | `6`; how many verdict-changing review findings get a skeptic (`review-work` Step 2a). The cap limits spend, never severity — findings past it keep the severity their lens filed. `0` disables refutation. |
+| `model_tiers` | object | `{}`; maps a layer tag to `{"model": …, "effort": …}`. Empty means every node inherits the session model. |
 | `data_source_env` | string | Platform-specific and detected only when unambiguous. |
 | `mock_data_dir` | repo-relative path | `src/data`. |
 | `test_fixtures_dir` | repo-relative path | `src/test/fixtures`. |
 | `hooks_dir` | repo-relative path | `src/hooks`. |
+
+## Model tiers
+
+`model_tiers` maps a **layer tag** (`ui-types`, `ui-component`, `data-schema`, …) to a preference:
+
+```json
+"model_tiers": { "ui-types": { "model": "haiku", "effort": "low" },
+                 "data-schema": { "model": "opus", "effort": "high" } }
+```
+
+| Key | Values | Honoured by |
+| --- | --- | --- |
+| `model` | `haiku \| sonnet \| opus \| inherit` | both dispatch paths, via the `agents/` definition the layer resolves to |
+| `effort` | `low \| medium \| high \| xhigh \| max` | **the Workflow path only** — the `Task` tool has no effort parameter |
+
+Empty (`{}`) is the default and means *inherit the session model everywhere*. A pinned model is a **preference, not a guarantee**: the harness may ignore it, and an unavailable tier falls back to the session model rather than failing the task. Tier assignments and their rationale: `references/model-tiers.md`.
+
+Tiering may only move a layer **down** in cost by default. Pinning a layer up (`opus` on `data-schema`) is a deliberate, explicit choice — never a shipped default.
 
 ## Knowledge compatibility
 

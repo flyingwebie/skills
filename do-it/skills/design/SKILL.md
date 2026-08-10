@@ -3,7 +3,7 @@ name: design
 description: >
   Emit the compact design state the build loop consumes: tokens, the F0 foundation
   manifest, and per-entity contracts. Narrative design docs defer to --full.
-version: 0.4.0
+version: 0.5.0
 ---
 
 # Design — design system composer
@@ -31,6 +31,30 @@ The three sections are independent — **dispatch color, typography, and spacing
 | `color` | `brand.50…900`, `neutral.0…1000`, `semantic.{success,warning,danger,info}.{fg,bg}`, `surface.{background,card,subtle}`, `text.{primary,secondary,muted,inverse}`, `border.{default,muted,focus}` | Every text-on-surface pair verified WCAG AA before saving. A `darkMode` variant at every key path is required. |
 | `typography` | `family.{sans,serif,mono}`, `scale.{display,h1…h4,body-lg,body,small,caption}.{size,lineHeight,weight}`, `weight.{regular,medium,semibold,bold}` | One modular ratio, documented in the file. |
 | `spacing` | `spacing.{0,1,2,3,4,6,8,12,16,24}`, `radius.{none,sm,md,lg,full}` | 4px base unit; no values off the scale. |
+
+Canonical top-level shape — `scripts/design-check.sh` reads exactly this:
+
+```json
+{ "color": { "brand": {"50": "#…", "…": "…", "900": "#…"}, "neutral": {"0": "#…", "…": "…", "1000": "#…"},
+             "semantic": {"success": {"fg": "#…", "bg": "#…"}, "warning": {…}, "danger": {…}, "info": {…}},
+             "surface": {"background": "#…", "card": "#…", "subtle": "#…"},
+             "text": {"primary": "#…", "secondary": "#…", "muted": "#…", "inverse": "#…"},
+             "border": {"default": "#…", "muted": "#…", "focus": "#…"} },
+  "typography": { "family": {…}, "scale": {…}, "weight": {…} },
+  "spacing": { "0": "0rem", "1": "0.25rem", "…": "…" },
+  "radius":  { "none": "0", "sm": "0.25rem", "md": "0.5rem", "lg": "1rem", "full": "9999px" },
+  "darkMode": { "color": { …the same color subtree, re-picked… } } }
+```
+
+`darkMode` carries the **color** subtree only. Typography and spacing do not change between themes; requiring a dark variant of them would fail every valid file.
+
+**The merged tokens are gated before they are written.** The command thread runs:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/design-check.sh" <merged-tokens.json>
+```
+
+Exit 1 → re-dispatch **only the color subagent**, pasting in the failing pairs and their computed ratios. Two repair attempts maximum; on the second failure report the script's raw output and stop. Never write a token file that fails its own gate.
 
 ### 2. `.do-it/design/foundation.json`
 
@@ -93,7 +117,7 @@ Append one line to `docs/log.md`, shape per `${CLAUDE_PLUGIN_ROOT}/skills/llm-wi
 
 - Squint test passes on the preview — hierarchy clear, one primary action per screen.
 - No view exceeds 7±2 visible interactive choices.
-- Every fg/bg pair computed; all pass WCAG AA.
+- Every fg/bg pair computed; all pass WCAG AA. `scripts/design-check.sh` computes them — never assert a ratio you did not run it for.
 - No hardcoded values outside the token system.
 - (`--full`) Every component variant traces to a persona's design implication.
 
@@ -103,4 +127,6 @@ Append one line to `docs/log.md`, shape per `${CLAUDE_PLUGIN_ROOT}/skills/llm-wi
 - ❌ One shared `contracts.ts` when features build in parallel.
 - ❌ Demographic personas. Behavioral only.
 - ❌ Deferring dark mode — tokens exist at design time or never.
-- ❌ An audit PASS without computed contrast ratios.
+- ❌ An audit PASS without computed contrast ratios. Reading two hexes and judging the ratio is not computing it.
+- ❌ Writing `tokens.json` before `scripts/design-check.sh` exits 0 on the merged object.
+- ❌ Widening the three-way token fan-out to include a subagent that writes `foundation.json` — that is a subagent writing `.do-it/**`, and the ban has no exception for speed.

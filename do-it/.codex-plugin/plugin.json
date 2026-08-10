@@ -1,6 +1,6 @@
 {
   "name": "do-it",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Code-first MVP delivery with safe config migration, mandatory UI shell/component foundation before F1, parallel TDD bands, and optional knowledge maintenance.",
   "author": {
     "name": "Flying Web Solutions",

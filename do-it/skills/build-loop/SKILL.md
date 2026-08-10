@@ -7,7 +7,7 @@ description: >
   and keeps the loop memo current. Product review runs per feature; optional
   knowledge maintenance never blocks code-first delivery. Triggered by
   /do-it:build or an autonomous loop each iteration.
-version: 0.7.0
+version: 0.8.0
 ---
 
 # Build Loop
@@ -154,14 +154,40 @@ Per-layer recipes: `${CLAUDE_PLUGIN_ROOT}/references/layer-recipes.md`. Build su
 
 ## Step 6 — Verify the report, then bookkeeping
 
-**Verify first.** Each subagent's summary carries `tests`, `typecheck`, `lint`, `security`, `commit`, `screenshot`, `checkpoint`. At per-feature cadence this is the only thing between a defect and the seven tasks built on top of it — treat it as a gate, not a formality:
+**Verify first.** At per-feature cadence the report is the only thing between a defect and the seven tasks built on top of it — and it is written by the agent being graded. Do not read it and believe it. Re-derive it.
+
+**6a. Refute the report from git.** For every report claiming a commit, before any box is ticked:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/verify-report.sh" \
+  --cwd <that task's worktree or the repo root> \
+  --base <the sha captured for THAT TASK at dispatch> \
+  --commit <the sha the report claimed> \
+  [--iron-law off] [--no-security] [--rerun-gates --typecheck … --lint … --test …]
+```
+
+It asserts the sha exists, that exactly one commit separates it from the task's base, that the diff contains a test file, and that `security-check.sh --range` is clean.
+
+| Flag | When |
+| --- | --- |
+| `--iron-law off` | `project_type: generic`, or layer `ui-types` — its recipe permits the typecheck itself as the test |
+| `--no-security` | `security_scan: false` |
+| `--rerun-gates` | `verify_reports: true`. Default false: re-running the suite doubles critical-path wall clock on every green task. The git assertions and the credential scan are always on and cost seconds. |
+
+**The base sha is per task, not per band.** Capture `git -C <cwd> rev-parse HEAD` for each task immediately before dispatching it (Step 8). A change's branch gains one commit per task, so one band-wide base refutes every task after the first.
+
+Exit 1 is a red gate — identical handling to the table below. Never tick a box over a refutation.
+
+**6b. Then read the report.** First word of each slot, literal:
 
 | Reported | Action |
 | --- | --- |
-| all green, commit present | Proceed to bookkeeping. |
-| any gate red, or no commit | **Do not check the box.** `iterate-fix` on the root cause, re-run gates. Second consecutive failure on the same task → PAUSE. |
-| `security:` blocking | Same as red — and say plainly the credential needs **rotating**; removing it from the diff does not un-leak it. |
-| `security:` `[WARN]` | Not blocking. Carry into the memo for the feature review. |
+| block missing, or any slot unparseable | **Malformed report — red.** Do not check the box; do not guess what it meant. |
+| `verify-report.sh` exit 1 | Red. The report disagrees with git. Treat the refutation text as the failure. |
+| `tests: pass` · `typecheck: pass` · `lint: pass` · `security: clean` · `commit:` a real sha | Proceed to bookkeeping. |
+| any of them `fail`, or `commit: -` | **Do not check the box.** `iterate-fix` on the root cause, re-run gates. Second consecutive failure on the same task → PAUSE. |
+| `security: blocking` | Same as red — and say plainly the credential needs **rotating**; removing it from the diff does not un-leak it. |
+| `security: warn` | Not blocking. Carry the detail into the memo for the feature review. |
 | `screenshot:` blank / console errors | Red. A component that compiles but does not render is not done. |
 | `checkpoint:` not NONE | Handle per `safety_stops` / `autonomy_level`: record a `### Decision needed` or `### Needs grill` block and PAUSE. Never guess past it. In a band, the whole loop stops — other workers do not race past a human decision. |
 
@@ -200,9 +226,28 @@ Verdict actions: `review-work` Step 3. After 2 consecutive REVISE verdicts on on
 
 Dispatch a fresh subagent per task in the band, **all `Task` calls in ONE message** so they run in parallel. Use `${CLAUDE_PLUGIN_ROOT}/references/briefs/build-task.md` with every slot filled **including `{PLUGIN_ROOT}`, `{cwd}`, and `{repo_root}`** — subagents cannot resolve `${CLAUDE_PLUGIN_ROOT}`, and an unfilled path silently breaks the script references inside the brief.
 
+**Before each dispatch, record that task's base sha** — `git -C <its cwd> rev-parse HEAD`. Step 6a needs one per task. Keep them in the band's working notes; they are not written to `.do-it/`.
+
+Layer → subagent type, when `_meta.json.model_tiers` names one: `${CLAUDE_PLUGIN_ROOT}/references/model-tiers.md`. Empty `model_tiers` (the default) means the plain `do-it-builder` type everywhere.
+
+Hand the subagent the **absolute path** to the brief plus the filled slots rather than re-inlining its whole body. It reads the file itself.
+
 Await the whole band, apply every report (Step 6), then evaluate barriers. Never start a band with reports unapplied — an unapplied report is an unticked box, and the next band picks the same task again.
 
 **Do not pause between tasks.** Stop only at gates, archive boundaries, completion, or hard blocks.
+
+## Step 8b — Dispatch via a workflow (opt-in, interactive only)
+
+Numbered, and evaluated in order. Full contract: `${CLAUDE_PLUGIN_ROOT}/references/workflow-band.md`.
+
+1. **Inside `/do-it:loop` or `/do-it:ralph`** → Step 8, unchanged. Stop. A background band has nothing to await into, and nothing on disk records it in flight, so the next iteration would dispatch a second concurrent band into the same worktree.
+2. **`--workflow` not passed** → Step 8. Opt-in, and it stays opt-in.
+3. **`Workflow` absent, or the probe has not passed on this host** → Step 8, noted once in the memo.
+4. Otherwise resolve `${CLAUDE_PLUGIN_ROOT}` to a literal absolute path and call `Workflow({scriptPath: "<abs>/workflows/build-band.js", args: {…}})`. The loop thread has already created the worktrees, captured each task's `baseSha`, and resolved each task's `agentType`.
+5. **Any Workflow error** → Step 8, unchanged, noted once in the memo.
+6. On completion, parse the `BAND_RESULT` log line and run **Step 6 unchanged** — `verify-report.sh` per task with that task's own base sha, then bookkeeping. A schema proves the report is well-formed; it never proves it is true. Do not run `loop-guard.sh` or start another band before the notification arrives.
+
+What it changes: the report edge is schema-validated, and each task runs on its layer's tier under one dispatch object. What it does not change: the brief, the gates, the verification, the bookkeeping, or who writes what.
 
 ## Stop token
 
@@ -218,9 +263,11 @@ Grep-checked by the loop runner. The only "done" signal. Emit it falsely and the
 
 - ❌ Writing code before the failing test.
 - ❌ Writing `<!-- gate-passed -->` from a build subagent, or on a red self-check because the screenshots looked fine.
-- ❌ Checking a box while any mechanical gate is red.
+- ❌ Checking a box while any mechanical gate is red, or on a report `verify-report.sh` refuted.
+- ❌ Trusting a report's `commit:` sha without re-deriving it from git. The agent that wrote the report is the agent being graded.
 - ❌ A build subagent writing `.do-it/**`, `docs/**`, or `AGENTS.md` — its own `.do-it/preview/` screenshot is the only exception.
 - ❌ Fanning out into one working tree, or dispatching a band across several messages.
+- ❌ Dispatching `workflows/build-band.js` from inside a loop, or with `isolation: 'worktree'` — Workflow's worktree is ephemeral and would strand or discard the change's commits.
 - ❌ Archiving a feature that reviewed REVISE, or skipping maintenance when effective `knowledge_maintenance` explicitly enables it.
 - ❌ Mocking the database in the `wire-api` test; hardcoding data in a component; deleting `fixtures.ts` on `wire-swap`.
 - ❌ Editing `specs/` directly.

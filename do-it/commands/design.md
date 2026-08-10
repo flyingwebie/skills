@@ -29,7 +29,15 @@ Pure backend / API / library / CLI projects skip this command.
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/design/SKILL.md` and follow it. Budgets and rules live in one file: `${CLAUDE_PLUGIN_ROOT}/skills/design/references/design-rules.md`. The WCAG checklist (`--full` only) is `references/accessibility-audit.md`.
 
-The three token sections are independent — dispatch color, typography, and spacing as parallel subagents in one message, then merge.
+The three token sections are independent — dispatch color, typography, and spacing as parallel subagents in one message, then merge. They **return** JSON; this thread merges and writes it, which is what keeps the fan-out inside the single-writer rule.
+
+The merge is gated. Before `tokens.json` is written:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/design-check.sh" <merged-tokens.json>
+```
+
+Contrast, the 4px spacing grid, the radius scale, required key paths, and the type/colour budgets — computed, not asserted. Exit 1 re-dispatches **only** the color subagent with the failing pairs and their ratios pasted in, twice at most, then stops with the raw output.
 
 ## Output
 

@@ -8,6 +8,8 @@ allowed-tools: Read, Write, Edit, WebFetch, WebSearch, Bash, Grep, Glob, Task, A
 
 Write the Product Requirements Document the rest of the loop builds against.
 
+Given a URL, the skill reads several public surfaces of that origin in one read-only band — landing, pricing, docs, changelog, help — rather than one page, and tags every feature `observed`, `claimed`, or `inferred` so you can correct the inventory before it becomes §7.1.
+
 **Arguments** — both optional; the skill asks for whatever is missing:
 
 - `$1` — URL of an existing product to clone, OR a one-line description of what to build.
