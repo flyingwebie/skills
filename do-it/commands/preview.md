@@ -24,7 +24,7 @@ Full procedure: `${CLAUDE_PLUGIN_ROOT}/references/first-paint.md`.
 1. **Reuse before booting.** Read `.do-it/preview.json`. If it exists and its pid is alive, use it. Two dev servers on one project is a bug, not a fallback.
 2. **No runnable app?** Follow `first-paint.md` Step 2 — scaffold from `_meta.json.platforms`, asking once if it is ambiguous. Then continue.
 3. **Boot and poll.** Start `dev_cmd` in the background and poll the port until it answers. Never report "running" off a sleep.
-4. **Screenshot** via the `ui_verify` driver (Playwright for web, argent for mobile). No driver → report the URL and skip the shot, saying once what would automate it.
+4. **Screenshot** with the `ui_verify` driver (Playwright for web, argent for mobile). With no driver, report the URL and skip the shot. Say once what would automate it.
 5. **Record** the handle in `.do-it/preview.json`.
 
 ## Report

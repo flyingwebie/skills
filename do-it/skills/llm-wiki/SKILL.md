@@ -16,13 +16,13 @@ Direct `/do-it:llm-wiki` Pass or Query always runs. Automatic Passes require eff
 
 Legacy `wiki_cadence` is honored when present:
 
-| Setting | Automatic Pass |
+| Config key | Automatic Pass |
 |---|---|
 | `per-feature` | once per change archive |
 | `per-task` | after every task |
 | `off` | never |
 
-New code-first projects omit `wiki_cadence` and perform no automatic Pass.
+A new code-first project omits `wiki_cadence` and runs no automatic Pass.
 
 ## Freshness stamps
 
@@ -34,9 +34,9 @@ last_verified: 2026-07-25 @ a1b2c3d
 ---
 ```
 
-Stamp whenever a Pass touches **or verifies** the page. Unstamped is a `wiki-check.sh` finding; the oldest stamps are the highest-priority stale-claim candidates.
+Stamp the page whenever a Pass touches it **or checks it**. An unstamped page is a `wiki-check.sh` finding. The oldest stamps are the first stale-claim candidates.
 
-## Pass — write, repair, verify
+## Pass — write, repair, check
 
 Dispatch a fresh subagent with `${CLAUDE_PLUGIN_ROOT}/references/briefs/wiki-pass.md`, `{PLUGIN_ROOT}` filled with the resolved absolute path. The brief is the procedure; this list is the contract it satisfies.
 
@@ -56,9 +56,9 @@ Done when `wiki-check.sh` **reports** zero findings (it always exits 0 — read 
 
 1. `docs/index.md` first. Always.
 2. Drill into the linked pages that match.
-3. If the answer requires synthesis across pages, do it and file it back as `docs/synthesis/<topic>.md`, stamped, so the next query is cheaper.
+3. When the answer needs synthesis across pages, do that synthesis. File it back as `docs/synthesis/<topic>.md`, stamped, so the next query costs less.
 
-Don't grep raw source when the wiki has the answer. Exception: `last_verified` is older than the last commit touching that entity — verify against source, then re-stamp.
+Do not grep the raw source when the wiki holds the answer. One exception: `last_verified` is older than the last commit that touched that entity. Then check against the source, and stamp it again.
 
 ## Page types
 

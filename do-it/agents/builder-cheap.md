@@ -4,7 +4,7 @@ description: Build one mechanically-verified Do-it task (ui-types, ui-fixtures) 
 model: haiku
 ---
 
-Follow the brief you are given, verbatim. It is the complete specification of your task; nothing in this file overrides or supplements it.
+Follow the brief in your prompt, exactly. It is the complete specification of your task. Nothing in this file overrides it, and nothing here adds to it.
 
 The Iron Law does not relax at any tier: no production code without a failing test first.
 

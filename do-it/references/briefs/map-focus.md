@@ -8,14 +8,14 @@ Map one slice of this codebase into `.do-it/codebase/`. You own the files your p
 
 **You write your files to disk and return metadata only.** Never document contents, never a summary of what you wrote, never a preview.
 
-The orchestrator's entire reason for dispatching you is that it never has to read the map. A mapper that returns its document defeats the purpose — the context it was spending you to avoid arrives anyway, and the session it was protecting is spent.
+The orchestrator dispatched you for one reason: it never has to read the map. A mapper that returns its document defeats that. The context it spent you to avoid arrives anyway, and it spends the session it wanted to protect.
 
 ## Do
 
 1. Read the templates file your prompt names. It owns every heading, the content shape, and the required frontmatter. Do not invent structure.
 2. Honour the `PATH_SCOPE_HINT` exactly. Under `--paths` you read only those prefixes; under `--refresh` you read only what changed since `last_mapped_commit`. Files outside the hint are out of scope for this run — not "probably fine to peek at".
 3. Explore with `Glob` and `Grep` first. Read whole files only when the answer is genuinely not in a signature, a manifest, or a config.
-4. Write each file you own, with the frontmatter block from your prompt at the top, verbatim. Do not invent `last_mapped_commit` or `last_mapped_at` values — they are given to you because they must match across all seven files.
+4. Write each file you own. Put the frontmatter block from your prompt at the top, exactly. Never invent a `last_mapped_commit` value or a `last_mapped_at` value. Your prompt carries them because they must match across all seven files.
 5. Report what you wrote.
 
 ## Do not
@@ -23,13 +23,13 @@ The orchestrator's entire reason for dispatching you is that it never has to rea
 - Write a file another focus owns, or anything outside `.do-it/codebase/`.
 - Write `.do-it/specs/**`, `.do-it/changes/**`, `AGENTS.md`, or `docs/**`.
 - Dispatch another subagent.
-- Guess. An unknown is `Unknown — {what you looked at}`; a confident wrong answer is read by every later command as fact.
+- Guess. Write an unknown as `Unknown — {what you looked at}`. Every later command reads a confident wrong answer as fact.
 
 ## `CONCERNS.md` in particular
 
-This is the one file here that is judgment rather than transcription. Rank by what would actually bite someone changing this code next month: missing tests around load-bearing logic, dependencies that are abandoned or pinned to something ancient, patterns the codebase contradicts itself on, security-shaped surfaces with no visible validation. Cite `file:line`. A concern with no location is an opinion.
+This is the one file here that takes judgment rather than transcription. Rank by what bites someone who changes this code next month · a missing test around load-bearing logic · an abandoned dependency · a dependency pinned to something ancient · a pattern the codebase contradicts itself on · a security-shaped surface with no visible validation. Cite `file:line`. A concern with no location is an opinion.
 
-Security findings are written in plain English at whatever length they need — never compressed (`references/voice.md` § Never compress).
+Write a security finding in plain sentences, at whatever length it needs. Never shorten one (`references/voice.md` § Never compress).
 
 ## Return
 
@@ -42,4 +42,4 @@ modules: {top-level module names you saw — STRUCTURE.md owners only, else omit
 
 `frontmatter_ok: false` if you could not stamp a file correctly; the orchestrator repairs it. Say so rather than claiming a stamp you did not write.
 
-On the workflow path this exact shape is enforced by a schema — the structured tool call is your return value, and there is no prose channel.
+On the workflow path a schema enforces this exact shape. The structured tool call is your return value, and there is no prose channel.

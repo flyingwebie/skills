@@ -18,7 +18,7 @@ Turns a run's evidence into three artifacts: an updated `AGENTS.md`, a failure-p
 
 ## Two paths
 
-**Manual, interactive, no loop in flight** → `workflows/retrospect.js` when the Workflow tool is available and the probe has passed. Four read-only miners in parallel, dedupe and rank in plain JS, one writer. What that buys: the admission threshold's criterion (b) is comparative across the whole candidate set, and a single serial agent grading candidates one at a time in isolation is exactly the machine that produces this skill's own named anti-pattern.
+**Manual, interactive, with no loop in flight** → `workflows/retrospect.js`, when the Workflow tool exists and the probe has passed. Four read-only miners run in parallel. Plain JS dedupes and ranks. One writer writes. That buys one thing: criterion (b) of the admission threshold compares across the whole candidate set. One serial agent grades candidates one at a time, in isolation. That is the exact machine that produces this skill's own named anti-pattern.
 
 ```
 Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/retrospect.js",
@@ -27,7 +27,7 @@ Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/retrospect.js",
 
 **Everything else — and always the automatic archive-barrier run** → `Task`, following the steps below end to end.
 
-The barrier run must **never** be wired to the workflow. A workflow returns a runId immediately, so a background promoter would be writing `AGENTS.md` and `.do-it/progress.md` while the loop thread writes the memo and the next band's progress lines — the precise race `references/parallel-loop.md` exists to prevent.
+**Never** wire the barrier run to the workflow. A workflow returns a runId at once. A background promoter would then write `AGENTS.md` and `.do-it/progress.md` while the loop thread writes the memo and the next band's progress lines. That is the exact race `references/parallel-loop.md` exists to prevent.
 
 Both paths read the same two briefs: `references/briefs/retro-mine.md` and `references/briefs/retro-promote.md`.
 
@@ -45,7 +45,7 @@ Everything after the last `### Retrospective` marker in `.do-it/progress.md`; wh
 
 Counts tasks, reviews, pass rate, REVISE/REJECT, gates, stalls, pause_keeps, iterations from `.do-it/loop.log` + `progress.md`. You interpret; you never re-count by hand. Tasks ≠ reviews — at `review_cadence: per-feature` one verdict covers a feature, so always give the denominator.
 
-Zeros while `progress.md` clearly shows work → say so; it means blocks were written off-format (`**Verdict:** X` must start its own line; task lines must match `- [YYYY-MM-DD] <change>/<task> …`). That is itself a finding.
+A zero while `progress.md` clearly shows work: say so. Someone wrote the blocks off-format. `**Verdict:** X` must start its own line, and a task line must match `- [YYYY-MM-DD] <change>/<task> …`. That is itself a finding.
 
 ## Step 3 — Mine the evidence
 

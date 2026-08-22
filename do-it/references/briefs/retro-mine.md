@@ -8,7 +8,7 @@ Find lesson **candidates** in one source. You are not deciding what gets promote
 
 You write nothing and edit nothing. Another agent owns every write this run.
 
-This is enforced by the order of the phases, not by a sandbox — you have the normal tool set and could write if you tried. Do not. A miner that writes races the promoter, and the file it corrupts is `AGENTS.md`, which is re-read on every future iteration forever.
+The order of the phases enforces this, and no sandbox does. You hold the normal tool set, and you could write. Do not. A miner that writes races the promoter. It corrupts `AGENTS.md`, and every future iteration re-reads that file forever.
 
 ## What a candidate is
 
@@ -29,7 +29,7 @@ A candidate you cannot cite is not a candidate. Leave it out.
 
 `occurrences` is how many times you actually saw it **in your source**. `attempts` is how many tries it visibly took to resolve, when the evidence shows that.
 
-Do not inflate either. They feed a ranking, and a padded count pushes a real lesson down the list. If you saw it once, say once — a once-seen pattern can still be admitted on the other criterion, and that decision is not yours.
+Do not inflate either one. They feed a ranking, and a padded count pushes a real lesson down the list. When you saw it once, say once. The other criterion can still admit a once-seen pattern, and that decision is not yours.
 
 ## Tags
 
@@ -53,4 +53,4 @@ candidates:
 
 `candidates: []` when the source holds nothing worth carrying. A clean run is evidence too — say so rather than manufacturing a lesson to justify the dispatch.
 
-**Never re-count metrics by hand.** `scripts/loop-metrics.sh` counts; you interpret. Zeros while `progress.md` clearly shows work is itself a candidate — it means blocks were written off-format.
+**Never count the metrics again by hand.** `scripts/loop-metrics.sh` counts, and you interpret. A zero while `progress.md` clearly shows work is itself a candidate: someone wrote the blocks off-format.

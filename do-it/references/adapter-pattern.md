@@ -15,7 +15,7 @@ src/hooks/useBoardGames.ts         The swap point. Imports from data/. One line 
 src/components/BoardGameList.tsx   The UI. Uses the hook. Never knows about the swap.
 ```
 
-**One file per entity, not one shared `types.ts`.** A single contract file is the one thing every feature's `ui-types` task must edit, which makes it a write-conflict the moment two features build in parallel (`parallel-loop.md`). Per-entity files plus a one-line barrel edit conflict rarely and resolve trivially.
+**One file per entity, not one shared `types.ts`.** A single contract file is the one thing every feature's `ui-types` task must edit. That makes it a write conflict the moment two features build in parallel (`parallel-loop.md`). A per-entity file plus a one-line barrel edit rarely conflicts, and it resolves easily.
 
 ## The swap mechanism (web)
 
@@ -54,7 +54,7 @@ The mechanism differs; the **shape** is identical. Build-loop reads the platform
 | Token cost | High — write twice, swap twice | Low — write once |
 | Code thrown away | All of it | None (fixtures survive as test data) |
 | Risk of "the real one will be different" | High | Zero — it IS the real one |
-| Time to first visible UI | After a whole prototype is built | Iteration 1 — the `ui-shell` scaffold, a warm preview, and the `/__preview` gallery route put a real pixel on screen before the first fixture exists. See `first-paint.md`. |
+| Time to first visible UI | Only after a whole prototype exists | Iteration 1. Three things put a real pixel on screen before the first fixture exists · the `ui-shell` scaffold · a warm preview · the `/__preview` gallery route. See `first-paint.md`. |
 
 ## The contract: `data/contracts/<entity>.ts`
 
@@ -93,7 +93,7 @@ One line — or just flip the env var:
 +export const useBoardGames = useApi;
 ```
 
-The component above the hook is unchanged; the schema and api below it were built in the prior `data-schema` and `wire-api` tasks. Afterwards `fixtures.ts` is **kept**, moved to `src/test/fixtures/` — it is still the test data and the offline path.
+The component above the hook does not change. The earlier `data-schema` and `wire-api` tasks built the schema and the api below it. Afterwards you **keep** `fixtures.ts` and move it to `src/test/fixtures/`. It is still the test data and the offline path.
 
 ## Anti-patterns
 

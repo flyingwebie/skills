@@ -1,10 +1,10 @@
 # UI Verification — proving the UI renders
 
-Read when the **UI-first gate** fires: every `ui-*` task in a change is checked and no `<!-- gate-passed -->` marker exists yet.
+Read this when the **UI-first gate** fires. That happens when a change has every `ui-*` box ticked and no `<!-- gate-passed -->` marker.
 
 The gate answers one question: **does the screen this feature promised actually exist and work?** Tests prove it compiles; only a driver proves it renders.
 
-By the time the gate fires, most of the work is already done — the preview has been warm since the first `ui-*` task and every UI task screenshotted itself (`first-paint.md`). The gate is an **assertion over captures that already exist**, not a boot-verify-teardown cycle.
+When the gate fires, most of the work already happened. The preview stayed warm from the first `ui-*` task, and every UI task screenshotted itself (`first-paint.md`). The gate is an **assertion over captures that already exist**. It is not a boot, check, and teardown cycle.
 
 ## Step 1 — Self-check (always, ~0 tokens)
 
@@ -26,7 +26,7 @@ Any red → the gate does **not** pass. Treat it as a REVISE on the offending `u
 
 1. **Collect the captures.** One screenshot per `ui-*` task should already exist under `.do-it/preview/<change-id>/`. Every screen and component the feature added must be represented.
 2. **Capture anything missing** against the warm preview in `.do-it/preview.json`. Boot one only if none is live (`first-paint.md` Step 4).
-3. **Assert, per screen:** the fixture data is visible, the console is clean, no crash overlay, no empty state where data was expected.
+3. **Assert, for each screen** · the fixture data shows · the console is clean · no crash overlay · no empty state where data belongs.
 
 Driver resolution — `_meta.json.ui_verify`:
 
@@ -42,7 +42,7 @@ Platform → driver: `rn-expo`, `native-ios`, `native-android` → `argent`. `we
 
 **argent:** follow its own skills — `argent-ios-simulator-setup` / `argent-android-emulator-setup`, then `argent-react-native-app-workflow`, `argent-device-interact`, `argent-test-ui-flow`. **Never derive tap coordinates from a screenshot** — call a discovery tool (`describe`, `debugger-component-tree`) and use the coordinates it returns.
 
-**playwright:** navigate each route; snapshot the accessibility tree (cheaper and more assertable than pixels) plus one screenshot; assert fixtures render and no console/request errors. If the Playwright MCP isn't connected but the project has Playwright as a dev dependency, run the project's own e2e command instead.
+**playwright:** navigate each route. Snapshot the accessibility tree, which costs less and asserts better than pixels, plus one screenshot. Assert that the fixtures render. Assert that no console error and no network error appears. The Playwright MCP is not connected, and the project holds Playwright as a dev dependency? Then run the project's own e2e command instead.
 
 **manual:** write a checklist to `progress.md` and PAUSE:
 
@@ -70,7 +70,7 @@ Then: /do-it:review {change-id}, or resume the loop.
 
 **Fail:** no marker. Record what was wrong, `iterate-fix` the responsible `ui-*` task, re-verify once. Still failing → PAUSE.
 
-**`review_mode: manual`** overrides everything: PAUSE even on a green pass so a human sees the UI. The marker is written after they say go.
+**`review_mode: manual`** overrides everything. PAUSE even on a green pass, so a human sees the UI. Write the marker after they say go.
 
 ## Degradation — none of this is a hard requirement
 
@@ -81,7 +81,7 @@ Resolved driver unavailable → do not retry, do not install anything, do not fa
 1. The project's own e2e/visual command (`test:e2e`, `test:visual`) → run it.
 2. Otherwise `manual`: PAUSE with the checklist, and say once which driver would have automated it.
 
-`autonomy_level: autonomous` → pass on Step 1 alone and log `ui_verified: false` in the `progress.md` block so the feature review knows the UI was never looked at.
+`autonomy_level: autonomous` → pass on Step 1 alone. Log `ui_verified: false` in the `progress.md` block, so the feature review knows that nobody looked at the UI.
 
 ## Anti-patterns
 

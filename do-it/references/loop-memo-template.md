@@ -1,12 +1,12 @@
 # Loop memo — `.do-it/loop-memo.md`
 
-The loop's working memory: run N reads what runs 1..N-1 did, tried, and ruled out, without re-deriving it from disk. **Rolling overwrite, hard cap 25 lines.** `progress.md` stays the append-only history.
+The loop's working memory. Run N reads what runs 1 to N-1 did, tried, and ruled out. It does not derive that from the disk again. **Rolling overwrite, with a hard cap of 25 lines.** `progress.md` stays the append-only history.
 
-This file is read first every iteration and rewritten once after each completed band. Caveman register (`references/voice.md`): fragments, no articles, no prose.
+The loop reads this file first each iteration, and rewrites it once after each completed band. Every line here is a RECORD (`references/voice.md`) · data, not English · no prose.
 
 Rules:
 
-- Written by the **loop thread only**; build subagents never touch it. A requested retrospect may prune promoted `failed:` bullets at an archive barrier.
+- The **loop thread only** writes it. A build subagent never touches it. A retrospect the user asks for may prune promoted `failed:` bullets at an archive barrier.
 - Apply every report in the band, then rewrite once. Also rewrite immediately before any turn end or PAUSE.
 - Read **first**, before anything else.
 - Keep caps by pruning oldest. Durable `failed:` lessons stay here until an explicit or enabled retrospective promotes them.

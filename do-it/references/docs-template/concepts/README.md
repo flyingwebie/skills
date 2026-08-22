@@ -10,4 +10,4 @@ Examples:
 - `routing.md`
 - `caching.md`
 
-(This README is replaced by actual concept pages as the project grows.)
+(Real concept pages replace this README as the project grows.)

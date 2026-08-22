@@ -71,6 +71,6 @@ Read and follow the chosen command's instructions (slash commands are markdown, 
 
 ## Anti-patterns
 
-- ❌ Running this when `/do-it:build` was already requested explicitly. Just do what was asked.
+- ❌ A run of this command when the user already named `/do-it:build`. Do what they asked for.
 - ❌ Bypassing the state detection because you think you know best.
 - ❌ Running multiple commands at once. Pick one.

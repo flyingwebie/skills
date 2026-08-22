@@ -18,6 +18,14 @@
 #   20 → state=stop       blocked / stalled / iteration ceiling — hand back to a human
 #   2  → usage or environment error
 #
+# Every run prints `exit_code=` and `stop_class=` beside `reason=` and `next=`, so
+# the caller reports the stop without a guess. The caller MUST print the reason and
+# the next line to the user, exactly as they are: skills/loop-runner/SKILL.md
+# § Stop report holds the template. A stop the user cannot read is a stop the user
+# cannot clear.
+#
+# stop_class values: blocked · rejected · empty · ceiling · stalled · none
+#
 # State lives in .do-it/loop-state (KEY=VALUE). Every check also appends one line
 # to .do-it/loop.log in the same format the Stop hook uses, so scripts/loop-metrics.sh
 # reports on native-loop runs and hook-driven runs identically.
@@ -48,8 +56,13 @@ CHANGES="$DOIT/changes"
 PRD="$DOIT/specs/prd.md"
 
 if [ ! -d "$DOIT" ]; then
+  # Print the whole quartet. A caller that always prints reason= and next= must
+  # never find one of them missing.
   echo "state=stop"
-  echo "reason=no .do-it/ directory — run /do-it:prd or /do-it:map first"
+  echo "exit_code=20"
+  echo "stop_class=empty"
+  echo "reason=no .do-it/ directory. This project has no Do-it state."
+  echo "next=/do-it:prd for a new project, or /do-it:map for existing code"
   exit 20
 fi
 
@@ -65,7 +78,10 @@ sput() {
 if [ "$CMD" = "stop" ]; then
   rm -f "$STATE_FILE"
   echo "state=stopped"
-  echo "reason=loop state cleared"
+  echo "exit_code=0"
+  echo "stop_class=none"
+  echo "reason=the loop state is clear. A human ended the run."
+  echo "next=/do-it:status, or /do-it:loop to start again"
   exit 0
 fi
 
@@ -234,36 +250,51 @@ if [ "$READONLY_RUN" -eq 0 ]; then
 fi
 
 # ── decide ──────────────────────────────────────────────────────────────────
+# Every branch sets three things: the state, why, and what clears it. A branch
+# that sets a REASON without a NEXT leaves the user with a stop and no exit.
 STATE="working"
+STOP_CLASS="none"
 REASON=""
 NEXT=""
 
 if [ -n "$BLOCKED_REASON" ]; then
-  STATE="stop"; REASON="blocked: $BLOCKED_REASON"; NEXT="resolve it, then /do-it:loop to resume"
+  STATE="stop"; STOP_CLASS="blocked"
+  REASON="blocked: $BLOCKED_REASON"; NEXT="resolve it, then /do-it:loop to resume"
 elif [ "$LAST_VERDICT" = "REJECT" ]; then
-  STATE="stop"; REASON="last review verdict was REJECT — never blind-retry a REJECT"; NEXT="/do-it:grill, then /do-it:loop"
+  STATE="stop"; STOP_CLASS="rejected"
+  REASON="the last review verdict was REJECT. Never build again on a REJECT."; NEXT="/do-it:grill, then /do-it:loop"
 elif [ "$OPEN_CHANGES" -eq 0 ] && [ "$FOUNDATION_PENDING" -eq 0 ] && [ "$FEATURES_PENDING" -eq 0 ] && [ "$FEATURES_TOTAL" -gt 0 ]; then
-  STATE="complete"; REASON="F0 foundation archived, no open changes, every PRD feature has a change folder"; NEXT="/do-it:status, or /do-it:prd to add scope"
+  STATE="complete"
+  REASON="Do-it archived the F0 foundation. No change is open. Every PRD feature has a change folder."; NEXT="/do-it:status, or /do-it:prd to add scope"
 elif [ "$OPEN_CHANGES" -eq 0 ] && [ "$FEATURES_TOTAL" -eq 0 ]; then
-  STATE="stop"; REASON="no open changes and no PRD features found — nothing to iterate over"; NEXT="/do-it:prd"
+  STATE="stop"; STOP_CLASS="empty"
+  REASON="no change is open and the PRD lists no feature. The loop has no work."; NEXT="/do-it:prd"
 elif [ "$MAXI" -gt 0 ] && [ "$ITER" -ge "$MAXI" ]; then
-  STATE="stop"; REASON="iteration ceiling reached ($ITER/$MAXI)"; NEXT="/do-it:status, then /do-it:loop $((MAXI * 2)) to continue"
+  STATE="stop"; STOP_CLASS="ceiling"
+  REASON="the loop reached the iteration ceiling ($ITER/$MAXI)."; NEXT="/do-it:status, then /do-it:loop $((MAXI * 2)) to continue"
 elif [ "$NO_PROGRESS_LIMIT" -gt 0 ] && [ "$STALL" -ge "$NO_PROGRESS_LIMIT" ]; then
-  STATE="stop"; REASON="no repo change for $STALL consecutive iterations"; NEXT="read .do-it/loop-memo.md § 'Tried & failed', then /do-it:grill"
+  STATE="stop"; STOP_CLASS="stalled"
+  REASON="the repository did not change for $STALL iterations. The loop makes no progress."; NEXT="read .do-it/loop-memo.md § 'Tried & failed', then /do-it:grill"
 else
   STATE="working"
   if [ "$FOUNDATION_PENDING" -eq 1 ]; then
-    REASON="UI foundation not archived"; NEXT="/do-it:build (creates or advances F0-foundation)"
+    REASON="Do-it has not archived the UI foundation."; NEXT="/do-it:build (creates or advances F0-foundation)"
   elif [ "$OPEN_CHANGES" -eq 0 ]; then
-    REASON="${FEATURES_PENDING} PRD feature(s) not started:${PENDING_IDS}"; NEXT="/do-it:build (bootstraps the next change)"
+    REASON="Do-it has not started ${FEATURES_PENDING} PRD feature(s):${PENDING_IDS}"; NEXT="/do-it:build (bootstraps the next change)"
   elif [ "$GATE" = "pending" ] && [ "$UNCHECKED" -gt 0 ]; then
-    REASON="$UNCHECKED unchecked task(s) in $OPEN_CHANGES open change(s); $CURRENT_CHANGE is at the UI-first gate"; NEXT="/do-it:build"
+    REASON="$UNCHECKED task(s) are open in $OPEN_CHANGES change(s). $CURRENT_CHANGE waits at the UI-first gate."; NEXT="/do-it:build"
   elif [ "$UNCHECKED" -eq 0 ]; then
-    REASON="all tasks checked in $CURRENT_CHANGE — feature review is due before archive"; NEXT="/do-it:review $CURRENT_CHANGE"
+    REASON="every task in $CURRENT_CHANGE is checked. The feature review comes before the archive."; NEXT="/do-it:review $CURRENT_CHANGE"
   else
-    REASON="$UNCHECKED unchecked task(s) in $OPEN_CHANGES open change(s)"; NEXT="/do-it:build"
+    REASON="$UNCHECKED task(s) are open in $OPEN_CHANGES change(s)."; NEXT="/do-it:build"
   fi
 fi
+
+case "$STATE" in
+  working)  EXIT_CODE=0 ;;
+  complete) EXIT_CODE=10 ;;
+  *)        EXIT_CODE=20 ;;
+esac
 
 if [ "$READONLY_RUN" -eq 0 ]; then
   sput iteration "$ITER"
@@ -281,6 +312,8 @@ fi
 
 cat <<EOF
 state=$STATE
+exit_code=$EXIT_CODE
+stop_class=$STOP_CLASS
 iteration=$ITER
 max_iterations=$MAXI
 open_changes=$OPEN_CHANGES
@@ -298,8 +331,4 @@ reason=$REASON
 next=$NEXT
 EOF
 
-case "$STATE" in
-  working)  exit 0 ;;
-  complete) exit 10 ;;
-  *)        exit 20 ;;
-esac
+exit "$EXIT_CODE"

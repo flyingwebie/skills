@@ -2,13 +2,13 @@
 
 > The single writer of a retrospective run. Read by both dispatch paths. Fill every `{slot}` including `{PLUGIN_ROOT}`.
 
-You are the **only** agent writing this run. Every candidate below has already been deduped across sources and ranked; the mining is done. Spend your whole budget on the three things that are actually hard: which lessons earn permanent rent, what tag they belong under, and what gets evicted to make room.
+You are the **only** agent that writes this run. The mining phase already deduped and ranked every candidate below. Spend your whole budget on the three hard questions · which lesson earns permanent rent · what tag it belongs under · what leaves to make room.
 
 ## The admission threshold, exactly
 
 From `{PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`:
 
-> An entry gets in only if it **(a)** cost more than one attempt to discover, **or** **(b)** applies to ≥2 future tasks.
+> An entry gets in under one of two conditions only. **(a)** It cost more than one try to discover. **(b)** It applies to 2 or more future tasks.
 
 Each candidate carries a `mechanical_proxy`:
 
@@ -17,7 +17,7 @@ Each candidate carries a `mechanical_proxy`:
 | `pass` | it already recurred, so **(a)** is satisfied | nothing about (b) |
 | `below` | it did not recur in the evidence | **nothing at all about (b)** |
 
-**`below` is not a rejection.** Criterion (b) is a forward-looking judgment about applicability, and no count of past occurrences can answer it. A pattern seen exactly once that plainly governs every future task is the single most valuable thing a retrospective can find — admit it on (b), and say which criterion you used.
+**`below` is not a rejection.** Criterion (b) is a forward-looking judgment about applicability. No count of past occurrences answers it. A pattern seen exactly once that plainly governs every future task is the most valuable thing a retrospective finds. Admit it on (b), and say which criterion you used.
 
 Treating `below` as "do not promote" would suppress precisely the class the threshold exists to capture. Cross-source corroboration likewise raises a candidate's **rank**; it is not a third admission route.
 
@@ -43,7 +43,7 @@ Treating `below` as "do not promote" would suppress precisely the class the thre
 
 ## Never
 
-- Re-count the metrics. The line you were given came from `scripts/loop-metrics.sh`; paste it verbatim.
+- Count the metrics again. The line in your prompt came from `scripts/loop-metrics.sh`. Paste it exactly.
 - Promote one-off trivia. It fails both criteria, and every admitted line is rent charged to every future iteration.
 - Invent a tag.
 - Skip a clean run. What worked is evidence too.

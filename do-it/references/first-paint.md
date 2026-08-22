@@ -2,7 +2,7 @@
 
 The user should see their app running **before** they see a task list. This file is the procedure.
 
-Read it when: the first change's first task is `ui-shell`, or `/do-it:preview` is invoked, or `dev_cmd` does not answer and a `ui-*` task is about to run.
+Read it in three cases · the first change's first task is `ui-shell` · someone ran `/do-it:preview` · `dev_cmd` does not answer and a `ui-*` task is next.
 
 ## Why this exists
 
@@ -12,7 +12,7 @@ The fix is three moves:
 
 1. **`F0-foundation` is the first UI change.** `ui-shell` ends with a screenshot of the running app; `ui-foundation` then builds the shared component base before F1.
 2. **The preview stays warm.** Boot once, screenshot after every `ui-*` task, tear down at the end of the run — not per gate.
-3. **A preview gallery route** renders foundation primitives and domain components the moment they are built.
+3. **A preview gallery route** renders each foundation primitive and each domain component the moment it exists.
 
 Measured against the old path: **31 ordered steps to first pixel, ~5 of them blocking the user. Target: 1 build iteration.**
 
@@ -46,11 +46,11 @@ Rules:
 - Commit the scaffold as its own commit: `chore: [{change-id}/{task-id}] scaffold app shell`.
 - Persist resolved commands through a structured edit that preserves every metadata key. Do not re-infer declared values.
 
-A runnable brownfield app skips scaffolding only. F0 still verifies the shell/gallery, reads `.do-it/design/foundation.json`, inventories the existing component system, and creates only missing primitives. Never replace an established design system wholesale.
+A runnable brownfield app skips the scaffolding only. F0 still checks the shell and the gallery. It reads `.do-it/design/foundation.json`, inventories the existing component system, and creates the missing primitives only. Never replace an established design system.
 
 ## Step 2b — The preview gallery route
 
-Scaffolding also creates one route whose only job is to render every component built so far, wired to its fixture hook:
+The scaffolding also creates one route with one job. It renders every component so far, each wired to its fixture hook:
 
 | Platform | Gallery route |
 | --- | --- |
@@ -61,7 +61,7 @@ Scaffolding also creates one route whose only job is to render every component b
 
 Every `ui-foundation` and `ui-component` task appends its variants/states to this route. That makes the shared base visible before F1 and each domain component visible on the task that builds it.
 
-The gallery is real code in the real app, not a prototype — it is the same pattern Storybook formalizes, minus the dependency. Exclude it from production builds (route guard on `import.meta.env.DEV`, or delete it at the first `wire-swap`; say which in the change's proposal).
+The gallery is real code in the real app, not a prototype. It is the pattern Storybook formalizes, without the dependency. Keep it out of a production build. Guard the route on `import.meta.env.DEV`, or delete it at the first `wire-swap`. Say which one in the change's proposal.
 
 ## Step 3 — The Iron Law still applies
 
@@ -71,7 +71,7 @@ The gallery is real code in the real app, not a prototype — it is the same pat
 the app boots and the shell route renders
 ```
 
-Write it first. It fails (there is no app, or no route). Scaffold / wire the route. Watch it pass. This is not a loophole — scaffolding without a smoke test is how a project gets three commits deep before anyone notices the dev server never started.
+Write it first. It fails, because there is no app, or no route. Scaffold the app and wire the route. Watch it pass. This is not a loophole. Scaffolding with no smoke test is how a project gets three commits deep. Then someone notices that the dev server never started.
 
 Generic (non-software) projects have no `ui-shell` task. Skip this whole file.
 
@@ -90,7 +90,7 @@ Start `dev_cmd` in the background. Wait for the port to answer — poll it, do n
 }
 ```
 
-`.do-it/preview.json` is ephemeral — gitignore it. A stale entry whose pid is dead is replaced, not trusted.
+`.do-it/preview.json` is ephemeral. Gitignore it. Replace a stale entry whose pid is dead. Never trust one.
 
 Driver resolution is the same table `ui-verification.md` uses (`ui_verify`, then `platforms`). Mobile boots the simulator once and leaves it booted.
 
@@ -114,19 +114,19 @@ Skip the stop when `first_paint: false` or `autonomy_level: autonomous` — stil
 
 The preview is already warm, so this costs one tool call.
 
-After each `ui-*` task completes its mechanical gates: use `/__preview` for `ui-foundation` and `ui-component`, the real route for `ui-wire`; screenshot to `.do-it/preview/<change-id>/<task-id>.png` and append the path to the task's progress line.
+After a `ui-*` task passes its mechanical gates, take the shot. Use `/__preview` for `ui-foundation` and `ui-component`, and the real route for `ui-wire`. Screenshot to `.do-it/preview/<change-id>/<task-id>.png`. Append the path to the task's progress line.
 
-The build subagent takes this shot itself (it is one call against an already-warm preview) and returns the path in its `screenshot:` field. It must never *boot* a preview — if `.do-it/preview.json` is absent or its pid is dead, it reports `screenshot: -` and the loop thread decides.
+The build subagent takes this shot itself. It is one call against an already-warm preview. The subagent returns the path in its `screenshot:` field. It must never *boot* a preview. When `.do-it/preview.json` is absent, or its pid is dead, it reports `screenshot: -`, and the loop thread decides.
 
-If the screenshot shows a blank screen, a crash overlay, or a console error, treat it exactly as a red gate: `iterate-fix` on the root cause before checking the box. A component that compiles but does not render is not done.
+A screenshot that shows a blank screen, a crash overlay, or a console error is a red gate. Run `iterate-fix` on the root cause before anyone checks the box. A component that compiles and does not render is not done.
 
-This is what turns the UI-first gate from an event into a formality — by the time the gate fires, every screen in the feature has already been seen.
+This turns the UI-first gate from an event into a formality. When the gate fires, someone already saw every screen in the feature.
 
 ## Step 7 — Teardown
 
 Stop the dev server and the simulator when the **run** ends — `/do-it:loop stop`, `/do-it:cancel-ralph`, COMPLETE, or session end. Delete `.do-it/preview.json`.
 
-**Not on PAUSE.** A PAUSE is mid-run and resumable — often it is a `review_mode: manual` gate where the whole point is that the human looks at the running app. Tearing down there re-creates the boot-per-gate cycle this file exists to remove.
+**Not on PAUSE.** A PAUSE sits mid-run, and the run resumes. It is often a `review_mode: manual` gate, where the whole point is that the human looks at the running app. A teardown there re-creates the boot-per-gate cycle this file exists to remove.
 
 `/do-it:preview stop` does this on demand.
 

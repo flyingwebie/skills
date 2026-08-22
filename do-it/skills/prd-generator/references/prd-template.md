@@ -215,4 +215,4 @@ The grill turns ambiguity into entries here. Each must be resolved before the de
 - Clear, direct language. Tables for comparisons, Mermaid for architecture and data models.
 - Be specific — no "good performance" without a number. Mark assumptions explicitly.
 - Every feature gets acceptance criteria; they are tested literally. Every non-`TBD` tech choice gets a rationale.
-- **§7.1 is the most important section.** Each entry becomes a change folder with its own layer-tagged `tasks.md`, so each must be vertical-slice sized: one context window, one commit per task.
+- **§7.1 is the most important section.** Each entry becomes a change folder with its own layer-tagged `tasks.md`. Each one must be the size of a vertical slice · one context window · one commit per task.

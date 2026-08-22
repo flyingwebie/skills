@@ -30,7 +30,7 @@ Software with UI scope always completes F0 before F1:
 ─── UI-first review gate ───
 ```
 
-A runnable brownfield app skips scaffolding, not F0: verify/reuse its shell and component system, then add only the gaps declared in `.do-it/design/foundation.json`. F1 is created only after F0 archives.
+A runnable brownfield app skips the scaffolding, not F0. Check its shell and its component system, and reuse them. Then add only the gaps that `.do-it/design/foundation.json` declares. F1 arrives only after F0 archives.
 
 ## The per-feature gate
 
@@ -48,7 +48,7 @@ A runnable brownfield app skips scaffolding, not F0: verify/reuse its shell and 
 
 **Rule:** F0 always passes this gate before archive. For later features, while `frontend_first: true` and any `ui-*` task is unchecked, no `data-*` / `wire-*` / `logic` task may start. The only way past is the gate.
 
-Passing writes a marker below the gate line, which unlocks the remaining tags:
+A pass writes a marker below the gate line, and that unlocks the remaining tags:
 
 ```markdown
 ─── UI-first review gate ───
@@ -59,11 +59,11 @@ Only the gate procedure or a `/do-it:review` PASS writes it.
 
 **Scope** — `_meta.json.gate_strictness` (default `per-feature`):
 
-| Setting | "gate passed" must be true of |
+| Config key | "gate passed" must be true of |
 | --- | --- |
 | `strict` | **Every** change's UI tasks, before *any* backend task starts anywhere. Also forbids cross-change parallel bands. |
 | `per-feature` | The task's own change. Different changes may sit at different stages. |
-| `soft` | As `per-feature`, except a backend task may start early when the change's `proposal.md` declares a `depends_on` naming it as a prerequisite for another change. Record the reason. |
+| `soft` | The same as `per-feature`, with one exception. A backend task may start early when the change's `proposal.md` declares a `depends_on` that names it as a prerequisite for another change. Record the reason. |
 
 ## Parallel eligibility — the `<!-- par -->` marker
 

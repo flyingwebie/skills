@@ -31,13 +31,13 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/design/SKILL.md` and follow it. Budgets and r
 
 The three token sections are independent — dispatch color, typography, and spacing as parallel subagents in one message, then merge. They **return** JSON; this thread merges and writes it, which is what keeps the fan-out inside the single-writer rule.
 
-The merge is gated. Before `tokens.json` is written:
+A gate protects the merge. Before anything writes `tokens.json`:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/design-check.sh" <merged-tokens.json>
 ```
 
-Contrast, the 4px spacing grid, the radius scale, required key paths, and the type/colour budgets — computed, not asserted. Exit 1 re-dispatches **only** the color subagent with the failing pairs and their ratios pasted in, twice at most, then stops with the raw output.
+It computes five things, and asserts none of them · contrast · the 4px spacing grid · the radius scale · the required key paths · the type and colour budgets. Exit 1 dispatches **only** the color subagent again, with the failing pairs and their ratios pasted in. That happens twice at most. Then it stops with the raw output.
 
 ## Output
 
@@ -56,7 +56,7 @@ Before the app is scaffolded, contracts stage at `.do-it/design/data/contracts.t
 
 **Squint test** — blur your eyes: is the hierarchy still clear, is there exactly one primary action per view?
 
-**Accessibility baseline** — 4.5:1 text contrast (AA), 3:1 large text and UI components, never color alone, dark-mode tokens defined, keyboard navigable, focus indicators visible.
+**The accessibility baseline** · 4.5:1 text contrast (AA) · 3:1 for large text and UI components · never colour alone · dark-mode tokens defined · keyboard navigable · focus indicators visible.
 
 ## Anti-patterns
 

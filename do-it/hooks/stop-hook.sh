@@ -16,6 +16,10 @@
 #   max_iterations ceiling
 #   no-progress circuit breaker (repo state unchanged no_progress_limit times)
 #
+# Every one of those paths prints a STOP_REPORT: a headline, then a `reason=`
+# line and a `next=` line, in the same shape scripts/loop-guard.sh gives the
+# native driver. A stop the user cannot read is a stop the user cannot clear.
+#
 # Error-handling model: NO `set -e`. Every parse is explicitly guarded so a
 # failing jq/grep routes to PAUSE_KEEP (state file kept, resume with
 # /do-it:ralph) instead of killing the script mid-flight. Deleting the state
@@ -34,6 +38,18 @@ fi
 
 # One pipe-delimited metrics line per hook firing — the raw feed for
 # /do-it:retrospect and /do-it:status (scripts/loop-metrics.sh).
+# Every path that ends the loop prints this. The user must always read WHY the
+# loop stopped and WHAT clears it — the same contract scripts/loop-guard.sh gives
+# the native driver, in the same reason=/next= shape.
+# $1 = headline  $2 = reason  $3 = next  $4 = stream (1 = stdout, 2 = stderr)
+STOP_REPORT() {
+  if [[ "${4:-1}" == "2" ]]; then
+    { echo "$1"; echo ""; echo "reason=$2"; echo "next=$3"; } >&2
+  else
+    echo "$1"; echo ""; echo "reason=$2"; echo "next=$3"
+  fi
+}
+
 LOG_METRIC() { # $1 = outcome (continue|complete|pause|pause_keep|max|stall|corrupt)
   if [[ -d ".do-it" ]]; then
     if [[ ! -f "$LOOP_LOG" ]]; then
@@ -56,7 +72,9 @@ PAUSE_KEEP() { # $1 = reason
     sed 's/^paused: .*/paused: true/' "$RALPH_STATE_FILE" > "${RALPH_STATE_FILE}.tmp.p.$$" 2>/dev/null \
       && mv "${RALPH_STATE_FILE}.tmp.p.$$" "$RALPH_STATE_FILE"
   fi
-  echo "⏸  Do-it loop paused — $1 The state file is kept but disarmed; resume with /do-it:ralph." >&2
+  STOP_REPORT "⏸  The Do-it loop stopped. The hook disarmed it." \
+    "$1" \
+    "/do-it:ralph to resume — the state file is kept, and it stays disarmed until then" 2
   exit 0
 }
 
@@ -86,8 +104,9 @@ fi
 # ---- validate numeric fields (genuine corruption → remove) ----
 if [[ ! "$ITERATION" =~ ^[0-9]+$ ]] || [[ ! "$MAX_ITERATIONS" =~ ^[0-9]+$ ]]; then
   LOG_METRIC "corrupt"
-  echo "⚠️  Do-it loop: state file corrupted (iteration='$ITERATION', max_iterations='$MAX_ITERATIONS')." >&2
-  echo "   Removing $RALPH_STATE_FILE. Run /do-it:ralph again to start fresh." >&2
+  STOP_REPORT "⚠️  The Do-it loop stopped. The state file is not readable." \
+    "the state file is corrupt (iteration='$ITERATION', max_iterations='$MAX_ITERATIONS'). The hook removes $RALPH_STATE_FILE." \
+    "/do-it:ralph to start again" 2
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi
@@ -95,7 +114,9 @@ fi
 # ---- max-iterations ceiling ----
 if [[ $MAX_ITERATIONS -gt 0 ]] && [[ $ITERATION -ge $MAX_ITERATIONS ]]; then
   LOG_METRIC "max"
-  echo "🛑 Do-it loop: max iterations ($MAX_ITERATIONS) reached. Inspect .do-it/progress.md, then /do-it:review or /do-it:ralph to continue."
+  STOP_REPORT "🛑 The Do-it loop stopped at its ceiling." \
+    "the loop reached the iteration ceiling ($ITERATION/$MAX_ITERATIONS)." \
+    "read .do-it/progress.md, then /do-it:review or /do-it:ralph to continue"
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi
@@ -181,9 +202,9 @@ fi
 
 if [[ $NO_PROGRESS_LIMIT -gt 0 ]] && [[ $STALL_COUNT -ge $NO_PROGRESS_LIMIT ]]; then
   LOG_METRIC "stall"
-  echo "🛑 Do-it loop: no repo change for $STALL_COUNT consecutive iterations — circuit breaker tripped."
-  echo "   Read .do-it/loop-memo.md (Tried & failed) and .do-it/progress.md to see where it got stuck,"
-  echo "   then /do-it:grill the blocker or /do-it:ralph to resume."
+  STOP_REPORT "🛑 The Do-it loop stopped. The no-progress breaker tripped." \
+    "the repository did not change for $STALL_COUNT iterations. The loop makes no progress." \
+    "read .do-it/loop-memo.md (Tried & failed) and .do-it/progress.md, then /do-it:grill the blocker"
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi
@@ -249,7 +270,9 @@ fi
 if [[ -n "$PROMISE_TEXT" ]] && [[ "$COMPLETION_PROMISE" != "null" ]] && [[ -n "$COMPLETION_PROMISE" ]] \
    && [[ "$PROMISE_TEXT" = "$COMPLETION_PROMISE" ]]; then
   LOG_METRIC "complete"
-  echo "✅ Do-it loop: <promise>$COMPLETION_PROMISE</promise> — every spec satisfied. Run /do-it:review to verify."
+  STOP_REPORT "✅ The Do-it loop finished. It emitted the $COMPLETION_PROMISE token." \
+    "the loop reports every spec satisfied and no open change." \
+    "/do-it:review to check it, or /do-it:status for the summary"
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi
@@ -258,7 +281,9 @@ fi
 if [[ -n "$PROMISE_TEXT" ]] && [[ "$PAUSE_PROMISE" != "null" ]] && [[ -n "$PAUSE_PROMISE" ]] \
    && [[ "$PROMISE_TEXT" = "$PAUSE_PROMISE" ]]; then
   LOG_METRIC "pause"
-  echo "⏸  Do-it loop: <promise>$PAUSE_PROMISE</promise> — paused for a human checkpoint. See the last message and .do-it/progress.md (### Needs grill / ### Decision needed). Then: /do-it:grill (or /do-it:review in manual mode), or answer the question; resume with /do-it:ralph."
+  STOP_REPORT "⏸  The Do-it loop stopped. It emitted the $PAUSE_PROMISE token for a human checkpoint." \
+    "a checkpoint needs you. The last message and .do-it/progress.md hold it under '### Needs grill' or '### Decision needed'." \
+    "answer it, or /do-it:grill (or /do-it:review in manual mode), then /do-it:ralph to resume"
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi
@@ -276,7 +301,9 @@ PROMPT_TEXT=$(awk 'i>=2{print; next} /^---$/{i++}' "$RALPH_STATE_FILE" 2>/dev/nu
 
 if [[ -z "$PROMPT_TEXT" ]]; then
   LOG_METRIC "corrupt"
-  echo "⚠️  Do-it loop: state file has no contract body. Stopping loop. Run /do-it:ralph again." >&2
+  STOP_REPORT "⚠️  The Do-it loop stopped. The state file has no contract body." \
+    "the hook read $RALPH_STATE_FILE and found no contract under the frontmatter." \
+    "/do-it:ralph to write the contract again" 2
   rm -f "$RALPH_STATE_FILE"
   exit 0
 fi

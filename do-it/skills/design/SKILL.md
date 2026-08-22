@@ -24,11 +24,11 @@ Three machine-consumed artifacts, no narrative docs. They let F0 render a cohere
 
 ### 1. `.do-it/design/tokens.json`
 
-The three sections are independent — **dispatch color, typography, and spacing as parallel subagents in one message**, then merge the returned JSON.
+The three sections are independent. **Dispatch color, typography, and spacing as parallel subagents in one message.** Then merge the returned JSON.
 
 | Section | Keys | Rules |
 | --- | --- | --- |
-| `color` | `brand.50…900`, `neutral.0…1000`, `semantic.{success,warning,danger,info}.{fg,bg}`, `surface.{background,card,subtle}`, `text.{primary,secondary,muted,inverse}`, `border.{default,muted,focus}` | Every text-on-surface pair verified WCAG AA before saving. A `darkMode` variant at every key path is required. |
+| `color` | `brand.50…900`, `neutral.0…1000`, `semantic.{success,warning,danger,info}.{fg,bg}`, `surface.{background,card,subtle}`, `text.{primary,secondary,muted,inverse}`, `border.{default,muted,focus}` | Check every text-on-surface pair against WCAG AA before you save. A `darkMode` variant at every key path is required. |
 | `typography` | `family.{sans,serif,mono}`, `scale.{display,h1…h4,body-lg,body,small,caption}.{size,lineHeight,weight}`, `weight.{regular,medium,semibold,bold}` | One modular ratio, documented in the file. |
 | `spacing` | `spacing.{0,1,2,3,4,6,8,12,16,24}`, `radius.{none,sm,md,lg,full}` | 4px base unit; no values off the scale. |
 
@@ -48,13 +48,13 @@ Canonical top-level shape — `scripts/design-check.sh` reads exactly this:
 
 `darkMode` carries the **color** subtree only. Typography and spacing do not change between themes; requiring a dark variant of them would fail every valid file.
 
-**The merged tokens are gated before they are written.** The command thread runs:
+**A gate protects the merged tokens before anything writes them.** The command thread runs:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/design-check.sh" <merged-tokens.json>
 ```
 
-Exit 1 → re-dispatch **only the color subagent**, pasting in the failing pairs and their computed ratios. Two repair attempts maximum; on the second failure report the script's raw output and stop. Never write a token file that fails its own gate.
+Exit 1: dispatch **only the color subagent** again, and paste in the failing pairs with their computed ratios. Two repair tries at most. On the second failure, report the script's raw output and stop. Never write a token file that fails its own gate.
 
 ### 2. `.do-it/design/foundation.json`
 
@@ -102,7 +102,7 @@ Run **after F1 renders**, never before. First four land in `.do-it/design/`.
 | Artifact | Content |
 | --- | --- |
 | `personas.md` | 2-4 behavioral personas, exactly one PRIMARY. |
-| `components.md` | One spec per component v1 needs — purpose, variants, states (default/hover/active/focus/disabled/loading/error), tokens, anatomy, behavior, a11y (role, keyboard, SR), screens. Later ones arrive via change proposals. |
+| `components.md` | One spec for each component v1 needs · purpose · variants · states (default/hover/active/focus/disabled/loading/error) · tokens · anatomy · behavior · a11y (role, keyboard, SR) · screens. A later component arrives with a change proposal. |
 | `audit.md` | `references/accessibility-audit.md`, run for real. |
 | `system.md` | Human summary: intent, primary persona, voice, foundations, component index, a11y baseline, non-goals. |
 | `docs/design-system/**` | Mirror of the four above (`system.md` → `overview.md`) plus colors/typography/spacing from `tokens.json`. List in `docs/index.md`. |
@@ -127,6 +127,6 @@ Append one line to `docs/log.md`, shape per `${CLAUDE_PLUGIN_ROOT}/skills/llm-wi
 - ❌ One shared `contracts.ts` when features build in parallel.
 - ❌ Demographic personas. Behavioral only.
 - ❌ Deferring dark mode — tokens exist at design time or never.
-- ❌ An audit PASS without computed contrast ratios. Reading two hexes and judging the ratio is not computing it.
+- ❌ An audit PASS with no computed contrast ratio. To read two hexes and judge the ratio is not to compute it.
 - ❌ Writing `tokens.json` before `scripts/design-check.sh` exits 0 on the merged object.
-- ❌ Widening the three-way token fan-out to include a subagent that writes `foundation.json` — that is a subagent writing `.do-it/**`, and the ban has no exception for speed.
+- ❌ A widened token fan-out that adds a subagent to write `foundation.json`. That is a subagent writing `.do-it/**`, and the ban has no exception for speed.

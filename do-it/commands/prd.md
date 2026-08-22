@@ -8,7 +8,7 @@ allowed-tools: Read, Write, Edit, WebFetch, WebSearch, Bash, Grep, Glob, Task, A
 
 Write the Product Requirements Document the rest of the loop builds against.
 
-Given a URL, the skill reads several public surfaces of that origin in one read-only band — landing, pricing, docs, changelog, help — rather than one page, and tags every feature `observed`, `claimed`, or `inferred` so you can correct the inventory before it becomes §7.1.
+With a URL, the skill reads several public surfaces of that origin in one read-only band · landing · pricing · docs · changelog · help. It reads more than one page. It tags every feature `observed`, `claimed`, or `inferred`, so you can correct the inventory before it becomes §7.1.
 
 **Arguments** — both optional; the skill asks for whatever is missing:
 
@@ -19,7 +19,7 @@ Given a URL, the skill reads several public surfaces of that origin in one read-
 
 Follow `${CLAUDE_PLUGIN_ROOT}/skills/prd-generator/SKILL.md` end to end. Read `${CLAUDE_PLUGIN_ROOT}/skills/prd-generator/references/prd-template.md` before producing the document.
 
-Two things the skill will not let you skip: `project_type` (`software` | `generic`) declared in PRD §1.0, and the 80%-confidence rule — below it, ask rather than guess.
+The skill lets you skip neither of two things. PRD §1.0 must declare `project_type` (`software` or `generic`). The 80%-confidence rule holds: below it, ask rather than guess.
 
 ## Output
 

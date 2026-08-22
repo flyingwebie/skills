@@ -14,7 +14,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/map-codebase/SKILL.md` and follow it. It owns
 
 Mapper subagents write to disk; the orchestrator receives only paths and line counts, never document contents. That context-hygiene rule is the point of the command.
 
-On a bare `/do-it:map` with the Workflow tool available, the mapping phase runs as `workflows/map-codebase.js` — the return shape is enforced by a schema rather than requested in prose, and `CONCERNS.md` runs on a deeper tier than the manifest-reading focuses. **You get a run id immediately; the full map report arrives when the run completes.** Prior-state detection and every question stay here, before dispatch. Without the tool it is the same four subagents in one message, same output.
+On a bare `/do-it:map` with the Workflow tool present, the mapping phase runs as `workflows/map-codebase.js`. A schema then enforces the return shape, in place of a prose block. `CONCERNS.md` runs on a deeper tier than the manifest-reading focuses. **You get a run id at once. The full map report arrives when the run completes.** Prior-state detection and every question stay here, before the dispatch. Without the tool, the same four subagents run in one message, with the same output.
 
 ## Flags
 

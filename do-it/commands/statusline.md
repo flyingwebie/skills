@@ -8,9 +8,9 @@ allowed-tools: Bash, Read
 
 Claude Code does **not** let a plugin ship a top-level `statusLine` — only the `agent` and `subagentStatusLine` keys from a plugin's `settings.json` are honored. So the Do-it status line (`statusline.sh`) has to be registered in **your own** settings file. This command does that, pointing at the plugin's installed script path.
 
-**Default is user scope** (`~/.claude/settings.json`). Claude Code generally only runs a status-line command from **user** settings — a `statusLine` placed in a project's `.claude/settings.json` is usually ignored (it would let any cloned repo run a command), so user scope is what actually works. `--project` is offered for completeness but is not recommended.
+**The default is user scope** (`~/.claude/settings.json`). Claude Code usually runs a status-line command from **user** settings only. It usually ignores a `statusLine` in a project's `.claude/settings.json`, because that would let any cloned repo run a command. User scope is what works. `--project` exists for completeness, and we do not recommend it.
 
-It takes effect on your **next interaction** (the status line never renders until the next message), and requires that you've accepted the workspace **trust** prompt.
+It takes effect on your **next interaction**. The status line never renders until the next message. You must also accept the workspace **trust** prompt.
 
 ## Process
 

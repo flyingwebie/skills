@@ -9,7 +9,7 @@ Every SVG in this directory follows this file. Read it before drawing anything.
 - **Text is `<text>`, never paths.** It must be selectable and re-editable.
 - Set `width`, `height`, **and** `viewBox` on the root `<svg>`, plus `xmlns="http://www.w3.org/2000/svg"`.
 - Opaque background: a full-bleed `<rect>` in the canvas colour as the first child. These get rasterised to PNG for publishing — a transparent background renders black on dark backgrounds.
-- No text smaller than **16px** at the stated canvas size. These are read on phones.
+- No text smaller than **16px** at the stated canvas size. People read these on a phone.
 - Never rely on colour alone to carry meaning — pair it with a label, an icon shape, or position.
 
 ## Palette
@@ -30,7 +30,7 @@ Every SVG in this directory follows this file. Read it before drawing anything.
 | `red` | `#EF4444` | refuted / red gate / blocked |
 | `violet` | `#A78BFA` | autonomous loop, subagents |
 
-Dark canvas throughout. These are published on Medium, which shows both themes, and a dark card with a light border reads correctly in both.
+Use a dark canvas throughout. These publish on Medium, which shows both themes. A dark card with a light border reads correctly in both.
 
 ## Style
 
@@ -44,4 +44,4 @@ Dark canvas throughout. These are published on Medium, which shows both themes, 
 
 ## Accuracy
 
-These illustrate a real tool. Do not invent commands, filenames, or steps. Everything you draw must appear in the brief you were given. If a brief seems to be missing something, draw only what is there.
+These show a real tool. Do not invent a command, a filename, or a step. Everything you draw must appear in the brief in your prompt. When a brief looks incomplete, draw only what it holds.

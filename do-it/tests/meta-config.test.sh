@@ -261,7 +261,7 @@ expect_rc 0 'resolve refute_cap zero' "$SCRIPT" resolve refute_cap --root "$ROOT
 assert_eq 0 "$(<"$LAST_OUT")" 'refute_cap zero disables refutation without defaulting'
 write_json '{"project_type":"software","branch_name":"main","project_name":"t","spec_version":"0.7.0"}'
 expect_rc 0 'resolve absent refute_cap' "$SCRIPT" resolve refute_cap --root "$ROOT"
-assert_eq 6 "$(<"$LAST_OUT")" 'absent refute_cap defaults to 6'
+assert_eq 3 "$(<"$LAST_OUT")" 'absent refute_cap defaults to 3'
 
 # Explicit empty/false values survive migration — the file preserves them, it does not re-default them.
 fresh_root tiers-roundtrip

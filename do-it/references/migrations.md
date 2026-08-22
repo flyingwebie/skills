@@ -4,7 +4,7 @@
 
 ## Before touching anything
 
-1. Report exactly what was found:
+1. Report exactly what you found:
 
 ```
 Found prior planning state:

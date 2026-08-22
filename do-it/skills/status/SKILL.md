@@ -45,7 +45,7 @@ Missing `spec_version` displays `legacy — run /do-it:config` even though the r
 
 **Features.** Match each PRD §7 feature to a change folder by ID prefix (`F2` → `2026-05-26-F2-*`). In `archive/` → `✓`. In `changes/` → `→`. No folder → `⋯`. Progress = `[x]` count vs total in that change's `tasks.md`.
 
-**Current change** = most recently dated open one. List its tasks with state + layer tag, mark the next unchecked one, and report the UI-first gate: PASS if `tasks.md` carries `<!-- gate-passed: YYYY-MM-DD -->`, PENDING otherwise. Layer tags and gate position: `${CLAUDE_PLUGIN_ROOT}/references/layer-ordering.md`.
+The **current change** is the open one with the most recent date. List its tasks with a state and a layer tag. Mark the next unchecked one. Report the UI-first gate: PASS when `tasks.md` carries `<!-- gate-passed: YYYY-MM-DD -->`, and PENDING otherwise. `${CLAUDE_PLUGIN_ROOT}/references/layer-ordering.md` holds the layer tags and the gate position.
 
 **Coverage** per domain = delivered / declared. Declared: `### Requirement:` headings in `.do-it/specs/<domain>/spec.md`. Delivered: `## ADDED Requirements` blocks in archived deltas at `.do-it/changes/archive/*/specs/<domain>/spec.md`.
 
@@ -114,4 +114,4 @@ Sub-views `changes`, `specs`, `gates` render only the matching section of that t
 - ❌ Calling subagents. Cheap and direct.
 - ❌ Reading all of `progress.md` instead of the tail grep above.
 - ❌ Re-deriving what an artifact already states.
-- ❌ Running tests or builds. Status reports state; it does not verify it.
+- ❌ A run of the tests or the build. Status reports the state. It does not check the state.

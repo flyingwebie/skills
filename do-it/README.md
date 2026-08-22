@@ -15,11 +15,11 @@ Point a coding agent at "build me an MVP" and you get the same three failures ev
 
 **It forgets.** Twenty iterations in, the context window has rolled over and the agent is re-deriving decisions it made on iteration three.
 
-**It lies — usually to itself.** "Tests pass, committed." Nobody checked. The agent that wrote the report is the agent being graded, and by the time the defect surfaces there are seven tasks stacked on top of it.
+**It lies, and usually to itself.** "Tests pass, committed." Nobody checked. The agent that wrote the report is the agent being graded. By the time the defect surfaces, seven tasks sit on top of it.
 
 **It never stops.** Or it stops too early, on a feeling. "I think that covers the requirements" is not a completion criterion.
 
-Do-it is a set of skills, commands, hooks and scripts that fix those three specifically: **state lives on disk**, **verification is arithmetic**, and **the stop condition is an exit code**.
+Do-it is a set of skills, commands, hooks, and scripts that fix those three. **State lives on the disk.** **A check is arithmetic.** **The stop condition is an exit code, and it always says why.**
 
 ## What it actually is
 
@@ -39,16 +39,16 @@ Everything it knows is a file in `.do-it/`. Delete the conversation, `/clear`, c
 
 One pass through the loop:
 
-1. **`/do-it:prd`** — a PRD, with a §7.1 feature list that becomes the backlog. Given a URL to clone, it reads pricing, docs and changelog, not just the landing page, and tags every feature `observed` / `claimed` / `inferred` so you can correct it.
-2. **`/do-it:grill`** — six adversarial lenses attack the spec in parallel, then a refuter must *quote the text that already answers a finding* before it can drop it. Only survivors become questions for you. Cheap to fix here, expensive after code exists.
-3. **`/do-it:design`** — tokens, an F0 foundation manifest, entity contracts. Contrast ratios are computed by a script, not asserted by a model.
+1. **`/do-it:prd`** — a PRD, with a §7.1 feature list that becomes the backlog. With a URL to clone, it reads the pricing, the docs, and the changelog, not the landing page alone. It tags every feature `observed`, `claimed`, or `inferred`, so you can correct it.
+2. **`/do-it:grill`** — three adversarial lenses carry six attacks against the spec, in parallel. Then a refuter must *quote the text that already answers a finding* before it may drop that finding. Only a survivor becomes a question for you. A fix is cheap here, and expensive once code exists.
+3. **`/do-it:design`** — tokens, an F0 foundation manifest, and entity contracts. A script computes each contrast ratio. No model asserts one.
 4. **`/do-it:build`** — the runnable app shell appears in **iteration 1**. Then shared components. Then features, each as a vertical slice.
-5. **`/do-it:review`** — two reviewers in parallel at the end of a feature, and a skeptic in front of any finding that would change the verdict.
+5. **`/do-it:review`** — two reviewers, in parallel, at the end of a feature. A skeptic then checks any finding that would change the verdict, inline, with no extra agent.
 6. **`/do-it:iterate`** — root cause only. A test that caught a bug is never the thing that gets edited.
 
 `/do-it:loop` runs that unattended until `scripts/loop-guard.sh` says complete, blocked, or ceiling.
 
-## Build fast, verify continuously, judge once
+## Build fast, check continuously, judge once
 
 ![What checks what](./assets/verification.svg)
 
@@ -67,7 +67,7 @@ Three things that used to be assertions are now arithmetic:
 | Script | What it stopped us trusting |
 | --- | --- |
 | `scripts/verify-report.sh` | a build report written by the agent being graded. Re-derives the sha, the one-commit rule, the Iron Law's test file, and the credential scan straight from git. |
-| `scripts/design-check.sh` | "every fg/bg pair verified WCAG AA". Computes ~40 contrast ratios across light and dark, plus the 4px grid, the radius scale, and the type budgets. |
+| `scripts/design-check.sh` | "check every fg/bg pair against WCAG AA". It computes about 40 contrast ratios, across light and dark. It also checks the 4px grid, the radius scale, and the type budgets. |
 | `review-work` Step 2a | one reviewer's claim going straight to an unchecked box. A read-only skeptic must name a **specific** mitigation, with a location, before a finding leaves the verdict. |
 
 ## The Iron Law (software projects)
@@ -76,15 +76,15 @@ Three things that used to be assertions are now arithmetic:
 NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 ```
 
-If code is written before the test, **delete it**. Not "keep it as reference", not "adapt it". Lifted verbatim from obra/superpowers because the discipline is what stops the rationalization.
+When you write the code before the test, **delete the code**. Not "keep it as reference", and not "adapt it". This comes from obra/superpowers word for word, because the discipline is what stops the rationalization.
 
-Since v0.13 it is also checked: `verify-report.sh` refuses a commit whose diff contains no test file. It says plainly what that proves — *a test file in the diff is evidence of test-alongside, not proof of test-first* — because a gate that overclaims is worse than no gate.
+Since v0.13 a script also checks it. `verify-report.sh` refuses a commit whose diff holds no test file. It states plainly what that proves: *a test file in the diff is evidence of test-alongside, not proof of test-first*. A gate that overclaims is worse than no gate.
 
 ## First paint
 
-Every UI project starts with `F0-foundation`: the runnable application shell appears in **iteration 1**, then token-backed shared primitives render in a `/__preview` gallery. F1 and backend work do not begin until that base passes its gate and archives.
+Every UI project starts with `F0-foundation`. The runnable application shell appears in **iteration 1**. Then the token-backed shared primitives render in a `/__preview` gallery. F1 and the backend work wait until that base passes its gate and archives.
 
-The preview boots once and stays warm for the whole run. Every `ui-*` task screenshots itself against it, so a component that compiles but renders blank is a **failed gate**, not a surprise three tasks later. → [`references/first-paint.md`](./references/first-paint.md)
+The preview boots once, and it stays warm for the whole run. Every `ui-*` task screenshots itself against it. A component that compiles and renders blank is a **failed gate**, not a surprise three tasks later. → [`references/first-paint.md`](./references/first-paint.md)
 
 ## Parallel bands
 
@@ -96,9 +96,9 @@ The preview boots once and stays warm for the whole run. Every `ui-*` task scree
 Subagents write CODE. The loop thread writes BOOKKEEPING.
 ```
 
-A build subagent touches source, tests, its own commit, and its own screenshot, **inside its own worktree** — never shared `.do-it/**`, `AGENTS.md`, or `docs/**`. The loop thread verifies every report, then rewrites shared state once per band.
+A build subagent touches the source, the tests, its own commit, and its own screenshot, **inside its own worktree**. It never touches shared `.do-it/**`, `AGENTS.md`, or `docs/**`. The loop thread checks every report, and then rewrites the shared state once per band.
 
-This is not fussiness. `git worktree add` shares the *repository*, not the *working tree*, so `.do-it/` is a separate diverging copy per worktree — two subagents ticking boxes in "the same" `tasks.md` are ticking two different files, and one silently wins at merge. Width is `min(qualifying tasks, subagent_concurrency, 5)`. → [`references/parallel-loop.md`](./references/parallel-loop.md)
+This is not fussiness. `git worktree add` shares the *repository*, not the *working tree*. `.do-it/` is a separate diverging copy in each worktree. Two subagents that tick a box in "the same" `tasks.md` tick two different files, and one quietly wins at the merge. The width is `min(qualifying tasks, subagent_concurrency, 5)`. → [`references/parallel-loop.md`](./references/parallel-loop.md)
 
 ## Autonomous: `/do-it:loop`
 
@@ -109,7 +109,9 @@ This is not fussiness. `git worktree add` shares the *repository*, not the *work
 /do-it:loop stop     end the run
 ```
 
-**The stop condition is a script, not a vibe.** `scripts/loop-guard.sh` reads open changes, unchecked tasks, gate state, the last verdict, PRD features with no change folder, and a content-sensitive repo hash, then exits `0` (keep going), `10` (complete), or `20` (blocked / stalled / ceiling). The loop obeys the exit code. The guard also owns the ceiling, the no-progress breaker, and blocked states.
+**The stop condition is a script, not a feeling.** `scripts/loop-guard.sh` reads six things · open changes · unchecked tasks · the gate state · the last verdict · PRD features with no change folder · a content-sensitive repo hash. It then exits `0` (keep going), `10` (complete), or `20` (blocked, stalled, or at the ceiling). The loop obeys the exit code. The guard also owns the ceiling, the no-progress breaker, and the blocked states.
+
+**Every stop says why.** The guard prints `exit_code`, `stop_class`, `reason`, and `next`. The loop prints those lines to you, word for word, before it ends. You never get a silent stop, and you always get the command that clears it.
 
 Three settings, asked once at launch, decide when it hands back: `review_mode`, `safety_stops`, `autonomy_level`. The deliberate human checkpoint is `/do-it:grill`.
 
@@ -181,7 +183,7 @@ Code-first is the default: `knowledge_maintenance: false`. Product gates stay st
 
 ## Designer-led workflow (UI-first, adapter pattern)
 
-Set `frontend_first: true` in the PRD's §1.0 metadata and backend code is blocked until that feature's UI passes its gate. **No throwaway prototypes:** every component you build is the real, shipping one. Data hooks point at a swappable source — fixtures on day one, the real API on day N — and the components above the hook never change.
+Set `frontend_first: true` in the PRD's §1.0 metadata. The backend code then waits until that feature's UI passes its gate. **No throwaway prototype:** every component you build is the real, shipping one. A data hook points at a swappable source · fixtures on day one · the real API on day N. The components above the hook never change.
 
 ```
 src/components/…   real, ships — imports from hooks/
@@ -200,13 +202,13 @@ F1+: ui-types → ui-fixtures → ui-component → ui-wire
 
 Three one-shot commands can dispatch a plugin-shipped orchestration script instead of hand-dispatching subagents: `/do-it:build --workflow`, `/do-it:map`, `/do-it:retrospect`. What that buys is real but narrow — schema-validated returns on the edges between agents, and per-node model tiering.
 
-**`/do-it:loop` and `/do-it:ralph` never dispatch one.** A background run has nothing to await into under the Stop hook; nothing on disk records a band in flight, so the next iteration would fire a second concurrent band into the same worktree; and a background writer racing the bookkeeper breaks the one rule the parallel loop rests on.
+**`/do-it:loop` and `/do-it:ralph` never dispatch one.** Three reasons, and each one is enough. Under the Stop hook a background run has nothing to await into. Nothing on the disk records a band in flight. The next iteration would fire a second concurrent band into the same worktree. A background writer that races the bookkeeper breaks the one rule the parallel loop rests on.
 
-If the Workflow tool is absent, or the host refuses a plugin-shipped script path, every command falls back to the `Task` path unchanged. **Nothing in Do-it is workflow-only.** → [`references/workflow-dispatch.md`](./references/workflow-dispatch.md)
+The Workflow tool is absent, or the host refuses a plugin-shipped script path? Every command then falls back to the `Task` path, unchanged. **Nothing in Do-it needs a workflow.** → [`references/workflow-dispatch.md`](./references/workflow-dispatch.md)
 
 ## Model tiers
 
-`_meta.json.model_tiers` maps a layer tag to a model. Shipped defaults move cost in **one direction only**: `ui-types` and `ui-fixtures` run on the cheapest tier because their correctness is proved by a command, not by reading. Everything else inherits your session model, and no layer defaults to an expensive one — a plugin update must not silently change what your migrations cost. → [`references/model-tiers.md`](./references/model-tiers.md)
+`_meta.json.model_tiers` maps a layer tag to a model. A shipped default moves cost in **one direction only**. `ui-types` and `ui-fixtures` run on the cheapest tier, because a command proves their correctness, and no reader has to. Everything else inherits your session model. No layer defaults to an expensive one, because a plugin update must never quietly change what your migration costs. → [`references/model-tiers.md`](./references/model-tiers.md)
 
 ## House voice
 
@@ -222,7 +224,7 @@ Tokens written are tokens re-read — `progress.md`, the memo, and `docs/` come 
 🔄 LOOP ● iter 3/20 ▰▱▱▱▱▱▱▱ · active · ⏳7m · auto:balanced
 ```
 
-Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtime and ages on its own — `active` (< 45s), `quiet` (< 3m), `idle — may be stopped` (≥ 3m) — so a stalled loop becomes visible without you asking.
+Line 3 shows only while a loop runs. Its `●` dot follows the transcript's mtime, and it ages on its own · `active` under 45s · `quiet` under 3m · `idle — may be stopped` at 3m or more. A stalled loop becomes visible on its own. You do not have to ask.
 
 ## Migration
 
@@ -249,8 +251,8 @@ Five suites: `meta-config`, `verify-report`, `design-check`, `loop-guard-foundat
 | [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | `/do-it:map` — parallel subagents → 7 codebase files |
 | [owl-listener/designer-skills](https://github.com/owl-listener/designer-skills) | Behavioral personas, visual hierarchy, a11y audit, Hicks's/Fitts's laws |
 | [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) | `docs/` is LLM-owned — index, log, entity pages |
-| [caveman](https://github.com/juliusbrussee/caveman) | The compressed house voice every artifact is written in |
+| [caveman](https://github.com/juliusbrussee/caveman) | The compression that shaped the RECORD class in the house voice |
 
 ## License
 
-MIT. Built on the shoulders of Jesse Vincent, Matt Pocock, Geoffrey Huntley, snarktank, Fission AI, the gsd-build authors, owl-listener, and Andrej Karpathy.
+MIT. It stands on the work of Jesse Vincent · Matt Pocock · Geoffrey Huntley · snarktank · Fission AI · the gsd-build authors · owl-listener · Andrej Karpathy.

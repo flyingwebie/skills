@@ -6,9 +6,9 @@ The dispatch contract for `workflows/build-band.js`. General rules for every wor
 
 ## The preflight — five clauses, in order
 
-1. **Not a bare `/do-it:build`** (i.e. running inside a loop) → Step 8, unchanged. Stop here.
+1. **Not a bare `/do-it:build`**, which means it runs inside a loop → Step 8, unchanged. Stop here.
 2. **`--workflow` not passed** → Step 8. The path is opt-in, and stays opt-in: a silently preferred path is a fallback that rots unnoticed.
-3. **`Workflow` absent, the probe has not passed on this host, or a capture tool the band needs is missing** → Step 8, unchanged, noted once in the memo.
+3. **Any of these** → Step 8, unchanged, noted once in the memo · `Workflow` is absent · the probe has not passed on this host · a capture tool the band needs is missing.
 4. Otherwise resolve `${CLAUDE_PLUGIN_ROOT}` to a literal absolute path and dispatch.
 5. **Any Workflow error**, including a refused `scriptPath` → Step 8, unchanged, noted once in the memo. Never retry, never wait.
 
@@ -32,7 +32,7 @@ Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/build-band.js",
 
 ## `isolation: 'worktree'` is never used
 
-Workflow's own isolation creates a **fresh temporary** worktree, auto-removed if unchanged. Do-it needs a **named, branch-pinned** tree whose commits survive to archive and to a human's merge. Turning it on would discard the tree of a change that produced no diff, or strand real commits on an anonymous branch nobody merges.
+Workflow's own isolation creates a **fresh temporary** worktree, and it removes that tree when nothing changed. Do-it needs a **named, branch-pinned** tree. Its commits must survive to the archive and to a human's merge. To turn Workflow isolation on would discard the tree of a change that produced no diff. It would also strand real commits on an anonymous branch that nobody merges.
 
 The loop thread's worktrees already provide the isolation that matters: each worker's `typecheck`, `lint`, `test`, and `security-check.sh --worktree` scan only its own change.
 
@@ -44,15 +44,15 @@ The run is background; only a runId and a completion notification are guaranteed
 BAND_RESULT {"today":"…","band":[{"task":"…","cwd":"…","baseSha":"…","layer":"…","report":{…},"reason":null}]}
 ```
 
-`reason` is `null` for a green task and a short string for a red one, computed with the same precedence as build-loop Step 6b.
+`reason` is `null` for a green task, and a short string for a red one. Compute it with the precedence of build-loop Step 6b.
 
-On completion the loop thread parses that line and runs **Step 6 exactly as on the Task path** — `verify-report.sh` per task with that task's `baseSha`, then bookkeeping. Nothing is skipped because a schema validated the shape: a schema proves the report is well-formed, never that it is true.
+On completion the loop thread parses that line. It then runs **Step 6 exactly as on the Task path** · `verify-report.sh` per task, with that task's `baseSha` · the bookkeeping. Skip nothing because a schema validated the shape. A schema proves the report is well-formed. It never proves the report is true.
 
 **Do not run `loop-guard.sh` or start another band before the completion notification arrives.**
 
 ## Acceptance test
 
-Before relying on this path on a new host: run one real **one-task** band and confirm the loop thread reads the reports back from `BAND_RESULT`. If it cannot, the path does not work here — use Step 8.
+Before you trust this path on a new host, run one real **one-task** band. Confirm that the loop thread reads the reports back from `BAND_RESULT`. When it cannot, the path does not work here. Use Step 8.
 
 ## What the band never does
 

@@ -14,7 +14,7 @@ A build subagent may touch source, tests, and its own git commit **inside its ow
 
 One writer for shared state means the interesting race does not exist. Everything below follows from it.
 
-**Why this is not negotiable:** `git worktree add` shares the *repository* (`.git`), not the *working tree*. `.do-it/` is working-tree state, so each worktree holds a **separate, diverging copy** — two subagents ticking boxes in "the same" `tasks.md` are ticking two different files, and one branch's copy silently wins at merge. Bookkeeping converges only when exactly one process, in the main tree, owns it.
+**Why this is not negotiable:** `git worktree add` shares the *repository* (`.git`). It does not share the *working tree*. `.do-it/` is working-tree state, so each worktree holds a **separate, diverging copy**. Two subagents that tick a box in "the same" `tasks.md` tick two different files. At the merge, one branch's copy quietly wins. The bookkeeping converges only when exactly one process owns it, in the main tree.
 
 ## Bands — the unit of fan-out
 
@@ -50,7 +50,7 @@ A band is a maximal run of consecutive unchecked tasks where **every task after 
 
 ## Worktrees are mandatory above width 1
 
-Two subagents committing in one working tree corrupt each other: `index.lock` contention, interleaved staging, commits carrying the other's files. Worse, the gates lie — `security-check.sh --worktree`, `typecheck_cmd`, `lint_cmd`, and `test_cmd` all scan the **whole tree**, so in a shared tree each worker's "green" includes its siblings' half-finished edits.
+Two subagents that commit in one working tree corrupt each other · `index.lock` contention · interleaved staging · a commit that carries the other's files. Worse, the gates lie. `security-check.sh --worktree`, `typecheck_cmd`, `lint_cmd`, and `test_cmd` all scan the **whole tree**. In a shared tree each worker's "green" covers its siblings' half-finished edits.
 
 Isolated worktrees fix both: each worker's gates scan only its own change. That is what makes a per-worker green mean something.
 
@@ -62,7 +62,7 @@ Serial mode stacks features: `feat/F2` branches off `feat/F1`'s HEAD.
 
 **A band cannot stack** — its changes start at the same moment. In a band, every change branches off `git merge-base <base-branch> HEAD`, **not** current HEAD.
 
-The trade, plainly: you merge N independent branches instead of one stack, and two features touching one file conflict at merge time. In exchange, N features build at once. Record which mode produced a branch in `progress.md` at change start.
+The trade, plainly. You merge N independent branches in place of one stack. Two features that touch one file conflict at the merge. In exchange, N features build at once. Record which mode produced a branch in `progress.md`, at the start of the change.
 
 ## The barriers
 
@@ -77,9 +77,9 @@ All in the loop thread, in the main tree, with no build subagent in flight:
 | **`_meta.json` writes** | Single-writer. |
 | **Dependency installs** | A worker needing a new package reports `checkpoint: needs-dep <name>`; the thread installs it between bands. |
 
-Dispatch a band → **await all of it** → refute every report → apply every report → then evaluate barriers. Never start a second band with reports unapplied: an unapplied report is an unticked box, and the next band picks the same task again.
+Dispatch a band → **await all of it** → refute every report → apply every report → then evaluate the barriers. Never start a second band with a report unapplied. An unapplied report is an unticked box, and the next band picks the same task again.
 
-**Refute before you apply.** The loop thread runs `scripts/verify-report.sh` once per report (build-loop Step 6a) with **that task's own base sha**, captured at dispatch. A band-wide base is wrong: within one change the branch gains a commit per task, so every task after the first would show more than one commit and be refuted. Capture one sha per task, immediately before dispatching it.
+**Refute before you apply.** The loop thread runs `scripts/verify-report.sh` once per report (build-loop Step 6a), with **that task's own base sha**, captured at the dispatch. A band-wide base is wrong. Inside one change the branch gains a commit per task. Every task after the first would then show more than one commit, and the script would refute it. Capture one sha per task, immediately before you dispatch it.
 
 ## Shared-file hazards
 

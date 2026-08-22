@@ -10,7 +10,7 @@ Do-it's source-of-truth model is borrowed from [Fission-AI/OpenSpec](https://git
 ```
 
 - **You never edit `specs/` directly.** Specs are a consequence of merged changes.
-- **You always work in `changes/<id>/`.** When the change passes review, it's archived and its delta is merged into `specs/`.
+- **You always work in `changes/<id>/`.** When the change passes its review, the loop archives it and merges its delta into `specs/`.
 
 ## Spec file format
 
@@ -164,7 +164,7 @@ The system SHALL allow users to authenticate with email/password OR a supported 
 
 ## The three delta operations
 
-When a change is archived, its `specs/` delta is merged into `.do-it/specs/`:
+When the loop archives a change, it merges that change's `specs/` delta into `.do-it/specs/`:
 
 | Section | Behavior on archive |
 |---|---|
@@ -184,7 +184,7 @@ The change folder doesn't need all four files. `/do-it:build` figures out the ri
 
 ## When you query Do-it about "what does this system do?"
 
-Answer is: read `.do-it/specs/`. Only the specs are authoritative. Don't read changes — those are proposals in flight.
+The answer: read `.do-it/specs/`. Only the specs carry authority. Do not read the changes. Those are proposals in flight.
 
 When you query "what's currently in progress?", answer is: list `.do-it/changes/` (excluding archive). Each folder is one open change.
 
