@@ -4,7 +4,7 @@
 
 Build exactly ONE task, then stop.
 
-**Change:** `{change-id}` — `.do-it/changes/{change-id}/`
+**Change:** `{change-id}` · `.do-it/changes/{change-id}/`
 **Task:** `{task-id}`: {task text verbatim from tasks.md, with layer tag and acceptance criteria}
 **Work in:** `{cwd}` — the change's worktree if one exists, else repo root. All edits and commits happen here.
 **Meta:** `.do-it/specs/_meta.json` — take `test_cmd` / `typecheck_cmd` / `lint_cmd` / `commit_convention` from it. Do not re-infer.
@@ -38,9 +38,9 @@ $test_cmd
 ```
 
 - Red → fix root cause, re-run. Never commit red, soften a test, or add a suppression comment.
-- `security-check.sh` exit 1 = credential in your diff. Remove it, move it to the env/secret store, and tell the dispatcher **it needs rotating** — deleting it from the diff does not un-leak it.
+- `security-check.sh` exit 1 means a credential sits in your diff. Remove it. Move it to the environment or the secret store. Tell the dispatcher **it needs a rotation** — to delete it from the diff does not un-leak it.
 - `[WARN]` does not block. Copy verbatim into your summary.
-- Red after two honest attempts → stop, report `checkpoint:`, do not commit.
+- Red after two honest tries → stop, report `checkpoint:`, and do not commit.
 
 ## Screenshot (`ui-foundation` / `ui-component` / `ui-wire`)
 

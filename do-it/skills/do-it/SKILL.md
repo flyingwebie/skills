@@ -6,9 +6,9 @@ version: 0.3.0
 
 # Do-it for Codex
 
-Codex entry point. Pick the workflow from the request and project state, then read its file completely before acting. Invocation is `$do-it <workflow> [arguments]`; the rest of the prompt is the arguments. Paths below are relative to this file, under `../../commands/`.
+The Codex entry point. Pick the workflow from the user's words and from the project state. Read its file completely before you act. The invocation is `$do-it <workflow> [arguments]`, and the rest of the prompt holds the arguments. The paths below are relative to this file, under `../../commands/`.
 
-| Request | File |
+| The user wants | File |
 | --- | --- |
 | choose the next step | `do.md` |
 | create or update the PRD | `prd.md` |
@@ -26,9 +26,9 @@ Codex entry point. Pick the workflow from the request and project state, then re
 | show project status | `status.md` |
 | extract lessons | `retrospect.md` |
 
-Reading a command file in Codex:
+How to read a command file in Codex:
 
-- Resolve `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}` to this plugin's installed root; `@path` means read that file; `$ARGUMENTS` / `$1` come from the request.
+- Resolve `${CLAUDE_PLUGIN_ROOT}` and `${PLUGIN_ROOT}` to this plugin's installed root. `@path` means read that file. `$ARGUMENTS` and `$1` come from the user's own words.
 - Map `Task` to Codex subagents and `AskUserQuestion` / `TodoWrite` / `WebSearch` to the nearest Codex capability — never weaken a check because a tool name differs.
 - Preserve approval boundaries: a legacy `allowed-tools` list is not permission to bypass the Codex sandbox or approval policy.
 

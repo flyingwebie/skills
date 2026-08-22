@@ -1,23 +1,33 @@
 #!/usr/bin/env bash
-# doc-budget.sh — enforce the artifact caps in references/voice.md.
+# doc-budget.sh — enforce the artifact caps and the voice in references/voice.md.
 # Deterministic, zero LLM tokens. Run it instead of asking a model "is this too long?".
 #
 # Usage:
-#   doc-budget.sh [--root DIR] [--fix-hint]
+#   doc-budget.sh [--root DIR] [--fix-hint] [--no-ste]
 #
-# Exit: 0 = every artifact within cap, 1 = one or more over cap.
-# Output: one line per finding, caveman format:  path  N/CAP lines  — what to cut
+# Exit: 0 = every artifact within cap and in voice, 1 = one or more findings.
+# Output: one line for each finding.
+#
+# Two gates run here:
+#   cap    the line caps of references/voice.md § Caps
+#   voice  scripts/ste-check.sh over the prose files (docs/**, AGENTS.md)
+#
+# A RECORD line is data, not English, so the voice gate does not read
+# .do-it/progress.md or .do-it/loop-memo.md.
 
 set -uo pipefail
 
 ROOT="."
 FIX_HINT=0
+STE=1
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)     ROOT="${2:-.}"; shift 2 ;;
     --fix-hint) FIX_HINT=1; shift ;;
-    -h|--help)  sed -n '2,12p' "$0"; exit 0 ;;
+    --no-ste)   STE=0; shift ;;
+    -h|--help)  sed -n '2,20p' "$0"; exit 0 ;;
     *)          echo "doc-budget: unknown arg $1" >&2; exit 2 ;;
   esac
 done
@@ -74,10 +84,32 @@ if [ -f ".do-it/progress.md" ]; then
   fi
 fi
 
+# ── voice: ASD-STE100 over the prose files ────────────────────────────────
+# The cap gate asks "is it too long?". This gate asks "is it the house voice?".
+# Both are findings, and both count the same as a lint error.
+if [ "$STE" -eq 1 ] && [ -x "$SELF_DIR/ste-check.sh" ]; then
+  PROSE=""
+  [ -f "AGENTS.md" ] && PROSE="AGENTS.md"
+  for f in docs/*.md docs/entities/*.md docs/concepts/*.md docs/synthesis/*.md; do
+    [ -e "$f" ] || continue
+    PROSE="$PROSE $f"
+  done
+  if [ -n "$PROSE" ]; then
+    # shellcheck disable=SC2086
+    STE_OUT=$("$SELF_DIR/ste-check.sh" $PROSE 2>/dev/null)
+    STE_RC=$?
+    if [ "$STE_RC" -eq 1 ]; then
+      printf '%s\n' "$STE_OUT" | grep -v '^ste-check:' | sed 's/$/  — references\/voice.md/'
+      N=$(printf '%s\n' "$STE_OUT" | grep -c '^[^ ].*:[0-9]*  ')
+      FINDINGS=$((FINDINGS + N))
+    fi
+  fi
+fi
+
 if [ "$FINDINGS" -eq 0 ]; then
-  echo "doc-budget: clean"
+  echo "doc-budget: clean — caps and voice"
   exit 0
 fi
 
-echo "doc-budget: $FINDINGS over cap"
+echo "doc-budget: $FINDINGS findings"
 exit 1

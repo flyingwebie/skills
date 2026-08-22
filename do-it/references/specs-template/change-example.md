@@ -84,7 +84,7 @@ Each task is a vertical slice: one failing test (software) or one acceptance cri
 
 `<!-- par -->` marks a task the loop MAY build in parallel with the unchecked task above it. Declared by whoever wrote the task list, never inferred — see `${CLAUDE_PLUGIN_ROOT}/references/parallel-loop.md`.
 
-`## Notes for the loop` is scratch space, capped at **5 lines**. Anything durable — a convention, a repo fact, a decision that outlives this change — goes to `AGENTS.md` instead, subject to its admission threshold (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`).
+`## Notes for the loop` is scratch space, with a cap of **5 lines**. Anything durable goes to `AGENTS.md` instead · a convention · a repo fact · a decision that outlives this change. Its admission threshold applies (`${CLAUDE_PLUGIN_ROOT}/skills/retrospect/references/agents-md-template.md`).
 
 As each task completes, `/do-it:build` checks the box and appends an outcome fragment of **≤6 words**. Fragments only, no sentences:
 
@@ -111,7 +111,7 @@ The delta. See `openspec-model.md` for the three section semantics (ADDED / MODI
 (usually empty)
 ```
 
-When `/do-it:review` returns PASS and `/do-it:build` (or the loop) archives the change, this delta is applied to `.do-it/specs/<domain>/spec.md` and the change folder is moved to `.do-it/changes/archive/`.
+`/do-it:review` returns PASS. Then `/do-it:build` (or the loop) archives the change. It merges this delta into `.do-it/specs/<domain>/spec.md`, and it moves the change folder to `.do-it/changes/archive/`.
 
 ## What does NOT go in a change folder
 

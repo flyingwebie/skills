@@ -1,7 +1,7 @@
 {
   "name": "do-it",
-  "version": "0.13.0",
-  "description": "Code-first MVP delivery with safe config migration, mandatory UI shell/component foundation before F1, parallel TDD bands, and optional knowledge maintenance.",
+  "version": "0.14.0",
+  "description": "Code-first, spec-driven MVP builder. v0.14 makes every loop stop state its reason and its next command, cuts review agents without cutting a single mechanical check, and puts the whole plugin into ASD-STE100 Simplified Technical English, enforced by scripts/ste-check.sh.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://flyingweb.ie"
@@ -18,7 +18,11 @@
     "code-first",
     "config-migration",
     "first-paint",
-    "parallel"
+    "parallel",
+    "asd-ste100",
+    "simplified-technical-english",
+    "ste",
+    "stop-reason"
   ],
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",

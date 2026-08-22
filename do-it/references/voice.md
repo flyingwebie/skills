@@ -1,76 +1,117 @@
-# Do-it Voice — caveman core
+# Do-it Voice — ASD-STE100
 
-How Do-it writes. Applies to **every** artifact the loop produces and every report a subagent returns.
+How Do-it writes. It applies to every artifact the loop produces. It applies to every report a subagent
+returns. It applies to every sentence an agent says to the user.
 
-Distilled from [caveman](https://github.com/juliusbrussee/caveman). Tokens written are tokens re-read: `progress.md`, the memo, `docs/`, and every subagent report get read back on later iterations. Verbose artifacts tax every future iteration, forever.
+The standard is [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/). It is the controlled
+English of aircraft manuals. One word has one meaning. One sentence has one instruction. A tired reader, or a
+reader in a hurry, still gets it right the first time.
 
-## Three registers
+Tokens written are tokens re-read. `progress.md`, the memo, `docs/`, and every subagent report come back on a
+later iteration. A long artifact taxes every future iteration, forever. So Do-it writes two classes of text, and
+only one of them is English.
 
-| Register | Where | Style |
+## Two classes
+
+| Class | Where | Rule |
 | --- | --- | --- |
-| **ARTIFACT** | `progress.md`, `loop-memo.md`, `tasks.md` notes, `AGENTS.md`, `docs/**`, spec deltas, subagent report blocks, review verdicts | caveman-full. Drop articles, filler, hedging. Fragments. `[thing] [action] [reason].` |
-| **INSTRUCTION** | `SKILL.md`, `commands/*.md`, `references/briefs/*` — anything an agent executes | Distilled English. Full grammar, no filler, no rationale essays. Tables over prose. Ambiguity here costs more than it saves. |
-| **HUMAN** | What you say in chat | caveman-lite. Tight sentences, no preamble, no "Great question!". |
+| **SENTENCE** | `SKILL.md`, `commands/*.md`, `references/**`, `docs/**`, `AGENTS.md`, the prose in `progress.md` blocks, spec text, review verdict text, and chat | Full ASD-STE100. See the rules below. |
+| **RECORD** | The capped data lines · `progress.md` task line · `loop-memo.md` rows · `tasks.md` outcome note · `AGENTS.md` entry · every fixed report block a brief defines | Data, not English. STE does not apply. Keep the format its owner file defines. |
 
-## ARTIFACT rules
-
-Drop: articles (a/an/the), filler (just/really/basically/actually/simply), pleasantries, hedging ("it might be worth", "you could consider"), connective fluff (however/furthermore/additionally), restating what a file already says.
-
-Keep exact, never abbreviate: code, file paths, symbol names, commands, error strings, shas, RFC 2119 keywords (SHALL/MUST/SHOULD), `<promise>` tokens, `<!-- gate-passed -->`, `**Verdict:**` line anchors.
-
-Pattern: `[thing] [action] [reason]. [next].`
-
-Before → after:
-
-```
-- [2026-05-29] 2026-05-29-F2-listing/T3 Build the BoardGameList component — the
-  component now renders the fixture data through the useBoardGames hook as
-  specified in the contract, 4 files were touched, commit a1b2c3d, and all 47
-  tests passed with no type or lint errors.
-```
+A RECORD is a row in a table that lost its borders. Do not add words to it, and do not make it a sentence.
 
 ```
 - 05-29 F2/T3 ui-component BoardGameList — 4f a1b2c3d 47t ✓
 ```
 
-37 tokens → 12. Same facts.
+That line is a RECORD. It stays as it is.
 
-## Never compress
+## SENTENCE rules
 
-Plain, unambiguous English regardless of register:
+1. Use only the approved words. `references/ste-words.md` holds the substitution list.
+2. Give each word one meaning and one part of speech. Do not write `screen` as a noun and as a verb.
+3. Write in the active voice. `The guard stops the loop`, not `The loop is stopped by the guard`.
+4. Use the imperative for an instruction. `Run the gate.`
+5. Keep the articles. Write `the band`, not `band`.
+6. Use the simple tenses only: simple present, simple past, simple future.
+7. Do not use an `-ing` form as a verb. Write `Dispatch the band`, not `Dispatching the band`.
+8. Write a maximum of 20 words in an instruction, and a maximum of 25 in a description.
+9. Write one instruction in one sentence. Two instructions need two sentences.
+10. Write a maximum of 6 sentences in a paragraph.
+11. Use the same word for the same thing every time. A `band` is always a `band`.
+12. Do not use an abbreviation the file does not define first.
+13. Write the warning before the step, never after it.
 
-- Security findings and credential warnings — a misread here leaks a key.
-- `### Decision needed` / `### Needs grill` blocks — a human reads these cold.
-- Destructive/irreversible action descriptions (migrations, history rewrite, payments).
-- Commit messages — they follow `commit_convention`, not this file.
-- Anything a compressed form would make order-ambiguous ("migrate table drop column backup first").
+Do not write: filler (`just`, `really`, `basically`, `simply`), hedging (`it might be worth`, `you could
+consider`), a pleasantry, or a restatement of what a file already says.
 
-When in doubt on a safety line, write it long. The budget is for bookkeeping, not for warnings.
+Keep these exact. Never shorten one of them:
+
+- code, a file path, a symbol name, a command, an error string, a sha
+- an RFC 2119 keyword (SHALL, MUST, SHOULD)
+- a `<promise>` token, `<!-- gate-passed -->`, the `**Verdict:**` line anchor
+
+## Technical names
+
+ASD-STE100 Rule 1.5 permits a technical name. Do-it declares these, and they are legal everywhere:
+
+`band` · `change` · `delta` · `first paint` · `fixture` · `gate` · `grill` · `guard` · `layer` · `lens` ·
+`memo` · `promise token` · `refuter` · `sidecar` · `task` · `worktree`
+
+Every path, identifier, config key, command, sha, and error string is also a technical name.
+`references/ste-words.md` § Technical verbs holds the verbs.
+
+## Never compress, never shorten
+
+Write these at full length, in plain STE sentences, whatever the budget says:
+
+- A security finding and a credential warning. A misread here leaks a key.
+- A `### Decision needed` block and a `### Needs grill` block. A human reads these cold.
+- A description of a destructive or irreversible action (a migration, a history rewrite, a payment).
+- A commit message. It follows `commit_convention`, not this file.
+- Any text a short form would make ambiguous in order (`migrate table drop column backup first`).
+
+When you are not sure about a safety line, write it long. The budget pays for bookkeeping, not for warnings.
 
 ## Caps — enforced, not suggested
 
 | Artifact | Cap |
 | --- | --- |
-| `progress.md` per-task entry | **1 line**. Blocks only for gate / review / iteration / archive / decision. |
+| `progress.md` per-task entry | **1 line**. A block is only for a gate, a review, an iteration, an archive, or a decision. |
 | `loop-memo.md` | 25 lines, rolling overwrite |
-| `AGENTS.md` | 60 lines; entries ≤2 lines, dated, admission threshold applies |
+| `AGENTS.md` | 60 lines; an entry is 2 lines or fewer, dated, and meets the admission threshold |
 | `docs/entities/*.md` | 120 lines |
 | `docs/concepts/*.md` | 150 lines |
-| subagent report block | the brief's block verbatim — no prose above or below it |
-| task box outcome note | ≤6 words |
+| a subagent report block | the brief's block, exactly — no prose above it and none below it |
+| a task box outcome note | 6 words or fewer |
 
-`scripts/doc-budget.sh` checks these. Over-cap is a finding, same as a lint error.
+`scripts/doc-budget.sh` checks these caps and calls `scripts/ste-check.sh` on the prose. An over-cap line is a
+finding. An STE finding is a finding. Both count the same as a lint error.
 
 ## Subagent reports
 
-The heavy context dies with the subagent; only the report crosses back into the parent, verbatim. Every extra line is paid by the parent for the rest of the run.
+The heavy context dies with the subagent. Only the report crosses back to the parent, exactly as written. The
+parent pays for every extra line for the rest of the run.
 
-Return the brief's block. Nothing else. No "Here's what I found", no summary paragraph, no restating the task.
+Return the brief's block. Return nothing else. Do not write `Here is what I found`. Do not add a summary
+paragraph. Do not restate the task.
+
+## Check your own writing
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/ste-check.sh" <path>...
+```
+
+Exit 0 means clean. Exit 1 means the file has findings, and it prints one line for each.
 
 ## Anti-patterns
 
-- ❌ Caveman in a security warning or a decision block.
-- ❌ Caveman in a `SKILL.md` step — instructions are executed, not skimmed.
-- ❌ Compressing by dropping facts. Drop words, keep every sha, count, path, and verdict.
+- ❌ A fragment where a sentence belongs. STE keeps the articles and the verb.
+- ❌ A passive sentence. Name the actor.
+- ❌ A sentence over 20 words in a step.
+- ❌ Two instructions in one sentence.
+- ❌ A non-approved word in prose when `ste-words.md` gives a replacement.
+- ❌ A RECORD line rewritten as English. It is data, and a script reads it.
+- ❌ A short form in a security warning or a decision block.
 - ❌ A subagent report wrapped in explanation.
-- ❌ Rewriting a capped file past its cap and "trimming later".
+- ❌ A capped file written past its cap, and trimmed later.

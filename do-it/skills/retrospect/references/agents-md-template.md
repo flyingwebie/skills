@@ -4,7 +4,7 @@ Re-read every iteration; every line is permanent rent.
 
 - **Owners:** `retrospect` (promotion, consolidation, eviction) and build-loop Step 6 (single entries). Nobody else writes it.
 - **Cap: 60 lines** (`wc -l`). Over → merge overlapping entries, then evict the least load-bearing. Never "just this once".
-- **Admission threshold:** an entry gets in only if it **(a)** cost more than one attempt to discover, or **(b)** applies to ≥2 future tasks. ≤2 lines, dated. Everything else dies unwritten.
+- **The admission threshold:** an entry gets in under one condition only. **(a)** It cost more than one try to discover. **(b)** It applies to 2 or more future tasks. Keep it to 2 lines or fewer, and date it. Everything else dies unwritten.
 - **Tags:** fixed, in the order below. Do not invent tags; `ASSUME` is the catch-all.
 
 | Tag | Holds |

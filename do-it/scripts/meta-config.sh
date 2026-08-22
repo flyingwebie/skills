@@ -48,7 +48,7 @@ DEFAULTS_JSON='{
   "review_mode": "auto",
   "safety_stops": true,
   "verify_reports": false,
-  "refute_cap": 6,
+  "refute_cap": 3,
   "model_tiers": {},
   "mock_data_dir": "src/data",
   "test_fixtures_dir": "src/test/fixtures",
@@ -658,7 +658,7 @@ case "$COMMAND" in
       elif $key == "tasks_per_turn" then if has($key) then .[$key] else 5 end
       elif $key == "commit_convention" then if has($key) then .[$key] else "conventional" end
       elif $key == "verify_reports" then if has($key) then .[$key] else false end
-      elif $key == "refute_cap" then if has($key) then .[$key] else 6 end
+      elif $key == "refute_cap" then if has($key) then .[$key] else 3 end
       elif $key == "model_tiers" then if has($key) then .[$key] else {} end
       else error("unsupported key: \($key)")
       end

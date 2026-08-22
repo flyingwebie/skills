@@ -1,7 +1,7 @@
 {
   "name": "do-it",
-  "version": "0.13.0",
-  "description": "Code-first, spec-driven MVP builder. v0.13 turns three untyped edges into verified ones \u2014 a git-derived build-report verifier, a WCAG contrast gate, and adversarial refutation of review findings \u2014 adds opt-in model tiering, and offers dynamic workflows as an optional accelerator for three one-shot commands that the autonomous loop never uses.",
+  "version": "0.14.0",
+  "description": "Code-first, spec-driven MVP builder. v0.14 makes every loop stop state its reason and its next command, cuts review agents without cutting a single mechanical check, and puts the whole plugin into ASD-STE100 Simplified Technical English, enforced by scripts/ste-check.sh.",
   "author": {
     "name": "Flying Web Solutions",
     "url": "https://www.flyingweb.ie"
@@ -26,7 +26,6 @@
     "adapter-pattern",
     "design-system",
     "llm-wiki",
-    "caveman",
     "token-efficiency",
     "brownfield",
     "migration",
@@ -42,6 +41,10 @@
     "dynamic-workflows",
     "verification",
     "wcag",
-    "model-tiering"
+    "model-tiering",
+    "asd-ste100",
+    "simplified-technical-english",
+    "ste",
+    "stop-reason"
   ]
 }

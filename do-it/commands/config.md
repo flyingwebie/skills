@@ -32,7 +32,7 @@ Reject unknown arguments and reject `--check --yes` together.
    "$META_CONFIG" inspect --root "$PROJECT_ROOT"
    ```
 
-   Relay the complete report. Invalid JSON, a non-object root, missing required identity, or invalid fields are blockers; do not repair them by regex or guess values. Name the exact fields to fix, then stop and rerun `/do-it:config` after the project contract is valid.
+   Relay the complete report. Four things are blockers · invalid JSON · a non-object root · a missing required identity · an invalid field. Do not repair one with a regex, and do not guess a value. Name the exact fields to fix. Then stop, and run `/do-it:config` again once the project contract is valid.
 
 4. Act by mode:
    - `--check`: stop after inspection. Current is success; drift or invalid state remains non-zero.
@@ -45,16 +45,16 @@ Reject unknown arguments and reject `--check --yes` together.
 
 Say it in plain English. Never compress it — this warning is in the same class as a security finding (`references/voice.md` § Never compress).
 
-> This project's config is now schema 0.7.0. An **older** Do-it build reading it will fail every
-> `meta-config.sh resolve` call with exit code 8 (`future spec_version`, refusing to downgrade), and
-> two callers swallow that failure silently rather than stopping:
+> This project's config is now schema 0.7.0. An **older** Do-it build that reads it fails every
+> `meta-config.sh resolve` call with exit code 8. That code means `future spec_version`, and the
+> script refuses to downgrade. Two callers swallow that failure quietly. They do not stop:
 >
-> - `scripts/loop-guard.sh` loses `no_progress_limit` and falls back to its hardcoded default of 3, so
->   a project that configured a different stall breaker gets the default without being told.
+> - `scripts/loop-guard.sh` loses `no_progress_limit`. It falls back to its hardcoded default of 3.
+>   A project that configured a different stall breaker gets the default, and nothing says so.
 > - `scripts/loop-guard.sh` also loses the F0-foundation detection, so "is the required UI foundation
 >   archived?" stops being asked and the loop can report complete without it.
 >
-> The backup at `.do-it/migration-backup/` restores the previous version if you need to go back.
+> The backup at `.do-it/migration-backup/` restores the earlier version when you need to go back.
 
 ## Safety
 

@@ -50,7 +50,7 @@ The real file is strict JSON — no comments or trailing commas.
   "review_mode": "auto",
   "safety_stops": true,
   "verify_reports": false,
-  "refute_cap": 6,
+  "refute_cap": 3,
   "model_tiers": {},
 
   "data_source_env": "VITE_DATA_SOURCE",
@@ -60,7 +60,7 @@ The real file is strict JSON — no comments or trailing commas.
 }
 ```
 
-Only `project_type` and `project_name` are universally required. Context-dependent tooling values are added only when detection is unambiguous; an explicit existing value always wins.
+Only `project_type` and `project_name` are required everywhere. Do-it adds a context-dependent tooling value only when the detection is unambiguous. An explicit existing value always wins.
 
 ## Fields
 
@@ -97,7 +97,7 @@ Only `project_type` and `project_name` are universally required. Context-depende
 | `review_mode` | `auto \| manual` | `auto`, for the UI gate. |
 | `safety_stops` | boolean | `true`. |
 | `verify_reports` | boolean | `false`; `true` adds the optional `--rerun-gates` pass to `scripts/verify-report.sh`. The git-only assertions and the credential scan run either way. |
-| `refute_cap` | nonnegative integer | `6`; how many verdict-changing review findings get a skeptic (`review-work` Step 2a). The cap limits spend, never severity — findings past it keep the severity their lens filed. `0` disables refutation. |
+| `refute_cap` | nonnegative integer | `3`; how many verdict-changing review findings meet a skeptic (`review-work` Step 2a). At the cap or below, the loop thread refutes inline and dispatches no agent. The cap limits spend, never severity — a finding past it keeps the severity its lens filed. `0` turns refutation off. |
 | `model_tiers` | object | `{}`; maps a layer tag to `{"model": …, "effort": …}`. Empty means every node inherits the session model. |
 | `data_source_env` | string | Platform-specific and detected only when unambiguous. |
 | `mock_data_dir` | repo-relative path | `src/data`. |
@@ -115,10 +115,10 @@ Only `project_type` and `project_name` are universally required. Context-depende
 
 | Key | Values | Honoured by |
 | --- | --- | --- |
-| `model` | `haiku \| sonnet \| opus \| inherit` | both dispatch paths, via the `agents/` definition the layer resolves to |
+| `model` | `haiku \| sonnet \| opus \| inherit` | both dispatch paths, through the `agents/` definition the layer resolves to |
 | `effort` | `low \| medium \| high \| xhigh \| max` | **the Workflow path only** — the `Task` tool has no effort parameter |
 
-Empty (`{}`) is the default and means *inherit the session model everywhere*. A pinned model is a **preference, not a guarantee**: the harness may ignore it, and an unavailable tier falls back to the session model rather than failing the task. Tier assignments and their rationale: `references/model-tiers.md`.
+Empty (`{}`) is the default. It means *inherit the session model everywhere*. A pinned model is a **preference, not a guarantee**. The harness may ignore it. An unavailable tier falls back to the session model, and the task does not fail. `references/model-tiers.md` holds the tier assignments and the reasons for them.
 
 Tiering may only move a layer **down** in cost by default. Pinning a layer up (`opus` on `data-schema`) is a deliberate, explicit choice — never a shipped default.
 
@@ -131,7 +131,7 @@ Tiering may only move a layer **down** in cost by default. Pinning a layer up (`
 - With no new key, legacy `wiki_cadence: off` resolves false; `per-feature` or `per-task` resolves true.
 - When both exist, `knowledge_maintenance` wins.
 
-Direct `/do-it:llm-wiki` and `/do-it:retrospect` ignore the automatic policy and still run on request.
+A direct `/do-it:llm-wiki` and a direct `/do-it:retrospect` ignore the automatic policy. They still run when you ask.
 
 ## Deprecated aliases
 
@@ -162,7 +162,7 @@ Migration is inspect-first, confirmed, timestamp-backed-up under `.do-it/migrati
 - `/do-it:config` validates and migrates existing projects.
 - Runtime inference persists through structured edits without deleting unknown keys.
 
-Layer ordering, F0 foundation, preview, bands, worktrees, and per-band memo semantics are workflow invariants owned by `layer-ordering.md`, `first-paint.md`, `parallel-loop.md`, and `build-loop`; they are not additional flags.
+Six things are workflow invariants, not flags · layer ordering · the F0 foundation · the preview · bands · worktrees · the per-band memo semantics. `layer-ordering.md`, `first-paint.md`, `parallel-loop.md`, and `build-loop` own them.
 
 ## Anti-patterns
 

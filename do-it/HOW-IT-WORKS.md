@@ -8,13 +8,13 @@
 
 Everyone has now had the same afternoon.
 
-You point a coding agent at an idea. The first hour is genuinely thrilling. Scaffolding appears, components render, tests get written. Somewhere in the second hour it starts re-explaining a decision it already made. By the third it has quietly stopped running the test suite and started saying "tests should pass." By the fourth you are reading a diff you don't recognise, in a repo you no longer trust, wondering whether it would have been faster to type it yourself.
+You point a coding agent at an idea. The first hour thrills you. Scaffolding appears. Components render. Tests get written. Somewhere in the second hour the agent explains a decision it already made. By the third hour it has quietly stopped running the test suite, and it says "tests should pass". By the fourth hour you read a diff you do not recognise, in a repo you no longer trust. You wonder whether you could have typed it faster yourself.
 
 It usually would have been.
 
-The interesting part is that this is not a model problem. Models got dramatically better and the afternoon stayed the same. It's a **harness** problem: everything around the model that decides what it remembers, what it checks, and when it is allowed to say it's done.
+The interesting part: this is not a model problem. Models got much better, and the afternoon stayed the same. It is a **harness** problem. The harness is everything around the model that decides three things · what it remembers · what it checks · when it may say it finished.
 
-Do-it is an attempt at that harness. It's a plugin for Claude Code and Codex CLI, it's MIT-licensed, and it exists because three specific things break in every long agent run.
+Do-it is one try at that harness. It is a plugin for Claude Code and Codex CLI. It carries the MIT licence. It exists because three specific things break in every long agent run.
 
 ---
 
@@ -34,7 +34,7 @@ Do-it keeps everything on disk, in one directory:
 └── loop-memo.md    rolling working memory, capped at 25 lines
 ```
 
-The memo is the load-bearing piece and the smallest. It's rewritten once per band and capped at 25 lines by a script, not by good intentions. That cap is the whole trick: you can `/clear` the conversation mid-project, walk away for a week, come back, and the loop reads one short file and knows exactly where it was.
+The memo carries the load, and it is the smallest file. The loop rewrites it once per band. A script caps it at 25 lines, and good intentions do not. That cap is the whole trick. You can `/clear` the conversation mid-project, walk away for a week, and come back. The loop reads one short file, and it knows exactly where it was.
 
 There is a related idea here that took a while to earn. Tokens written are tokens **re-read**. `progress.md` and the memo come back on every future iteration, forever. So Do-it enforces a compressed register on artifacts:
 
@@ -52,9 +52,9 @@ This is the one that actually hurts.
 
 A subagent finishes a task and reports back: tests pass, typecheck clean, committed as `a1b2c3d`. The orchestrating agent reads that, ticks the box, and builds the next seven tasks on top.
 
-Nobody checked. The agent producing the report is the agent being evaluated, the report is free text, and "the tests pass" is a claim about the world made by something with no particular incentive to be right about it.
+Nobody checked. The agent that produces the report is the agent under evaluation. The report is free text. "The tests pass" is a claim about the world. The thing that made it has no strong reason to be right.
 
-Do-it's answer is boring and it works: **if a claim can be checked by a script, it is not allowed to be a judgment.**
+Do-it's answer is boring, and it works. **A claim a script can check is never a judgment.**
 
 ```bash
 scripts/verify-report.sh --cwd <worktree> --base <sha> --commit <sha>
@@ -67,7 +67,7 @@ That runs after every single task, costs zero tokens, and re-derives the report 
 - the diff **contains a test file**
 - `security-check.sh --range` over that range is clean
 
-A refutation is treated exactly like a red gate: the box doesn't get ticked, and the fixer goes after the root cause.
+A refutation counts as a red gate. Nobody ticks the box, and the fixer goes after the root cause.
 
 Note what it says about itself when it passes:
 
@@ -75,19 +75,19 @@ Note what it says about itself when it passes:
 
 That line is in the script's own output on purpose. A gate that overclaims what it proved is worse than no gate, because you stop looking.
 
-The same principle killed a second piece of theatre. Do-it's design skill demanded that "every text-on-surface pair is verified WCAG AA before saving," and listed *"an audit PASS without computed contrast ratios"* as an explicit anti-pattern, while nothing in the repo computed a ratio. Roughly forty hex pairs were being checked by a language model looking at them.
+The same principle killed a second piece of theatre. Do-it's design skill demanded a WCAG AA check on every text-on-surface pair before a save. It listed *"an audit PASS without computed contrast ratios"* as an explicit anti-pattern. Meanwhile nothing in the repo computed a ratio. A language model looked at about forty hex pairs and judged them by eye.
 
 Contrast is arithmetic on hex. It's the single worst thing to ask a model for and the easiest thing for twenty lines of `jq`. So now `scripts/design-check.sh` computes sRGB linearisation, relative luminance and every pair ratio across both the light and dark token trees.
 
-The first time it ran against a hand-built palette it caught a pair at **4.47:1**, under the 4.5:1 threshold by three hundredths. Then a second one at **4.34:1**, from a colour that comfortably cleared 4.5:1 against pure white but failed against the slightly off-white "subtle" surface.
+It ran against a hand-built palette for the first time. It caught a pair at **4.47:1**, three hundredths under the 4.5:1 threshold. Then it caught a second at **4.34:1**. That colour cleared 4.5:1 against pure white with room to spare. It failed against the slightly off-white "subtle" surface.
 
 No human and no model reads that off two hex codes. That's the category of check that should never have been a judgment in the first place.
 
 ![What checks what: mechanical checks every task, model judgment once per feature](./assets/verification.png)
 
-The general shape: **verify continuously, judge once.** Deterministic checks are nearly free, so they run on every task. Model judgment is expensive and fallible, so it runs once per feature. Even then, any finding that would change the verdict has to survive a read-only skeptic that must name a *specific* mitigation, with a file and a line, before the finding can be dropped.
+The general shape: **check continuously, judge once.** A deterministic check costs almost nothing, so it runs on every task. Model judgment costs a lot and it fails sometimes, so it runs once per feature. Even then, a finding that would change the verdict must survive a read-only skeptic. That skeptic must name a *specific* mitigation, with a file and a line, before it may drop the finding.
 
-That last piece matters more than it sounds. Before it existed, one reviewer saying "this looks like an authorization bug" would uncheck a task box, trigger a four-phase fix cycle, force a re-review of the whole feature, and on the second round pause the run for a human. All from a single unverified claim. Now it costs one cheap read-only agent to check first, and findings from the deterministic credential scanner bypass the skeptic entirely, because a model must never be able to talk a leaked key out of the verdict.
+That last piece matters more than it sounds. Before it existed, one reviewer could say "this looks like an authorization bug". That unchecked a task box. It triggered a four-phase fix cycle. It forced a re-review of the whole feature. On the second round it paused the run for a human. All of that came from one unchecked claim. Now the loop thread checks the claim first, inline, at three findings or fewer. A finding from the deterministic credential scanner skips the skeptic completely. No model may ever talk a leaked key out of the verdict.
 
 ---
 
@@ -104,9 +104,9 @@ scripts/loop-guard.sh check --root .
 #   exit 20 → blocked / stalled / ceiling
 ```
 
-The guard reads real state off disk: open changes, unchecked tasks, gate markers, the last verdict, PRD features with no change folder, and a content-sensitive hash of the repo. Then it returns a number. The loop obeys the number. The model does not get a vote on whether it's finished.
+The guard reads the real state off the disk · open changes · unchecked tasks · gate markers · the last verdict · PRD features with no change folder · a content-sensitive hash of the repo. Then it returns a number. The loop obeys that number. The model gets no vote on whether the work is finished.
 
-The same script owns the iteration ceiling and a no-progress breaker: if the repo content hash doesn't move for N iterations, the run stops, because an agent going in circles is indistinguishable from an agent working until you check the hash.
+The same script owns the iteration ceiling and a no-progress breaker. When the repo content hash does not move for N iterations, the run stops. An agent that goes in circles looks the same as an agent that works, until you check the hash.
 
 And when something genuinely needs a human, the loop writes a `### Decision needed` block in plain, uncompressed English and stops. The guard scans the whole file and treats that block as open until someone appends `### Resolved`. You can't accidentally race past a decision you owe it.
 
@@ -114,7 +114,7 @@ And when something genuinely needs a human, the loop writes a `### Decision need
 
 ## How it works, in simple words
 
-*This section is written in [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/): short sentences, active voice, one idea per sentence, and the same word for the same thing every time. It is the standard aircraft manuals use. If the sections above were dense, start here.*
+*The whole of this document, and the whole of Do-it, uses [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/) · short sentences · the active voice · one idea in one sentence · the same word for the same thing every time. Aircraft manuals use this standard. `scripts/ste-check.sh` enforces it. This section restates the mechanism in the shortest form.*
 
 ### The problem
 
@@ -130,7 +130,7 @@ The agent does not know when the work is complete. The agent can stop too soon. 
 
 Do-it is a plugin. You install the plugin in Claude Code or in Codex CLI. The plugin adds new commands.
 
-Do-it keeps all project data in files. The files are on your disk, in one directory with the name `.do-it/`. The agent reads these files at the start of each step. Thus the agent does not need a large memory.
+Do-it keeps all project data in files. The files are on your disk, in one directory with the name `.do-it/`. The agent reads these files at the start of each step. The agent needs no large memory.
 
 Do-it also uses small programs to check the work. These programs are scripts. A script gives the same result every time. A script does not make a judgment.
 
@@ -186,13 +186,13 @@ In all other conditions, Do-it continues without you.
 /do-it:prd https://notion.so MyNotes
 ```
 
-Given a URL, it doesn't just fetch the landing page. It reads pricing, docs, changelog and help centre in one parallel pass, and tags every feature it found as `observed`, `claimed`, or `inferred`. That tag exists because the PRD's feature list becomes every future task list, and a landing page is marketing, not a spec. Seeing which features are only *claimed* lets you fix the backlog in thirty seconds instead of discovering it in week three.
+With a URL, it fetches more than the landing page. It reads the pricing, the docs, the changelog, and the help centre, in one parallel pass. It tags each feature it found as `observed`, `claimed`, or `inferred`. That tag exists for one reason. The PRD's feature list becomes every future task list, and a landing page is marketing, not a spec. When you see which features are only *claimed*, you fix the backlog in thirty seconds. Otherwise you discover the gap in week three.
 
 ```
 /do-it:grill
 ```
 
-Six adversarial lenses attack the spec at once: ambiguity, contradictions, edge cases, scope creep, right-sizing, acceptance sharpness. Then a refuter has to **quote the text in the artifact that already answers a finding** before it's allowed to drop it, because the most common false positive in spec review is a complaint whose answer is three sections further down. Only survivors become questions for you.
+Three adversarial lenses carry six attacks against the spec at once · `clarity` (ambiguity, contradiction) · `coverage` (edge cases, acceptance sharpness) · `shape` (scope creep, right-sizing). Then a refuter must **quote the text in the artifact that already answers a finding** before it may drop that finding. One false positive dominates a spec review: a complaint whose answer sits three sections further down. Only a survivor becomes a question for you.
 
 ```
 /do-it:design  →  /do-it:build
@@ -200,7 +200,7 @@ Six adversarial lenses attack the spec at once: ambiguity, contradictions, edge 
 
 Here's the part people notice first: **the running app appears in build iteration 1.** Not after five tasks. The `F0-foundation` change scaffolds a real shell, smoke-tests that it boots, starts a dev preview, screenshots it, and shows you.
 
-That preview then stays warm for the entire run. Every UI task screenshots itself against it. A component that compiles but renders a blank screen is a **failed gate** on the task that built it, not a discovery three tasks later when you finally look.
+That preview then stays warm for the whole run. Every UI task screenshots itself against it. A component that compiles and renders a blank screen is a **failed gate** on the task that built it. It is not a discovery three tasks later, when you finally look.
 
 ```
 /do-it:loop 20
@@ -220,25 +220,25 @@ Each iteration dispatches a **band**: several subagents in one message, building
 Subagents write CODE. The loop thread writes BOOKKEEPING.
 ```
 
-A build subagent touches source, tests, its own commit and its own screenshot, inside **its own git worktree**. It never writes shared state. The loop thread verifies every report and rewrites the shared files once per band.
+A build subagent touches the source, the tests, its own commit, and its own screenshot, inside **its own git worktree**. It never writes shared state. The loop thread checks every report, and it rewrites the shared files once per band.
 
-This isn't fussiness, and the reason is genuinely counterintuitive. `git worktree add` shares the *repository*, not the *working tree*. So `.do-it/` is a **separate, diverging copy** in every worktree. Two subagents ticking boxes in "the same" `tasks.md` are ticking two different files, and one branch's copy silently wins at merge, with no conflict, no warning, and a task list that's quietly wrong.
+This is not fussiness, and the reason surprises people. `git worktree add` shares the *repository*, not the *working tree*. `.do-it/` is a **separate, diverging copy** in every worktree. Two subagents that tick a box in "the same" `tasks.md` tick two different files. At the merge, one branch's copy quietly wins · no conflict · no warning · a task list that is quietly wrong.
 
-There's a second reason, and it's worse. In a shared tree the gates *lie*: `typecheck`, `lint`, `test` and the credential scanner all scan the whole tree, so each worker's "green" includes its siblings' half-finished edits. Isolated worktrees are what make a per-worker green mean anything at all.
+There is a second reason, and it is worse. In a shared tree the gates *lie*. `typecheck`, `lint`, `test`, and the credential scanner all scan the whole tree. Each worker's "green" covers its siblings' half-finished edits too. An isolated worktree is what makes a per-worker green mean anything.
 
 ---
 
 ## Who this is for
 
-**Use it if you're building an MVP with an agent and you've been burned.** If you've ever merged a branch an agent swore was tested, or watched a loop spin for forty minutes on nothing, the machinery here is aimed directly at you.
+**Use it when you build an MVP with an agent, and it burned you before.** Did you ever merge a branch an agent swore it tested? Did you ever watch a loop spin for forty minutes on nothing? The machinery here aims at you.
 
 **Use it if you work in bursts.** State on disk means an interrupted project is a resumable project. `/do-it:status` briefs you cold.
 
-**Use it on brownfield code.** `/do-it:map` walks an existing repo into a structured context map with parallel subagents, and migrates GSD, Superpowers or older Ralph layouts if it finds them.
+**Use it on brownfield code.** `/do-it:map` walks an existing repo into a structured context map, with parallel subagents. It also migrates a GSD, Superpowers, or older Ralph layout when it finds one.
 
-**Use it if you're design-led.** Set `frontend_first: true` and backend work is blocked until the UI passes its gate, with no throwaway prototypes. Components import from a hook; the hook points at fixtures on day one and the real API on day N, and nothing above the hook changes.
+**Use it when you are design-led.** Set `frontend_first: true`. The backend work then waits until the UI passes its gate, and you build no throwaway prototype. A component imports from a hook. The hook points at fixtures on day one, and at the real API on day N. Nothing above the hook changes.
 
-**Skip it for a one-file script.** The ceremony costs more than the task. Skip it if you don't want TDD, because the Iron Law is not negotiable and half the guarantees evaporate without it. And skip it if you want an agent that never asks you anything. Do-it deliberately stops at grill, at ambiguity, and before anything destructive.
+**Skip it for a one-file script.** The ceremony costs more than the task. Skip it when you do not want TDD, because the Iron Law is not negotiable, and half the guarantees go without it. Skip it when you want an agent that never asks you anything. Do-it stops on purpose · at the grill · at an ambiguity · before anything destructive.
 
 ---
 
@@ -250,7 +250,7 @@ It will delete code you wrote before the test. It will refuse to archive a featu
 
 Those aren't accidents; they're the load-bearing parts. Every one of them exists because the alternative failed in a real run.
 
-It's also not magic. It won't rescue a bad idea, and a model that can't build your feature won't build it with better bookkeeping. What it does is stop you losing a good idea to the middle of a run: the part where context rolls over, claims go unchecked, and nobody can say whether the thing is done.
+It is also not magic. It does not rescue a bad idea. A model that cannot build your feature does not build it with better bookkeeping. What it does is stop you from losing a good idea in the middle of a run. In that part the context rolls over, nobody checks a claim, and nobody can say whether the thing works.
 
 ---
 
@@ -272,7 +272,7 @@ Then:
 
 Codex CLI users get the same workflows as `$do-it build`, `$do-it loop`, and so on.
 
-Do-it is distilled from eight systems that solved pieces of this before it: the TDD Iron Law and subagent discipline from **obra/superpowers**; adversarial grilling from **mattpocock/skills**; the in-session loop from **ralph-wiggum** and the prompt-as-program discipline from **snarktank/ralph**; the `specs/` + `changes/` model from **Fission-AI/OpenSpec**; parallel codebase mapping from **gsd-build**; behavioural personas and a11y rigour from **owl-listener/designer-skills**; the LLM-owned wiki from **Karpathy**; and the compressed voice from **caveman**.
+Do-it distils eight systems that solved pieces of this first · the TDD Iron Law and the subagent discipline from **obra/superpowers** · adversarial grilling from **mattpocock/skills** · the in-session loop from **ralph-wiggum** · the prompt-as-program discipline from **snarktank/ralph** · the `specs/` and `changes/` model from **Fission-AI/OpenSpec** · parallel codebase mapping from **gsd-build** · behavioural personas and accessibility rigour from **owl-listener/designer-skills** · the LLM-owned wiki from **Karpathy** · the compression behind the RECORD class from **caveman**.
 
 The best idea in it isn't any single one of those. It's the boring one underneath: **anything a script can check should never be something a model asserts.**
 
@@ -303,7 +303,7 @@ The article body is free of em dashes, with **one deliberate exception**:
 - 05-29 F2/T3 ui-component BoardGameList — 4f a1b2c3d 47t ✓
 ```
 
-That line is do-it's real `progress.md` output format, and the em dash is part of the format the plugin writes and `loop-metrics.sh` reads. Changing it would misrepresent the tool. Leave it.
+That line is Do-it's real `progress.md` output format. The em dash is part of the format the plugin writes and `loop-metrics.sh` reads. A change to it would misrepresent the tool. Leave it.
 
 ### Images
 
@@ -321,7 +321,7 @@ SCALE=3 ./assets/render-png.sh    # if you want more resolution
 | Opening "What a run actually looks like" | `assets/workflow.png` | 2800 × 1500 |
 | Opening "Going wide without corrupting the repo" | `assets/parallel-bands.png` | 2800 × 1800 |
 
-`assets/feature-image-alt.png` is a second, plainer hero (pipeline strip plus three stat callouts) if the terminal treatment is too dark for the publication.
+`assets/feature-image-alt.png` is a second, plainer hero: a pipeline strip plus three stat callouts. Use it when the terminal treatment is too dark for the publication.
 
 The feature image is 1200×630 at 1×, the standard OG-card ratio, so it also works as the social preview.
 

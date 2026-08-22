@@ -2,7 +2,7 @@
 
 > One paragraph: what this project does, who it's for, what's interesting about it.
 
-_(Auto-generated from the PRD's section 1 on the first build. Update it via `/do-it:prd`; the next wiki pass reconciles. Don't edit by hand — the wiki is LLM-owned.)_
+_(The first build generates this from the PRD's section 1. Update it with `/do-it:prd`, and the next wiki pass reconciles it. Do not edit it by hand — an LLM owns the wiki.)_
 
 ## What this project does
 
@@ -14,7 +14,7 @@ _(Auto-generated from the PRD's section 1 on the first build. Update it via `/do
 
 ## Key concepts
 
-{Auto-populated as concepts are created. Links to `concepts/`.}
+{The wiki pass fills this in as it creates each concept. It links to `concepts/`.}
 
 ## Where to start reading
 

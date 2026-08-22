@@ -16,8 +16,8 @@ Code written before its test gets **deleted** — not kept as reference, not ada
 
 | Layer | Build | Iron-Law test |
 | --- | --- | --- |
-| `ui-shell` | Scaffold or verify the runnable app frame + `/__preview` gallery. Follow `first-paint.md`. Brownfield reuses the existing shell. | Smoke: app boots, shell and gallery render |
-| `ui-foundation` | Consume `.do-it/design/foundation.json`; wire tokens/theme; reuse or build one coherent set of shared layout, action, form, navigation and feedback primitives required by F1. Register variants/states in the gallery. No domain hook required. | Render, interaction and accessibility tests for declared states |
+| `ui-shell` | Scaffold or check the runnable app frame and the `/__preview` gallery. Follow `first-paint.md`. A brownfield repo reuses its existing shell. | Smoke: app boots, shell and gallery render |
+| `ui-foundation` | Consume `.do-it/design/foundation.json`. Wire the tokens and the theme. Reuse or build one coherent set of shared primitives that F1 needs · layout · action · form · navigation · feedback. Register each variant and state in the gallery. It needs no domain hook. | Render, interaction and accessibility tests for the declared states |
 | `ui-types` | This entity's contract at `<mock_data_dir>/contracts/<entity>.ts` + one export line in `contracts/index.ts`. Entity type, hook result type, hook signature type. | Type-level test, or the typecheck itself |
 | `ui-fixtures` | `<mock_data_dir>/fixtures.ts` — 10-20 realistic items. Export a hook conforming to the contract. | Fixture satisfies the contract |
 | `ui-component` | The real, shipping component, consuming the hook from `hooks_dir`. Append it to the `/__preview` gallery. | Renders fixture data |

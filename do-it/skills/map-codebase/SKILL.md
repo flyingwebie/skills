@@ -76,9 +76,9 @@ Steps 1–3 above stay here regardless. They need a human — prior-state detect
 
 1. the invocation is a one-shot interactive turn, not inside a loop;
 2. the `Workflow` tool is available **and** `workflows/probe.js` has passed on this host;
-3. `${CLAUDE_PLUGIN_ROOT}` is resolved to a literal absolute path;
+3. you resolve `${CLAUDE_PLUGIN_ROOT}` to a literal absolute path;
 4. any error falls straight through to the Task branch below;
-5. the user is told a runId arrives now and the Step 8 report on completion.
+5. you tell the user that a runId arrives now, and the Step 8 report on completion.
 
 ```
 Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/map-codebase.js",
@@ -86,7 +86,7 @@ Workflow({ scriptPath: "<PLUGIN_ROOT>/workflows/map-codebase.js",
                    subagentConcurrency, knowledgeMaintenance, migrated, backup } })
 ```
 
-Every value in `args` is computed here, before dispatch — the script has no clock and no filesystem. It buys two things the Task path cannot: the return shape is schema-enforced rather than requested, and `CONCERNS.md` runs on a deeper tier than the manifest-reading focuses. Contract: `${CLAUDE_PLUGIN_ROOT}/references/workflow-dispatch.md`.
+Compute every value in `args` here, before the dispatch. The script has no clock and no filesystem. It buys two things the Task path cannot · a schema enforces the return shape, in place of a prose block · `CONCERNS.md` runs on a deeper tier than the manifest-reading focuses. The contract lives in `${CLAUDE_PLUGIN_ROOT}/references/workflow-dispatch.md`.
 
 **Task branch (default, and the fallback for everything above).**
 
@@ -107,7 +107,7 @@ Validate the frontmatter each subagent reports; if one omitted it, add it from t
 
 ### Step 7 — Optional wiki seed (brownfield only)
 
-Resolve effective `knowledge_maintenance`. When false, skip `docs/` entirely and report `Wiki seed: deferred`; `.do-it/codebase/` is the build context cache. When true, `docs/index.md` already exists → skip; otherwise seed from the map:
+Resolve the effective `knowledge_maintenance`. When it is false, skip `docs/` completely and report `Wiki seed: deferred`. `.do-it/codebase/` is the build context cache. When it is true and `docs/index.md` already exists, skip. Otherwise seed from the map:
 
 1. Copy `${CLAUDE_PLUGIN_ROOT}/references/docs-template/` into `docs/`.
 2. Fill `docs/overview.md` from `ARCHITECTURE.md` + `STACK.md` — one paragraph plus links.

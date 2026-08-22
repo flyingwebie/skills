@@ -15,15 +15,15 @@ Produce `.do-it/specs/prd.md` — read by every later step (`/grill`, `/build`, 
 
 ## Inputs
 
-Ask with `AskUserQuestion` if missing: **what to build** (a URL to clone/learn from, or a one-line description) and the **project name**. URL → `WebFetch` it. Description → ask 2–4 high-leverage questions first.
+Ask with `AskUserQuestion` when either is missing · **what to build** (a URL to clone or learn from, or a one-line description) · the **project name**. With a URL, `WebFetch` it. With a description, ask 2 to 4 high-leverage questions first.
 
 **Confidence rule.** Below 80% on any aspect — features, architecture, audience, tech — stop and ask. A wrong assumption here compounds across every iteration.
 
 ## Step 1 — Understand the product
 
-**URL case.** One page is not a product. A landing page sells; the feature set lives in pricing tiers, docs, the changelog, and the help centre. §7.1 becomes every change folder's `tasks.md`, so building it out of hero copy is how a whole project inherits marketing language as its backlog.
+**The URL case.** One page is not a product. A landing page sells. The feature set lives in the pricing tiers, the docs, the changelog, and the help centre. §7.1 becomes every change folder's `tasks.md`. To build it out of hero copy is how a whole project inherits marketing language as its backlog.
 
-Dispatch **one band** — up to 5 read-only `Task` subagents in a **single message** — over the entry URL and its obvious public surfaces: the product/landing page, pricing, docs, changelog or release notes, help centre. Fewer surfaces if the site plainly lacks them; never more than five.
+Dispatch **one band**: up to 5 read-only `Task` subagents in a **single message**. Cover the entry URL and its obvious public surfaces · the product or landing page · pricing · docs · the changelog or release notes · the help centre. Use fewer surfaces when the site plainly lacks them. Never use more than five.
 
 Each subagent gets this as a hard constraint, not an aspiration:
 
@@ -40,9 +40,9 @@ features:
 | `claimed` | a page asserts the feature exists |
 | `inferred` | deduced from surrounding evidence |
 
-That tag is what lets the human correct the inventory in seconds, and it makes a JS-heavy SPA's thin result **visible** instead of laundering marketing copy into §7.1 as fact.
+That tag lets the human correct the inventory in seconds. It also makes a JS-heavy SPA's thin result **visible**, in place of marketing copy laundered into §7.1 as fact.
 
-**The command thread merges** — dedupe by slugified feature name, keep the strongest tag and every evidence URL. Plain code, no agent. Nothing is written by a subagent; `.do-it/specs/` stays single-writer.
+**The command thread merges.** Dedupe by the slugified feature name. Keep the strongest tag and every evidence URL. Plain code, no agent. No subagent writes anything, and `.do-it/specs/` keeps one writer.
 
 One round. No frontier, no crawl, no second pass — the PRD is a small document the human corrects two steps later.
 
@@ -50,7 +50,7 @@ Then extract purpose, core features, user flows, UI patterns, integrations, cont
 
 `Task` unavailable → a single `WebFetch` of the entry URL, exactly as before. Say once that the inventory covers one page.
 
-**Description case.** No origin to read, so no recon band — skip it entirely. Probe instead: who the user is (one persona is enough for v1); the single most valuable thing this does for them; what existing products get *wrong*; the first thing a user does after signup.
+**The description case.** There is no origin to read, so there is no recon band. Skip it. Probe instead · who the user is (one persona is enough for v1) · the single most valuable thing this does for them · what an existing product gets *wrong* · the first thing a user does after signup.
 
 ## Step 2 — Declare `project_type` (REQUIRED)
 
@@ -63,11 +63,11 @@ Record it in PRD §1.0.
 
 Recommend the latest stable choice for four rows, one line of rationale each: **framework**, **styling / UI**, **package manager**, **test runner**. Present as a table and **wait for explicit approval** — the user may swap any choice.
 
-This is the only stack decision that blocks the PRD: F0 uses it for the runnable shell, warm preview, and component foundation (`${CLAUDE_PLUGIN_ROOT}/references/first-paint.md`).
+This is the only stack decision that blocks the PRD. F0 uses it for three things · the runnable shell · the warm preview · the component foundation (`${CLAUDE_PLUGIN_ROOT}/references/first-paint.md`).
 
 ## Step 3b — Backend stack — DEFERRED
 
-Do NOT block on backend, database, auth, storage, payments, hosting, CI, or monitoring. Write them into PRD §4.1 as `TBD` rows, front-runner named in the Rationale cell. They are decided at the first `data-schema` task, when the data model is real; until then the adapter pattern feeds every component from fixtures (`${CLAUDE_PLUGIN_ROOT}/references/adapter-pattern.md`).
+Do NOT block on any of these · backend · database · auth · storage · payments · hosting · CI · observability. Write them into PRD §4.1 as `TBD` rows, and name the front-runner in the Rationale cell. The first `data-schema` task decides them, once the data model is real. Until then the adapter pattern feeds every component from fixtures (`${CLAUDE_PLUGIN_ROOT}/references/adapter-pattern.md`).
 
 `generic` projects replace 3a and 3b with a format decision: docx | pptx | site | design file, plus target length and distribution channel.
 
@@ -88,7 +88,7 @@ Read `references/prd-template.md` first. Fill its pre-pixel sections; deferred s
 
 ## Step 6 — Hand off
 
-> PRD saved to `.do-it/specs/prd.md`. Next: run `/grill` to challenge it before any code is written.
+> PRD saved to `.do-it/specs/prd.md`. Next: run `/grill` to challenge it before anyone writes code.
 
 ## Anti-patterns
 

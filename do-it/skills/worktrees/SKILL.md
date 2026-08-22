@@ -9,11 +9,11 @@ version: 0.2.0
 
 # Worktrees — isolated change directories
 
-Each open change lives at `.worktrees/<change-id>/` on its own branch. Two build subagents committing in one working tree corrupt each other's index and each other's gate results, so **`subagent_concurrency > 1` implies `use_worktrees: true`** — the loop enables it and says so once. Serially, it keeps `/do-it:ralph` off your main checkout.
+Each open change lives at `.worktrees/<change-id>/`, on its own branch. Two build subagents that commit in one working tree corrupt each other's index and each other's gate results. **`subagent_concurrency > 1` needs `use_worktrees: true`.** The loop enables it and says so once. On the serial path, it keeps `/do-it:ralph` off your main checkout.
 
 ## `.do-it/` is NOT shared across worktrees
 
-`git worktree add` shares the **repository** (`.git`), not the **working tree**. `.do-it/` is working-tree state, so each worktree holds a separate, diverging copy of `specs/`, `changes/`, `progress.md`, and the memo — a worker ticking a box in "the same" `tasks.md` ticks a different file, and one branch's copy silently wins at merge.
+`git worktree add` shares the **repository** (`.git`). It does not share the **working tree**. `.do-it/` is working-tree state, so each worktree holds its own diverging copy of `specs/`, `changes/`, `progress.md`, and the memo. A worker that ticks a box in "the same" `tasks.md` ticks a different file. At the merge, one branch's copy quietly wins.
 
 ```
 ALL .do-it/ reads and writes happen in the MAIN worktree, by the loop thread only.
@@ -37,7 +37,7 @@ Single exception: a build worker writes its own
 
 Band width, eligibility, branch bases, barriers, shared-file hazards: `${CLAUDE_PLUGIN_ROOT}/references/parallel-loop.md`. Read it before dispatching more than one build subagent.
 
-Isolation is also what makes gates honest: `security-check.sh --worktree`, `typecheck_cmd`, `lint_cmd`, `test_cmd` scan the whole tree, so in a shared tree a worker's green includes its siblings' half-finished edits.
+Isolation also keeps the gates honest. `security-check.sh --worktree`, `typecheck_cmd`, `lint_cmd`, and `test_cmd` scan the whole tree. In a shared tree, a worker's green covers its siblings' half-finished edits too.
 
 ## Anti-patterns
 

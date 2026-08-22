@@ -8,4 +8,4 @@ Examples:
 - `billing.md`
 - `api-router.md`
 
-(This README is replaced by actual entity pages as the project grows.)
+(Real entity pages replace this README as the project grows.)
