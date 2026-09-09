@@ -1,0 +1,19 @@
+{
+  "name": "scroll-craft",
+  "version": "0.3.0",
+  "description": "Premium scroll-driven landing pages in two skills, concept then build. Interview, journey, feeling curve with one peak, one bespoke signature move, generated or supplied assets, real HTML on the scrollcraft engine, and a Playwright harness that screenshots every scroll position on desktop, phone and reduced motion.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://www.flyingweb.ie"
+  },
+  "keywords": [
+    "scroll",
+    "scrollytelling",
+    "landing-page",
+    "parallax",
+    "hero",
+    "cinematic",
+    "motion",
+    "kie-ai"
+  ]
+}

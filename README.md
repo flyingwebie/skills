@@ -3,8 +3,8 @@
 Installable plugins and agent skills for Codex CLI, Claude Code, and compatible skill hosts — by [Flying Web Solutions](https://flyingweb.ie).
 
 [![Marketplace](https://img.shields.io/badge/marketplace-fws--skills-3F7EE0?style=flat-square)](./.agents/plugins/marketplace.json)
-[![Version](https://img.shields.io/badge/version-2.10.0-8A4FFF?style=flat-square)](./.claude-plugin/marketplace.json)
-[![Plugins](https://img.shields.io/badge/plugins-8-16A34A?style=flat-square)](#contents)
+[![Version](https://img.shields.io/badge/version-2.15.0-8A4FFF?style=flat-square)](./.claude-plugin/marketplace.json)
+[![Plugins](https://img.shields.io/badge/plugins-9-16A34A?style=flat-square)](#contents)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-supported-EA580C?style=flat-square)](https://claude.ai/code)
 [![Gemini CLI](https://img.shields.io/badge/Gemini%20CLI-skills%20only-F59E0B?style=flat-square)](https://github.com/google-gemini/gemini-cli)
 [![Codex CLI](https://img.shields.io/badge/Codex%20CLI-marketplace-0EA5E9?style=flat-square)](https://developers.openai.com/plugins/build/plugins)
@@ -21,6 +21,7 @@ Installable plugins and agent skills for Codex CLI, Claude Code, and compatible 
 | 🧱 [`etchwp`](./etchwp/)                          | Plugin | Generate production-ready Etch + AutomaticCSS components with BEM naming, ACSS tokens, and vanilla JS |
 | 🧩 [`stack-agents`](./stack-agents/)              | Plugin | Auto-triggering tech stack subagents for TanStack Start, Next.js, Convex, Supabase, and Clerk         |
 | 📱 [`expo-stack`](./expo-stack/)                  | Plugin | Scaffold a production Expo app — Expo Router + Convex (cloud or self-hosted) + Better Auth + Uniwind + i18n + onboarding, Expo-UI-first, always the latest SDK, bun/pnpm/yarn workspaces |
+| 🎬 [`scroll-craft`](./scroll-craft/)              | Plugin | Premium scroll-driven landing pages in two skills, concept then build — brief, page grammar, feeling curve with one peak, signature move, real HTML on the scrollcraft engine, screenshot-verified at every scroll position |
 
 > Each plugin ships both `.codex-plugin/plugin.json` and `.claude-plugin/plugin.json`. Codex exposes command-style workflows through a plugin-named skill such as `$do-it build`; Claude Code keeps its namespaced slash commands. Bundled `SKILL.md` files remain usable by other compatible skill hosts.
 
@@ -35,6 +36,7 @@ flowchart TD
     B -->|"Spec to shipped MVP"| D["🛠️ do-it — PRD → Build → Review → Iterate"]
     B -->|"New client project"| E["🔍 fws-client-discovery — sitemap, personas, keywords, content plan"]
     B -->|"Designing screens"| F["🎨 magic-ui-ux — psychology-driven UX + Stitch UI"]
+    B -->|"Cinematic scroll page"| M["🎬 scroll-craft — brief, feeling curve, real HTML, verified scroll"]
     B -->|"Writing code"| G{"Platform"}
     G -->|"Web app"| H["🧩 stack-agents — TanStack, Next.js, Convex, Supabase, Clerk"]
     G -->|"Mobile app"| I["📱 expo-stack — opinionated Expo scaffold"]
@@ -126,6 +128,7 @@ $do-it build
 $git-master commit
 $expo-stack doctor
 $fws-client-discovery sitemap https://example.com
+$scroll-craft build my-brand --delegate
 ```
 
 Codex asks you to review plugin hooks before running them. Use `/hooks` to inspect and trust the `do-it`, `git-master`, or `fws-client-discovery` hooks.
@@ -255,6 +258,7 @@ skill-name/
 ├── etchwp/                  # Plugin
 ├── stack-agents/            # Plugin
 ├── expo-stack/              # Plugin
+├── scroll-craft/            # Plugin
 └── README.md
 ```
 

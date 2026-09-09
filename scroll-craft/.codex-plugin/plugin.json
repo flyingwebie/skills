@@ -1,0 +1,41 @@
+{
+  "name": "scroll-craft",
+  "version": "0.3.0",
+  "description": "Premium scroll-driven landing pages in two skills, concept then build: interview, journey, feeling curve, one signature move, generated or supplied assets, one real HTML page on a token-driven engine, and a screenshot harness that proves every scroll position.",
+  "author": {
+    "name": "Flying Web Solutions",
+    "url": "https://flyingweb.ie"
+  },
+  "homepage": "https://github.com/flyingwebie/skills/tree/main/scroll-craft",
+  "repository": "https://github.com/flyingwebie/skills",
+  "keywords": [
+    "scroll",
+    "landing-page",
+    "scrollytelling",
+    "parallax",
+    "hero",
+    "cinematic",
+    "kie-ai",
+    "playwright"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Scroll Craft",
+    "shortDescription": "Cinematic scroll landing pages",
+    "longDescription": "Turn a brand or product into a scroll-driven cinematic page. The workflow interviews for the brief, picks one of eight page grammars, writes a feeling curve with a single engineered peak, invents a bespoke signature move, generates or grades the assets, writes real semantic HTML on the scrollcraft engine, and verifies the result by screenshotting every scroll position on desktop, phone and reduced motion. A fingerprint registry stops two builds from sharing the same skeleton.",
+    "developerName": "Flying Web Solutions",
+    "category": "Creativity",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Bash",
+      "Browser automation",
+      "Image generation"
+    ],
+    "websiteURL": "https://github.com/flyingwebie/skills/tree/main/scroll-craft",
+    "defaultPrompt": [
+      "Use Scroll Craft concept to plan a cinematic scroll landing page for this brand.",
+      "Use Scroll Craft build to build and verify the page from its concept."
+    ]
+  }
+}
